@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { isMain, repoRoot } from './cli.ts';
 import { wranglerPackage } from './d1.ts';
 
-const DEFAULT_WRANGLER_VERSION = '4.162.0';
+const DEFAULT_WRANGLER_VERSION = '4.171.0';
 const COMMANDS = [
   'fetch:channel-info',
   'inbox:status',

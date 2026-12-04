@@ -36,7 +36,7 @@ test('local mode stays local, skips auth, and still pins an empty version', () =
   assert.deepEqual(calls, [{
     file: 'npm',
     args: ['run', 'tags:fill', '--', '--details'],
-    env: { ...env, WRANGLER_VERSION: '4.162.0', npm_config_yes: 'true' },
+    env: { ...env, WRANGLER_VERSION: '4.171.0', npm_config_yes: 'true' },
   }]);
   assert.equal(env.WRANGLER_VERSION, '');
 });
@@ -48,7 +48,7 @@ test('auth failure, unpinned overrides and unknown commands never run an operati
   assert.equal(runDataOps(['sync:registry'], { WRANGLER_VERSION: 'latest' }, run), 2);
   assert.equal(runDataOps(['announce:flush'], {}, run), 2);
   assert.deepEqual(calls.map(({ file, args }) => [file, args]), [
-    ['npx', ['--yes', 'wrangler@4.162.0', 'whoami', '--json']],
+    ['npx', ['--yes', 'wrangler@4.171.0', 'whoami', '--json']],
   ]);
 });
 
