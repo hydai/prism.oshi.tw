@@ -2,7 +2,7 @@ import * as assert from 'node:assert/strict';
 import * as path from 'node:path';
 
 import { repoRoot } from './cli.ts';
-import { __setRunnerForTests, d1ModeFlag, parseWranglerResults, queryD1 } from './d1.ts';
+import { __setRunnerForTests, d1ModeFlag, executeD1File, parseWranglerResults, queryD1 } from './d1.ts';
 
 function test(name: string, fn: () => void): void {
   try {
@@ -234,6 +234,28 @@ for (const version of ['4.137.0', '4.138.0-beta.1', '', undefined]) {
         }
         assert.equal(calls.length, 6);
         for (const call of calls) assert.equal(call.args[0], `wrangler@${version || 'latest'}`);
+      });
+    });
+  });
+}
+
+for (const version of ['4.137.0', '4.138.0-beta.1', '', undefined]) {
+  test(`executeD1File honours WRANGLER_VERSION=${String(version)} in both D1 modes`, () => {
+    withEnv('WRANGLER_VERSION', version, () => {
+      withStubbedRunner([], (calls) => {
+        executeD1File('nova', '/tmp/nova.sql', { remote: true });
+        executeD1File('admin', '/tmp/admin.sql', { remote: false });
+        const pkg = `wrangler@${version || 'latest'}`;
+        assert.deepEqual(calls, [
+          {
+            args: [pkg, 'd1', 'execute', 'oshi-prism-nova', '--remote', '--file=/tmp/nova.sql'],
+            cwd: path.resolve(repoRoot(), 'tools/nova'),
+          },
+          {
+            args: [pkg, 'd1', 'execute', 'oshi-prism-db', '--local', '--file=/tmp/admin.sql'],
+            cwd: path.resolve(repoRoot(), 'admin'),
+          },
+        ]);
       });
     });
   });

@@ -7,7 +7,6 @@ import type { Track } from './player-store';
  * snapshot; at render time it is replaced by the live catalog when the
  * performance is there, kept when it is not, and left alone (no verdict)
  * while the catalog has not loaded. Nothing is written back to storage.
- * See docs/saved-playback-identity.md.
  */
 export interface IndexedPerformance {
   song: ArchiveSong;

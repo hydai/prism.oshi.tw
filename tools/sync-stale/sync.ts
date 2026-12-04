@@ -2,7 +2,7 @@
 /**
  * sync-stale: Auto-sync every streamer whose local data has drifted from
  * the admin D1 DB. Spawns sync-data per stale slug and leaves commits to
- * the caller (the /sync-stale slash command) so each streamer can get its
+ * the caller so each streamer can get its
  * own conventional `data: sync <slug> ...` commit.
  *
  * Usage: npx tsx tools/sync-stale/sync.ts
@@ -28,7 +28,7 @@ function runSyncData(slug: string): void {
   // any future change to how stale slugs are sourced.
   assertValidSlug(slug);
   console.log(`\n── syncing ${slug} ──`);
-  execFileSync('npx', ['tsx', SYNC_DATA, slug], {
+  execFileSync(process.execPath, ['--import', 'tsx', SYNC_DATA, slug], {
     cwd: ROOT,
     stdio: 'inherit',
   });

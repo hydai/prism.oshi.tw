@@ -3,7 +3,6 @@ import * as fs from 'node:fs';
 
 import {
   buildUpdateSql,
-  executeD1FileArgs,
   formatReport,
   runFill,
   WORKS_SQL,
@@ -13,23 +12,11 @@ import {
 
 function test(name: string, fn: () => void): void {
   try {
-    withEnv('WRANGLER_VERSION', undefined, fn);
+    fn();
     console.log(`✓ ${name}`);
   } catch (err) {
     console.error(`✗ ${name}`);
     throw err;
-  }
-}
-
-function withEnv(key: string, value: string | undefined, fn: () => void): void {
-  const original = process.env[key];
-  if (value === undefined) delete process.env[key];
-  else process.env[key] = value;
-  try {
-    fn();
-  } finally {
-    if (original === undefined) delete process.env[key];
-    else process.env[key] = original;
   }
 }
 
@@ -140,27 +127,6 @@ test('formatReport lists propagation by artist with labels', () => {
   }, 10, true);
   assert.match(report, /YOASOBI → 日文歌 ×2/);
 });
-
-test('executeD1FileArgs targets the admin database remotely by default', () => {
-  withEnv('PRISM_D1_LOCAL', undefined, () => {
-    assert.deepEqual(executeD1FileArgs('/tmp/x.sql'), ['wrangler@latest', 'd1', 'execute', 'oshi-prism-db', '--remote', '--file=/tmp/x.sql']);
-  });
-});
-
-for (const version of ['4.137.0', '4.138.0-beta.1', '', undefined]) {
-  test(`write arguments honour WRANGLER_VERSION=${String(version)} in both D1 modes`, () => {
-    withEnv('WRANGLER_VERSION', version, () => {
-      for (const mode of [undefined, '1']) {
-        withEnv('PRISM_D1_LOCAL', mode, () => {
-          const args = executeD1FileArgs('/tmp/x.sql');
-          assert.equal(args[0], `wrangler@${version || 'latest'}`);
-          assert.ok(args.includes(mode === '1' ? '--local' : '--remote'));
-          assert.ok(args.includes('--file=/tmp/x.sql'));
-        });
-      }
-    });
-  });
-}
 
 test('writeSqlToPrivateTempFile creates an owner-only file that ends with a newline', () => {
   const { dir, file } = writeSqlToPrivateTempFile('SELECT 1;');

@@ -1,0 +1,45 @@
+path	pre_audit_state	bytes	restates	enforceable	judgment	disposition	source_or_check
+.claude/commands/deploy-admin.md	tracked	939	1	4	1	remove	npm run deploy:admin; Admin schema preflight; reviewed migrations
+.claude/commands/deploy-aurora.md	tracked	273	1	2	1	remove	npm run deploy:aurora; pinned Pages main branch
+.claude/commands/deploy-crystal.md	tracked	1075	2	1	2	remove	Crystal npm deploy; headers test and CSP browser CLI
+.claude/commands/deploy-nova.md	tracked	1880	2	3	2	remove	Nova npm deploy; cache nonce tests and CSP browser CLI; reviewed migrations
+.claude/commands/fetch-channel-info.md	tracked	993	4	1	3	remove	data:ops wrapper; fetch-channel-info tests
+.claude/commands/inbox-status.md	tracked	1425	4	2	4	remove	data:ops wrapper; inbox-status formatter and tests
+.claude/commands/sync-data.md	tracked	1256	3	2	5	remove	data:ops wrapper; sync-data tests; curator review
+.claude/commands/sync-registry.md	tracked	929	3	2	4	remove	data:ops wrapper; registry generation tests; curator review
+.claude/commands/sync-stale.md	tracked	1945	4	3	8	remove	data:ops wrapper; shared drift detector tests; curator review
+.claude/commands/sync-status.md	tracked	704	3	1	3	remove	data:ops wrapper; drift detector tests
+.design-sync/NOTES.md	tracked	6348	3	5	17	remove	design-sync config, entry generator, output and previews
+.design-sync/conventions.md	tracked	4073	6	2	10	remove	design-sync declarations, harness, CSS and previews; generated guide header
+AGENTS.md	tracked	902	1	4	0	retain or condense	tools/shared/{data-ops,d1}.test.ts; data:ops entry point
+ARCHITECTURE.md	tracked	34121	13	4	0	remove	next.config.ts; app routes and providers; Worker Wrangler configs and schema files
+CLAUDE.md	tracked	10639	41	5	6	remove	package scripts; CI; React Doctor workflow; scoped ESLint rule
+LICENSE	tracked	1062	0	0	5	retain or condense	License or attribution record
+README.md	tracked	4416	16	7	7	retain or condense	package scripts; lib/registry.ts; font provenance; human operator commands
+crystal-ui-design.md	tracked	45152	199	49	65	remove	tools/crystal/src/{form-page,qa-page,theme,validate,similar}.ts and tests
+docs/csp.md	tracked	13183	1	23	11	remove	tools/{nova,crystal}/src/ route tests; tools/nova/src/csp-hygiene.test.ts; tools/csp-browser-check.ts
+docs/phase7-consistency-performance.md	tracked	6290	0	11	11	remove	admin/tests/{catalog-sqlite,export-revision}.test.ts; tools/sync-data/sync.test.ts; app/lib/persisted-store.test.ts; tools/aurora/tests/
+docs/saved-playback-identity.md	tracked	4593	8	8	1	remove	app/lib/{saved-refs,normalize-performance-ref,playlist-envelope}.test.ts; tests/saved-items-identity.spec.ts
+docs/superpowers/plans/2026-06-13-discord-notifications.md	tracked	40981	14	125	38	remove	admin/shared/discord.test.ts; tools/shared/announce.test.ts
+docs/superpowers/plans/2026-06-14-admin-csrf.md	tracked	16182	4	84	3	remove	admin/src/auth.test.ts; admin/shared/csrf.ts
+docs/superpowers/plans/2026-06-14-announce-liveness-precision-16.md	tracked	19487	7	66	10	remove	tools/shared/announce.test.ts; tools/announce-flush/flush.ts
+docs/superpowers/plans/2026-06-14-announce-per-embed-liveness.md	tracked	18399	5	48	16	remove	tools/shared/announce.test.ts; tools/announce-flush/flush.ts
+docs/superpowers/plans/2026-06-14-announce-revision-binding.md	tracked	25666	7	84	5	remove	tools/shared/announce.test.ts; tools/announce-flush/flush.ts
+docs/superpowers/plans/2026-06-14-vod-import-retry.md	tracked	11371	5	46	15	remove	admin/src/db.test.ts; Nova/Admin approval routes
+docs/superpowers/plans/2026-06-16-nova-vod-timeline-required.md	tracked	9404	4	54	9	remove	tools/nova/tests/vod-routes.test.ts; tools/nova/src/vod-page.test.ts
+docs/superpowers/specs/2026-05-26-fetch-channel-info-design.md	tracked	5404	7	5	13	remove	tools/fetch-channel-info/fetch.test.ts
+docs/superpowers/specs/2026-06-12-floating-playback-pill-design.md	tracked	2458	7	1	13	remove	admin/ui/src/components/FloatingPlaybackPill.tsx; admin/UI tests
+docs/superpowers/specs/2026-06-13-discord-notifications-design.md	tracked	13772	6	4	58	remove	admin/shared/discord.test.ts; tools/shared/announce.test.ts
+docs/superpowers/specs/2026-06-14-admin-csrf-design.md	tracked	12802	0	14	52	remove	admin/src/auth.test.ts; admin/shared/csrf.ts
+docs/superpowers/specs/2026-06-14-inbox-status-untrusted-data-design.md	tracked	7025	0	8	29	remove	tools/inbox-status/status.test.ts
+docs/superpowers/specs/2026-06-14-pr9-followups-design.md	tracked	10249	7	18	48	remove	admin/src/db.test.ts; tools/shared/announce.test.ts
+docs/superpowers/specs/2026-06-16-nova-vod-timeline-required-design.md	tracked	6139	0	14	18	remove	tools/nova/tests/vod-routes.test.ts; tools/nova/src/vod-page.test.ts
+docs/tag-system.md	tracked	4801	1	5	13	remove	lib/tags.ts; tools/tag-fill tests; admin work-tag and export revision tests
+docs/vod-export-consumer-guide.md	tracked	32099	35	48	81	retain or condense	public R2 versioned artifact; admin/scripts/vod-export-docs.test.ts; published JSON schemas
+docs/vod-export-rollout.md	tracked	15478	5	3	82	retain or condense	admin/scripts/preflight-remote-schema.sh; runtime Wrangler config; public verification CLI; production decisions
+public/licenses/dm-sans/OFL.txt	tracked	4482	0	0	18	retain or condense	License or attribution record
+public/licenses/dm-sans/README.txt	tracked	1057	0	0	5	retain or condense	License or attribution record
+vod-export-artist-candidates.md	tracked	50508	0	0	30	remove	curator decisions and evidence in Git
+vod-export-data-issues.md	tracked	10705	0	2	74	remove	resolved curator evidence in Git; current export findings in admin/src/vod-export/validation.ts
+vod-export-data-warnings.md	tracked	3281	0	2	20	remove	resolved curator evidence in Git; current export findings in admin/src/vod-export/validation.ts
+vod-export-spec.md	tracked	178648	37	488	704	retain or condense	approved decision register in Git; VOD export types, schemas, runtime tests and consumer guide

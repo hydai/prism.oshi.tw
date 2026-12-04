@@ -248,9 +248,10 @@ streamer. It calls YouTube `channels.list`, requires the exact returned channel
 ID, and stores the ID and verification timestamp atomically. A failed or absent
 verification remains a blocking export finding.
 
-Repair the known timestamp and range failures listed in
-`vod-export-data-issues.md`. Generate preview again until it reports no blocking
-findings. Do not edit source records from the exporter itself.
+Use the candidate preview to locate timestamp and range failures. Repair source
+records in Admin and regenerate the preview until it reports zero blocking
+findings. The [first export remediation record](https://github.com/hydai/prism.oshi.tw/blob/a2aea2c8d35eab4dfada63e482db632a94709e8e/vod-export-data-issues.md)
+contains the original examples.
 
 ## 7. Deploy and first publication
 

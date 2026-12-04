@@ -549,7 +549,7 @@ export interface BulkWorkTagsOutcome {
  * Add/remove a tag delta on up to 100 works in one atomic batch. Returns null —
  * and writes nothing — when any requested work does not exist. Each UPDATE is
  * guarded by the exact tags text that was read, so a row another curator edited in
- * between is skipped and reported rather than overwritten; see docs/tag-system.md.
+ * between is skipped and reported rather than overwritten.
  */
 export async function bulkUpdateWorkTags(
   db: D1Database,

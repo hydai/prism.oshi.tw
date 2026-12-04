@@ -5,11 +5,11 @@
  * the top document, the shared theme toggle still flips `html.dark`, and Nova's
  * `/` duplicate-check fetch still fires on blur. This is a manual gate
  * (`npm run check:csp-browser`), not a CI job — it needs two `wrangler dev`
- * servers already running. See docs/csp.md for how to start them and what this
+ * servers already running. See the README for how to start them and what this
  * proves. It covers only what the workers themselves emit: `wrangler dev` has no
  * Cloudflare edge in front of it, so the scripts Cloudflare injects there (Bot
  * Fight Mode's JavaScript detections) are outside its view — the post-deploy
- * DevTools check in the deploy runbooks is what covers those.
+ * DevTools check after deployment is what covers those.
  *
  * Reads a tag's nonce via the `.nonce` IDL property, never `getAttribute('nonce')`
  * or `outerHTML`: per the HTML spec, once an element with a `nonce` content
