@@ -7,23 +7,23 @@
     "check": "npm test && npm run build",
     "dev": "vite",
     "build": "tsc && vite build",
-    "deploy": "npm run build && npx --yes wrangler@4.162.0 pages deploy dist --project-name oshi-prism-aurora --branch main",
+    "deploy": "npm run build && npx --yes wrangler@4.171.0 pages deploy dist --project-name oshi-prism-aurora --branch main",
     "preview": "vite preview"
   },
   "dependencies": {
-    "lucide-react": "^1.73.0",
+    "lucide-react": "^1.85.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "happy-dom": "21.0.4",
     "tailwindcss": "^4.3.0",
     "tsx": "4.23.15",
     "typescript": "^6.0.3",
-    "vite": "^8.3.8"
+    "vite": "^8.4.0"
   }
 }
