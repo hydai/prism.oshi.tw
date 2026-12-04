@@ -4,7 +4,7 @@
 #
 # Migrations are applied manually and per file (docs/vod-export-rollout.md and
 # each migration's header) — this script never applies anything. It only makes
-# the standard deploy path (`npm run deploy`, /deploy-admin) fail loudly instead
+# the standard deploy path (`npm run deploy` in admin) fail loudly instead
 # of deploying code whose first guarded write would fail at runtime.
 #
 # REQUIRED lists the objects the worker touches at runtime. Extend it whenever a

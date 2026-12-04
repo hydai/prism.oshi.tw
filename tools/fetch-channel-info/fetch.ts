@@ -12,7 +12,6 @@
  * Usage: npx tsx tools/fetch-channel-info/fetch.ts
  */
 
-import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -21,15 +20,13 @@ import { formatSubscriberCount } from '../../admin/shared/format.ts';
 import type { BulkFetchSubscribersResponse, BulkFetchSubscribersResult } from '../../admin/shared/types.ts';
 import { fetchChannelInfo } from '../../admin/src/youtube.ts';
 import { isMain, loadSecret, repoRoot } from '../shared/cli.ts';
-import { d1ModeFlag, queryD1, wranglerPackage } from '../shared/d1.ts';
+import { executeD1File, queryD1, wranglerPackage } from '../shared/d1.ts';
 
 // --- Paths ---
 
 const ROOT = repoRoot();
-const NOVA_DIR = path.resolve(ROOT, 'tools/nova');
 const DEV_VARS_PATH = path.resolve(ROOT, 'admin/.dev.vars');
 
-const NOVA_DB = 'oshi-prism-nova';
 
 // --- SQL ---
 
@@ -76,18 +73,6 @@ export function formatSummary(response: BulkFetchSubscribersResponse): string {
 }
 
 // --- I/O ---
-
-export function executeD1FileArgs(filePath: string): string[] {
-  return [wranglerPackage(), 'd1', 'execute', NOVA_DB, d1ModeFlag(), `--file=${filePath}`];
-}
-
-function executeD1File(filePath: string): void {
-  execFileSync('npx', executeD1FileArgs(filePath), {
-    cwd: NOVA_DIR,
-    encoding: 'utf-8',
-    maxBuffer: 10 * 1024 * 1024,
-  });
-}
 
 /**
  * Write `sql` into a freshly created, owner-only temp directory and return both paths.
@@ -166,7 +151,7 @@ export async function main(): Promise<void> {
   if (sql) {
     const { dir, file } = writeSqlToPrivateTempFile(sql);
     try {
-      executeD1File(file);
+      executeD1File('nova', file);
     } catch (err) {
       console.error('ERROR: failed to write updates to Nova D1 — not reporting success.');
       console.error(err instanceof Error ? err.message : String(err));

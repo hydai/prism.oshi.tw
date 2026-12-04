@@ -37,7 +37,7 @@ export interface StreamSummary {
  * Identity is `performanceId` alone. `songId`/`workId` are advisory grouping
  * metadata; title, artist, video and timestamps are a snapshot that only
  * matters when the loaded catalog cannot resolve the performance
- * (app/lib/saved-refs.ts, docs/saved-playback-identity.md).
+ * (app/lib/saved-refs.ts).
  */
 export interface PerformanceRef {
   performanceId: string;

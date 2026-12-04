@@ -39,8 +39,7 @@
  * wins over the environment variable. Whenever PRISM_D1_LOCAL=1 is what
  * actually decides the target (no explicit `remote` option), d1ModeFlag
  * prints a `console.error` notice to stderr — so an accidentally-exported
- * PRISM_D1_LOCAL=1 doesn't silently point a script (sync-stale included,
- * which commits and pushes on its own) at an empty local database.
+ * PRISM_D1_LOCAL=1 is visible when a script targets a local database.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -53,8 +52,8 @@ export type D1Target = 'nova' | 'admin' | 'crystal';
 /** Resolve per invocation so queries and file writes honour the same override.
  * Unset or empty WRANGLER_VERSION preserves the historical latest default.
  * Child sync processes inherit this environment variable automatically. */
-export function wranglerPackage(): string {
-  return `wrangler@${process.env.WRANGLER_VERSION || 'latest'}`;
+export function wranglerPackage(version = process.env.WRANGLER_VERSION): string {
+  return `wrangler@${version || 'latest'}`;
 }
 
 const TARGETS: Record<D1Target, { name: string; cwd: string }> = {
@@ -145,18 +144,21 @@ export function d1ModeFlag(remote?: boolean): '--remote' | '--local' {
   return useRemote ? '--remote' : '--local';
 }
 
-/**
- * Run one SQL statement against a D1 target via `wrangler d1 execute`.
- * Defaults to --remote (the deployed database); pass `{ remote: false }` to
- * query the target's local (miniflare) D1 instead, or set PRISM_D1_LOCAL=1
- * to make that the default for every call that doesn't pass `remote`
- * explicitly — see the module comment.
- */
-export function queryD1<T>(target: D1Target, sql: string, { remote }: { remote?: boolean } = {}): T[] {
+type D1Options = { remote?: boolean };
+
+function executeD1(target: D1Target, remote: boolean | undefined, args: string[], json = false): string {
   const { name, cwd } = TARGETS[target];
-  const raw = runWrangler(
-    [wranglerPackage(), 'd1', 'execute', name, '--json', d1ModeFlag(remote), '--command', sql],
+  return runWrangler(
+    [wranglerPackage(), 'd1', 'execute', name, ...(json ? ['--json'] : []), d1ModeFlag(remote), ...args],
     cwd,
   );
+}
+
+export function queryD1<T>(target: D1Target, sql: string, { remote }: D1Options = {}): T[] {
+  const raw = executeD1(target, remote, ['--command', sql], true);
   return parseWranglerResults<T>(raw);
+}
+
+export function executeD1File(target: D1Target, filePath: string, { remote }: D1Options = {}): void {
+  executeD1(target, remote, [`--file=${filePath}`]);
 }

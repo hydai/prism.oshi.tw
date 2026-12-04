@@ -6,7 +6,6 @@ import * as path from 'node:path';
 import {
   APPROVED_WITH_CHANNEL_SQL,
   buildUpdateSql,
-  executeD1FileArgs,
   formatSummary,
   toSqlStringLiteral,
   writeSqlToPrivateTempFile,
@@ -14,35 +13,11 @@ import {
 
 function test(name: string, fn: () => void): void {
   try {
-    withEnv('WRANGLER_VERSION', undefined, fn);
+    fn();
     console.log(`✓ ${name}`);
   } catch (err) {
     console.error(`✗ ${name}`);
     throw err;
-  }
-}
-
-function withEnv(key: string, value: string | undefined, fn: () => void): void {
-  const original = process.env[key];
-  if (value === undefined) delete process.env[key];
-  else process.env[key] = value;
-  try {
-    fn();
-  } finally {
-    if (original === undefined) delete process.env[key];
-    else process.env[key] = original;
-  }
-}
-
-/** Stub console.error for the duration of `fn` — executeD1FileArgs's underlying
- *  d1ModeFlag() prints a stderr notice when PRISM_D1_LOCAL=1 decides the mode. */
-function withStubbedConsoleError(fn: () => void): void {
-  const original = console.error;
-  console.error = () => {};
-  try {
-    fn();
-  } finally {
-    console.error = original;
   }
 }
 
@@ -112,48 +87,6 @@ test('approved-with-channel query selects approved rows that have a channel id',
   assert.match(APPROVED_WITH_CHANNEL_SQL, /youtube_channel_id\s*!=\s*''/i);
   assert.doesNotMatch(APPROVED_WITH_CHANNEL_SQL, /\bLIMIT\b/i);
 });
-
-// --- executeD1FileArgs (the write path must follow the shared D1 mode) ---
-//
-// This is the argument vector for the privileged write to Nova D1 (see
-// writeSqlToPrivateTempFile below). It must track PRISM_D1_LOCAL=1 the same
-// way queryD1 does — otherwise a local-mode run reads streamer/channel ids
-// from a local database and then writes to production D1 with them.
-
-test('executeD1FileArgs targets --remote by default (PRISM_D1_LOCAL unset)', () => {
-  withEnv('PRISM_D1_LOCAL', undefined, () => {
-    const args = executeD1FileArgs('/tmp/x.sql');
-    assert.ok(args.includes('--remote'), 'should include --remote');
-    assert.ok(!args.includes('--local'), 'should not include --local');
-    assert.ok(args.includes('--file=/tmp/x.sql'), 'should include the file flag');
-    assert.ok(args.includes('oshi-prism-nova'), 'should target the Nova D1 database');
-  });
-});
-
-test('executeD1FileArgs targets --local when PRISM_D1_LOCAL=1', () => {
-  withEnv('PRISM_D1_LOCAL', '1', () => {
-    withStubbedConsoleError(() => {
-      const args = executeD1FileArgs('/tmp/x.sql');
-      assert.ok(args.includes('--local'), 'should include --local');
-      assert.ok(!args.includes('--remote'), 'should not include --remote');
-    });
-  });
-});
-
-for (const version of ['4.137.0', '4.138.0-beta.1', '', undefined]) {
-  test(`write arguments honour WRANGLER_VERSION=${String(version)} in both D1 modes`, () => {
-    withEnv('WRANGLER_VERSION', version, () => {
-      for (const mode of [undefined, '1']) {
-        withEnv('PRISM_D1_LOCAL', mode, () => {
-          const args = executeD1FileArgs('/tmp/x.sql');
-          assert.equal(args[0], `wrangler@${version || 'latest'}`);
-          assert.ok(args.includes(mode === '1' ? '--local' : '--remote'));
-          assert.ok(args.includes('--file=/tmp/x.sql'));
-        });
-      }
-    });
-  });
-}
 
 // --- writeSqlToPrivateTempFile (temp-file race hardening) ---
 //

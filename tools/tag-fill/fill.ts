@@ -10,18 +10,15 @@
  * the command can be re-run at any time; a run over already-filled data is a
  * no-op. Writes use the same private temp-file discipline as fetch-channel-info.
  */
-import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 
 import { getTagLabel } from '../../lib/tags.ts';
 import { isMain, readJsonOr, repoRoot } from '../shared/cli.ts';
-import { d1ModeFlag, queryD1, wranglerPackage } from '../shared/d1.ts';
+import { executeD1File, queryD1 } from '../shared/d1.ts';
 import { planTagFill, type FillPlan, type StreamerName, type WorkInput } from './rules.ts';
 
-const ADMIN_DB = 'oshi-prism-db';
-const ADMIN_DIR = path.resolve(repoRoot(), 'admin');
 const REGISTRY_PATH = path.resolve(repoRoot(), 'data/registry.json');
 
 export const WORKS_SQL = 'SELECT id, title, original_artist, tags FROM works';
@@ -109,10 +106,6 @@ export function formatReport(plan: FillPlan, totalWorks: number, apply: boolean)
   return lines.join('\n');
 }
 
-export function executeD1FileArgs(filePath: string): string[] {
-  return [wranglerPackage(), 'd1', 'execute', ADMIN_DB, d1ModeFlag(), `--file=${filePath}`];
-}
-
 /** Owner-only temp dir + wx file, exactly like tools/fetch-channel-info (CWE-377/379). */
 export function writeSqlToPrivateTempFile(sql: string): { dir: string; file: string } {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tag-fill-'));
@@ -124,11 +117,7 @@ export function writeSqlToPrivateTempFile(sql: string): { dir: string; file: str
 function executeSqlFile(sql: string): void {
   const { dir, file } = writeSqlToPrivateTempFile(sql);
   try {
-    execFileSync('npx', executeD1FileArgs(file), {
-      cwd: ADMIN_DIR,
-      encoding: 'utf-8',
-      maxBuffer: 10 * 1024 * 1024,
-    });
+    executeD1File('admin', file);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

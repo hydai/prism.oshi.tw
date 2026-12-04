@@ -31,8 +31,7 @@ export async function requireCurator(c: Context<AppEnv>, next: Next) {
   await next();
 }
 
-// CSRF defense for state-changing /api/* requests. See admin/shared/csrf.ts and
-// docs/superpowers/specs/2026-06-14-admin-csrf-design.md.
+// CSRF defense for state-changing /api/* requests. See auth.test.ts.
 export async function requireApiRequestAuthenticity(c: Context<AppEnv>, next: Next) {
   if (SAFE_METHODS.has(c.req.method.toUpperCase())) {
     await next();

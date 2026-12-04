@@ -179,7 +179,7 @@ test('sync-data CLI rejects a SQL-injection slug with a clear error (before any 
   const script = path.join(__dirname, 'sync.ts');
   let threw = false;
   try {
-    execFileSync('npx', ['tsx', script, "inject'--"], {
+    execFileSync(process.execPath, ['--import', 'tsx', script, "inject'--"], {
       encoding: 'utf-8',
       stdio: ['ignore', 'pipe', 'pipe'],
     });

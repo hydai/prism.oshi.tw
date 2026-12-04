@@ -1,5 +1,7 @@
 import * as assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
+import { ALL_STREAMER_SLUGS } from '../../lib/streamer-slugs.ts';
 import { diffStreamers, registryAnnouncementBatches, rowToConfig, type StreamerDiff, type SubmissionRow } from './sync.ts';
 
 function test(name: string, fn: () => void): void {
@@ -11,6 +13,15 @@ function test(name: string, fn: () => void): void {
     throw err;
   }
 }
+
+test('generated streamer slugs match the committed Nova catalog in order', () => {
+  const { streamers } = JSON.parse(readFileSync(new URL('../../data/registry.json', import.meta.url), 'utf8')) as {
+    streamers: { slug: string }[];
+  };
+  const slugs = streamers.map(({ slug }) => slug);
+  assert.equal(new Set(slugs).size, slugs.length);
+  assert.deepEqual(ALL_STREAMER_SLUGS, slugs);
+});
 
 const validTheme = JSON.stringify({
   accentPrimary: '#111111',

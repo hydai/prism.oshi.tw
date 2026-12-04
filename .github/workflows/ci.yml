@@ -47,6 +47,7 @@ jobs:
       - run: npm run test:slug
       - run: npm run typecheck:tools
       - run: npm run test:d1
+      - run: npm run test:data-ops
       - run: npm run test:cli
       - run: npm run build
 
