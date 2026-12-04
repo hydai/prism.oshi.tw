@@ -127,7 +127,7 @@
       "description": "",
       "avatarUrl": "https://yt3.ggpht.com/EcFhmKe7XCHjUKWSv1YsXpVlFtD3XNNoQcUbJaUB7azN9aLTdK-fusUzk12tfdHjjXpFh1Vr=s240-c-k-c0x00ffffff-no-rj",
       "brandName": "阿北Abei",
-      "subscriberCount": "2.39萬",
+      "subscriberCount": "2.4萬",
       "group": "個人勢",
       "socialLinks": {
         "youtube": "https://youtube.com/channel/UCd1bKfF_ded-VJcxAQfNsBg?si=kgRX3zBTywapiXTa",
@@ -156,7 +156,7 @@
       "description": "嗨 , 這邊是來自夜之國度的龍魔女🌙 望夜\n目前沉迷人間的食物、影片以及遊戲 , 是興趣使然的 vtuber\n養了一隻吃貨貓 正在努力教育牠\n社團 : ENDlive_終結社（死魚社）\n晝夜徘徊所屬",
       "avatarUrl": "https://yt3.ggpht.com/kgt77IZzXCGnnFdfb4YYoznHtiEIiQnxm6QeLWRVttCE6JpR6IG-fc7VXBlL8xu3zvck40IvGg=s240-c-k-c0x00ffffff-no-rj",
       "brandName": "望夜 Night Ch.",
-      "subscriberCount": "2.32萬",
+      "subscriberCount": "2.33萬",
       "group": "晝夜徘徊",
       "socialLinks": {
         "youtube": "https://youtube.com/channel/UCEcq4_inIwAX93PSGvILYwA?si=OXQGKgwNa-bNdOJx",
@@ -363,7 +363,7 @@
       "description": "大家好！我是子午計畫所屬【沉珀Aetris】ㄉ莓ichii :3\n被你發現啦၄၃ꪔ̤̮",
       "avatarUrl": "https://yt3.ggpht.com/Ul6_CHAY2_-ANy3DZEmROcMdfIuxA8EJFKChOtHN6aWFUVGsgT-uMTbJNTNHQi8MPtEpE8WkZw=s240-c-k-c0x00ffffff-no-rj",
       "brandName": "Ichii",
-      "subscriberCount": "4.15萬",
+      "subscriberCount": "4.16萬",
       "group": "子午計畫",
       "socialLinks": {
         "youtube": "https://www.youtube.com/@%E8%8E%93Ichii_Channel",
@@ -691,6 +691,35 @@
       "enabled": true
     },
     {
+      "slug": "lullabye",
+      "displayName": "祿菈唄爾 LLB ch.",
+      "description": "雙聲系唱詩班少年個人勢 Vtuber\n歡迎來到我的電子教堂！ 祿菈唄爾做為一位好唱詩班成員, 想用聲音傳遞能量・同時盡情玩樂中~\n主要的 音樂 遊戲 雜談 配音外・ 繪畫 看書 學習新技能 的內容也會出現喔\n朝著全職獨立創作者前進的這條路,\n能有你陪我揮灑靈魂嗎？",
+      "avatarUrl": "https://yt3.ggpht.com/PZhPV0I6RzrYHkSMubUeJSEsJ8EepDgfovjlLnYgofRqkGBjV8FuJR37t_XsS9kEMZ3XjPvmxA=s240-c-k-c0x00ffffff-no-rj",
+      "brandName": "祿菈唄爾 LLB ch.",
+      "subscriberCount": "9,310",
+      "group": "個人勢",
+      "socialLinks": {
+        "youtube": "https://youtube.com/@lullabye_v?si=sx2sx8KRd5VHXMjL",
+        "twitter": "https://x.com/LULLABYE_V",
+        "twitch": "https://twitch.tv/lullabye_v/home/"
+      },
+      "theme": {
+        "accentPrimary": "#EC4899",
+        "accentPrimaryDark": "#DB2777",
+        "accentPrimaryLight": "#F472B6",
+        "accentSecondary": "#3B82F6",
+        "accentSecondaryLight": "#60A5FA",
+        "bgPageStart": "#FFF0F5",
+        "bgPageMid": "#F0F8FF",
+        "bgPageEnd": "#E6E6FA",
+        "bgAccentPrimary": "#FDF2F8",
+        "bgAccentPrimaryMuted": "#FCE7F3",
+        "borderAccentPrimary": "#FBCFE8",
+        "borderAccentSecondary": "#BFDBFE"
+      },
+      "enabled": true
+    },
+    {
       "slug": "margaretnorth",
       "displayName": "瑪格麗特 · 諾爾絲",
       "description": "來自西方的魔女\n瑪格麗特．諾爾絲／Margaret North【箱箱The Box📦所屬】\n🌼 期待 能與你共進下午茶的日子 🌼\n歡迎來到，瑪麗的世界。♡ ♡ ♡",
@@ -812,7 +841,7 @@
       "description": "台灣VTuber｜生活Vlog｜ASMR｜直播陪伴\n研究人間、陪伴你日常的鄰家惡魔系Vtuber\n\nやっほー安安，如果你孤單，來這邊坐坐吧₊⋆ ♡\n\n✦ Shorts 分享生活觀察\n✦ Vlog聊生活故事\n✦ ASMR哄你入眠\n✦ 每週二、四、日直播陪你聊天\n\n希望有一天，林鈴可以成為你每天生活裡，習慣聆聽的聲音。",
       "avatarUrl": "https://yt3.ggpht.com/8AHsO3M2QVaLHJqIMcW43_Ye_aF5nwfKUUH8wg4KrE4ob8KdKf788njeYCGwEP4mumpdxXvsVAY=s240-c-k-c0x00ffffff-no-rj",
       "brandName": "Ms.林鈴",
-      "subscriberCount": "3,520",
+      "subscriberCount": "3,530",
       "group": "個人勢",
       "socialLinks": {
         "youtube": "https://www.youtube.com/@MsLin00",
@@ -901,7 +930,7 @@
       "description": "來自子午計畫的少爺【黑暗的使者】朧Oboro，擅長日文，愛吃甜點，是一位具有陽光可愛的少年！粉絲名：馬卡朧",
       "avatarUrl": "https://yt3.ggpht.com/SDNyyIpWGoSi83-oybsx8oa35_DuZoBfhmi2_0zQK82WgoS5pW9t-9b7Dw-9wtprBV8IjNx8wg=s240-c-k-c0x00ffffff-no-rj",
       "brandName": "Oboro",
-      "subscriberCount": "4.9萬",
+      "subscriberCount": "4.91萬",
       "group": "子午計畫",
       "socialLinks": {
         "youtube": "https://youtube.com/@oboromoonlit",
@@ -1285,7 +1314,7 @@
       "description": "",
       "avatarUrl": "https://yt3.ggpht.com/Tm7F209zd4SWHqd8ZdG2No9rxQUnX1ek5TAlNM8Jxnmb5c25CqHzhW_31swrjmLMXdWfQET4nV8=s240-c-k-c0x00ffffff-no-rj",
       "brandName": "香菜oiiai",
-      "subscriberCount": "1.46萬",
+      "subscriberCount": "1.47萬",
       "group": "個人勢",
       "socialLinks": {
         "youtube": "https://www.youtube.com/@%E9%A6%99%E8%8F%9C-51121"
