@@ -188,6 +188,13 @@
     "tags": [],
     "performances": [
       {
+        "id": "p-66717519-5b3d-4919-85ed-dc8ee691f987",
+        "streamId": "stream-2026-12-02",
+        "videoId": "lsuj_mMrjkE",
+        "timestamp": 2197,
+        "endTimestamp": 2476
+      },
+      {
         "id": "p-02aed204-6c75-4fc4-80bc-7a669c3ce320",
         "streamId": "stream-4c43f31f-ba9b-488f-a6c6-21d55863e7ca",
         "videoId": "7PmVvOA8umE",
@@ -418,6 +425,22 @@
         "videoId": "8YAimZj5Mrw",
         "timestamp": 751,
         "endTimestamp": 975
+      }
+    ]
+  },
+  {
+    "id": "song-f47ace6b-5ddd-4c6e-8f03-cd5a641f9856",
+    "workId": "work-7985661d-83a4-47ae-8ae8-35ff02fffc7f",
+    "title": "大浪淘沙",
+    "originalArtist": "玄殤",
+    "tags": [],
+    "performances": [
+      {
+        "id": "p-098b7e9e-e5d4-4d78-babd-39fbd0580df0",
+        "streamId": "stream-2026-12-02",
+        "videoId": "lsuj_mMrjkE",
+        "timestamp": 4441,
+        "endTimestamp": 4640
       }
     ]
   },
@@ -1050,6 +1073,22 @@
     ]
   },
   {
+    "id": "song-7bb42f00-805b-4fd1-ba64-afa5b1ca6d73",
+    "workId": "work-02cd8766-7e37-498b-8ec0-6a2cd53a43f8",
+    "title": "水上燈",
+    "originalArtist": "Brsaka",
+    "tags": [],
+    "performances": [
+      {
+        "id": "p-c314586c-7649-49db-b2bb-0fe92f219a8e",
+        "streamId": "stream-2026-12-02",
+        "videoId": "lsuj_mMrjkE",
+        "timestamp": 1564,
+        "endTimestamp": 1821
+      }
+    ]
+  },
+  {
     "id": "song-962f99dd-4499-48bc-af6f-415569a317ab",
     "workId": "work-33b307c3-bf36-4339-810c-40218503ebd6",
     "title": "世末歌者",
@@ -1461,6 +1500,13 @@
     "tags": [],
     "performances": [
       {
+        "id": "p-292c191d-b711-49f4-bd62-f1ea6ca3c3ad",
+        "streamId": "stream-2026-12-02",
+        "videoId": "lsuj_mMrjkE",
+        "timestamp": 6320,
+        "endTimestamp": 6522
+      },
+      {
         "id": "p-b12188d0-ba48-4e4e-9fec-598eb0868999",
         "streamId": "stream-2026-09-09",
         "videoId": "_4yrs9aGUA8",
@@ -1648,6 +1694,13 @@
     "originalArtist": "小曲兒",
     "tags": [],
     "performances": [
+      {
+        "id": "p-958e4ef2-a850-40a5-83b0-44c18dcccfed",
+        "streamId": "stream-2026-12-02",
+        "videoId": "lsuj_mMrjkE",
+        "timestamp": 2750,
+        "endTimestamp": 2993
+      },
       {
         "id": "p-8ab725e1-2320-4138-8ad6-7d21a0e64b40",
         "streamId": "stream-2026-10-07",
@@ -2525,6 +2578,13 @@
     "tags": [],
     "performances": [
       {
+        "id": "p-f8f10c0b-c9f6-45d6-9c26-c00e2164ef6b",
+        "streamId": "stream-2026-12-02",
+        "videoId": "lsuj_mMrjkE",
+        "timestamp": 396,
+        "endTimestamp": 682
+      },
+      {
         "id": "p-7208b071-970c-4e4f-ac57-3fdfcea3873a",
         "streamId": "stream-2026-10-28",
         "videoId": "FdacPNs4u20",
@@ -3087,6 +3147,13 @@
     "tags": [],
     "performances": [
       {
+        "id": "p-ee1ce033-3a56-4a2c-b2a9-cf84fc958a76",
+        "streamId": "stream-2026-12-02",
+        "videoId": "lsuj_mMrjkE",
+        "timestamp": 5675,
+        "endTimestamp": 5959
+      },
+      {
         "id": "p-2ed93267-b0e2-468f-8daa-72047b13dbed",
         "streamId": "stream-4c43f31f-ba9b-488f-a6c6-21d55863e7ca",
         "videoId": "7PmVvOA8umE",
@@ -3131,6 +3198,22 @@
         "videoId": "8YAimZj5Mrw",
         "timestamp": 4232,
         "endTimestamp": 4471
+      }
+    ]
+  },
+  {
+    "id": "song-beac1812-529e-4955-b441-bf98f66aa284",
+    "workId": "work-8869d9ee-a8a0-42ae-a6ca-ac664e36050f",
+    "title": "寄明月",
+    "originalArtist": "Unknown",
+    "tags": [],
+    "performances": [
+      {
+        "id": "p-5a48d8e1-e5b7-42db-ba0a-eed914295c85",
+        "streamId": "stream-2026-12-02",
+        "videoId": "lsuj_mMrjkE",
+        "timestamp": 3297,
+        "endTimestamp": 3523
       }
     ]
   },
@@ -3524,6 +3607,13 @@
       "language:ja"
     ],
     "performances": [
+      {
+        "id": "p-39999739-956b-47b7-9593-bcbb45a0345e",
+        "streamId": "stream-2026-12-02",
+        "videoId": "lsuj_mMrjkE",
+        "timestamp": 6703,
+        "endTimestamp": 6836
+      },
       {
         "id": "p-f44d115d-e4ea-4d57-9132-395cd15fbb49",
         "streamId": "stream-2026-06-17",
@@ -4218,6 +4308,13 @@
     "originalArtist": "蘭音",
     "tags": [],
     "performances": [
+      {
+        "id": "p-1ebe2770-af3f-4267-9939-bafa69ca869b",
+        "streamId": "stream-2026-12-02",
+        "videoId": "lsuj_mMrjkE",
+        "timestamp": 969,
+        "endTimestamp": 1155
+      },
       {
         "id": "p-11367ef0-0f19-4ffa-b304-b563fa7c3e12",
         "streamId": "stream-2026-10-07",
@@ -4981,6 +5078,13 @@
     "originalArtist": "雙笙",
     "tags": [],
     "performances": [
+      {
+        "id": "p-2af768ff-edb5-4ead-837b-424ce1b5cbe5",
+        "streamId": "stream-2026-12-02",
+        "videoId": "lsuj_mMrjkE",
+        "timestamp": 3914,
+        "endTimestamp": 4186
+      },
       {
         "id": "p-0bc5032d-757c-4c33-bc91-cd90d80cf85e",
         "streamId": "stream-97b2edd0-d63d-48e8-936c-c7c7624334ad",
