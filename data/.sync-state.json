@@ -21,14 +21,14 @@
       "streamsCount": 0
     },
     "cesium": {
-      "exportRevision": 773,
-      "lastSyncedAt": "2026-12-04T04:00:44.945Z",
-      "maxSongUpdatedAt": "2026-12-03 05:18:13",
-      "maxPerfUpdatedAt": "2026-12-03 05:18:13",
-      "maxStreamUpdatedAt": "2026-12-03 05:18:12",
-      "songsCount": 266,
-      "performancesCount": 418,
-      "streamsCount": 50
+      "exportRevision": 789,
+      "lastSyncedAt": "2026-12-14T04:01:03.533Z",
+      "maxSongUpdatedAt": "2026-12-14 02:06:23",
+      "maxPerfUpdatedAt": "2026-12-14 02:06:23",
+      "maxStreamUpdatedAt": "2026-12-14 02:06:22",
+      "songsCount": 270,
+      "performancesCount": 429,
+      "streamsCount": 51
     },
     "earendel": {
       "exportRevision": 214,
