@@ -982,6 +982,13 @@
     "tags": [],
     "performances": [
       {
+        "id": "p-6f1df494-1b99-4666-8f4e-2daf25af1421",
+        "streamId": "stream-2026-12-08",
+        "videoId": "-epLAnIu6nE",
+        "timestamp": 5811,
+        "endTimestamp": 6063
+      },
+      {
         "id": "p-ca7367ec-3b24-4cb2-9a9f-13e2fe8b8118",
         "streamId": "stream-513734c2-9b80-4ddb-a8b5-7076b1966370",
         "videoId": "wwif9y3U65I",
@@ -1807,6 +1814,22 @@
     ]
   },
   {
+    "id": "song-c0582001-e97c-4d81-a2b4-aaf39ffbfe2a",
+    "workId": "work-59973fac-657d-473b-98e7-8d3445abec2c",
+    "title": "我相信",
+    "originalArtist": "楊培安",
+    "tags": [],
+    "performances": [
+      {
+        "id": "p-72072f08-a14a-4c35-a04a-d79b40ebbe47",
+        "streamId": "stream-2026-12-08",
+        "videoId": "-epLAnIu6nE",
+        "timestamp": 6536,
+        "endTimestamp": 6778
+      }
+    ]
+  },
+  {
     "id": "song-63539b38-5b8d-4d2d-b2bc-5478502f0810",
     "workId": "work-df100257-fa4d-4e7b-9e83-f710c7784068",
     "title": "我喜歡你",
@@ -1821,6 +1844,24 @@
         "videoId": "VCrVYOabRXQ",
         "timestamp": 7622,
         "endTimestamp": 7827
+      }
+    ]
+  },
+  {
+    "id": "song-83ccb9eb-da1a-4322-ba74-18e5879b08b9",
+    "workId": "work-song-2478",
+    "title": "我懷念的",
+    "originalArtist": "孫燕姿",
+    "tags": [
+      "language:zh"
+    ],
+    "performances": [
+      {
+        "id": "p-7de9db0d-68fa-4fc2-9e9c-a77fc5308e9f",
+        "streamId": "stream-2026-12-08",
+        "videoId": "-epLAnIu6nE",
+        "timestamp": 6918,
+        "endTimestamp": 7200
       }
     ]
   },
@@ -2265,6 +2306,13 @@
     "originalArtist": "封茗囧菌",
     "tags": [],
     "performances": [
+      {
+        "id": "p-94160b7b-396d-4e84-9d78-e04c00e284d5",
+        "streamId": "stream-2026-12-08",
+        "videoId": "-epLAnIu6nE",
+        "timestamp": 3249,
+        "endTimestamp": 3456
+      },
       {
         "id": "p-c9ca8213-5da6-4abb-acac-8a3713243672",
         "streamId": "stream-4c43f31f-ba9b-488f-a6c6-21d55863e7ca",
@@ -3007,6 +3055,22 @@
     ]
   },
   {
+    "id": "song-76f81a86-e0b0-41db-a6c3-94a490ddccce",
+    "workId": "work-6454b829-226b-4af0-aa79-2e6cc5b43e89",
+    "title": "海海海",
+    "originalArtist": "阿悄",
+    "tags": [],
+    "performances": [
+      {
+        "id": "p-9d807c4b-37e7-4d92-89b3-e1f5f698ce0a",
+        "streamId": "stream-2026-12-08",
+        "videoId": "-epLAnIu6nE",
+        "timestamp": 4135,
+        "endTimestamp": 4375
+      }
+    ]
+  },
+  {
     "id": "song-0ac024d1-39a7-40b1-9f11-3278c4da4ce0",
     "workId": "work-845aa69d-ac47-47e2-8c02-3f387f3ef1c2",
     "title": "烟雨行舟",
@@ -3428,6 +3492,13 @@
       "language:ja"
     ],
     "performances": [
+      {
+        "id": "p-9b869e7a-3a9d-4f8c-92d5-97ecb13edc9f",
+        "streamId": "stream-2026-12-08",
+        "videoId": "-epLAnIu6nE",
+        "timestamp": 2459,
+        "endTimestamp": 2674
+      },
       {
         "id": "p-dd3dc50c-dc54-44bc-b00d-6659d957b863",
         "streamId": "stream-2026-10-14",
@@ -4499,6 +4570,13 @@
     "tags": [],
     "performances": [
       {
+        "id": "p-973347e6-21d7-4e39-bc61-1d70825f7926",
+        "streamId": "stream-2026-12-08",
+        "videoId": "-epLAnIu6nE",
+        "timestamp": 405,
+        "endTimestamp": 614
+      },
+      {
         "id": "p-4c54caf7-6f81-4fdd-ac3a-38a644a8673f",
         "streamId": "stream-2026-10-28",
         "videoId": "FdacPNs4u20",
@@ -4568,6 +4646,13 @@
     "tags": [],
     "performances": [
       {
+        "id": "p-f0fb8f05-3a73-452b-b2df-bf68409d1ae9",
+        "streamId": "stream-2026-12-08",
+        "videoId": "-epLAnIu6nE",
+        "timestamp": 4892,
+        "endTimestamp": 5090
+      },
+      {
         "id": "p-f8f02470-2bcf-4426-a709-e744456ba478",
         "streamId": "stream-2026-10-03",
         "videoId": "TxJCvkcZhO8",
@@ -4636,6 +4721,13 @@
     "originalArtist": "陳泫孝",
     "tags": [],
     "performances": [
+      {
+        "id": "p-bc9aa8b3-c05a-4e1f-9571-28b823d14c0d",
+        "streamId": "stream-2026-12-08",
+        "videoId": "-epLAnIu6nE",
+        "timestamp": 1133,
+        "endTimestamp": 1314
+      },
       {
         "id": "p-bf349589-a07b-4b2b-a7f9-b690e4d50da6",
         "streamId": "stream-2026-08-25",
@@ -4736,6 +4828,22 @@
         "videoId": "dP12QYzbzMA",
         "timestamp": 3992,
         "endTimestamp": 4190
+      }
+    ]
+  },
+  {
+    "id": "song-41999611-818c-4bcb-af85-30196e690610",
+    "workId": "work-b44f278c-f8c9-4e05-9fb3-bc940a6f8107",
+    "title": "講真的",
+    "originalArtist": "曾息",
+    "tags": [],
+    "performances": [
+      {
+        "id": "p-0e7e8948-2ca5-4cf0-b5f4-8056d1901915",
+        "streamId": "stream-2026-12-08",
+        "videoId": "-epLAnIu6nE",
+        "timestamp": 5468,
+        "endTimestamp": 5701
       }
     ]
   },
@@ -4991,6 +5099,13 @@
     "originalArtist": "黃詩扶",
     "tags": [],
     "performances": [
+      {
+        "id": "p-e8f40856-e123-4caa-8a2a-1251f05aa4fb",
+        "streamId": "stream-2026-12-08",
+        "videoId": "-epLAnIu6nE",
+        "timestamp": 1737,
+        "endTimestamp": 1964
+      },
       {
         "id": "p-7436d2b7-87ac-433c-96c3-0a0c86dd4984",
         "streamId": "stream-2026-10-21",
