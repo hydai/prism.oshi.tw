@@ -80,7 +80,7 @@ const SOCIAL_LINK_FIELDS = [
   ['twitch', 'link_twitch', 'twitch'],
 ] as const satisfies ReadonlyArray<readonly [SocialLinkKey, keyof SubmissionRow, NovaUrlProvider]>;
 
-const THEME_COLOR_KEYS = [
+export const THEME_COLOR_KEYS = [
   'accentPrimary',
   'accentPrimaryDark',
   'accentPrimaryLight',
@@ -143,8 +143,10 @@ function isAllBlackTheme(theme: StreamerTheme): boolean {
  * The colours the curator chose for a streamer, or null when they chose none: an empty theme_json (the schema
  * default, which the admin UI keeps when a save leaves the colours untouched) or twelve #000000 (what the admin
  * UI saved for an untouched theme until 2026-10).
+ *
+ * `row` is narrower than SubmissionRow so tools/theme-fill can pass D1's NULL: it counts as unset, like an empty string.
  */
-function parseTheme(row: SubmissionRow): StreamerTheme | null {
+export function parseTheme(row: { slug: string; theme_json: string | null }): StreamerTheme | null {
   if (!row.theme_json) return null;
   let parsed: unknown;
   try {
