@@ -41,6 +41,25 @@ test('local mode stays local, skips auth, and still pins an empty version', () =
   assert.equal(env.WRANGLER_VERSION, '');
 });
 
+test('themes:fill runs through the entry point like the other data commands, arguments untouched', () => {
+  const dir = "/tmp/theme-fill it's $x"; // an argument vector reaches npm as it is, so the quoting a shell needs is not part of it
+  const env = { WRANGLER_VERSION: '4.162.0' };
+  const childEnv = { ...env, npm_config_yes: 'true' };
+  const remote = capture();
+  assert.equal(runDataOps(['themes:fill', '--apply', dir], env, remote.run), 0);
+  assert.deepEqual(remote.calls, [
+    { file: 'npx', args: ['--yes', 'wrangler@4.162.0', 'whoami', '--json'], env: childEnv },
+    { file: 'npm', args: ['run', 'themes:fill', '--', '--apply', dir], env: childEnv },
+  ]);
+
+  const localEnv = { ...env, PRISM_D1_LOCAL: '1' };
+  const local = capture();
+  assert.equal(runDataOps(['themes:fill', '--rollback', dir], localEnv, local.run), 0);
+  assert.deepEqual(local.calls, [
+    { file: 'npm', args: ['run', 'themes:fill', '--', '--rollback', dir], env: { ...localEnv, npm_config_yes: 'true' } },
+  ]);
+});
+
 test('auth failure, unpinned overrides and unknown commands never run an operation', (t) => {
   t.mock.method(console, 'error', () => {});
   const { calls, run } = capture([23]);
@@ -58,6 +77,7 @@ test('data CLIs get their Wrangler package from the shared API', () => {
     'tools/fetch-channel-info/*.ts',
     'tools/inbox-status/*.ts',
     'tools/tag-fill/*.ts',
+    'tools/theme-fill/*.ts',
     'tools/shared/**/*.ts',
   ], { cwd: repoRoot(), exclude: ['**/*.test.ts', 'tools/shared/d1.ts'] });
 
