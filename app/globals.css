@@ -13,6 +13,8 @@
   --accent-pink-light: #F472B6;
   --accent-blue: #3B82F6;
   --accent-blue-light: #60A5FA;
+  --accent-pink-soft: #F9A8D4;
+  --accent-blue-soft: #93C5FD;
   --accent-purple: #A855F7;
 
   /* === Colors: Page Background === */
@@ -99,6 +101,8 @@ html.dark {
   --accent-pink-light: #F9A8D4;
   --accent-blue: #60A5FA;
   --accent-blue-light: #93C5FD;
+  --accent-pink-soft: #F9A8D4;
+  --accent-blue-soft: #93C5FD;
   --accent-purple: #C084FC;
 
   /* === Colors: Page Background (deep gradient) === */

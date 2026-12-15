@@ -2,7 +2,7 @@
 
 import { ReactNode, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { StreamerConfig, StreamerTheme } from '../../lib/types';
-import { deriveDarkTheme } from '../../lib/theme-utils';
+import { deriveDarkTheme, themeToCSS } from '../../lib/theme-utils';
 import { htmlDarkClassStore } from '../lib/theme-store';
 import { StreamerProvider } from '../contexts/StreamerContext';
 import { PlayerProvider } from '../contexts/PlayerContext';
@@ -12,23 +12,6 @@ import NowPlayingModal from '../components/NowPlayingModal';
 import YouTubePlayerContainer from '../components/YouTubePlayerContainer';
 import QueuePanel from '../components/QueuePanel';
 import RecentlyPlayedTracker from '../components/RecentlyPlayedTracker';
-
-function themeToCSS(theme: StreamerTheme): Record<string, string> {
-  return {
-    '--accent-pink': theme.accentPrimary,
-    '--accent-pink-dark': theme.accentPrimaryDark,
-    '--accent-pink-light': theme.accentPrimaryLight,
-    '--accent-blue': theme.accentSecondary,
-    '--accent-blue-light': theme.accentSecondaryLight,
-    '--bg-page-start': theme.bgPageStart,
-    '--bg-page-mid': theme.bgPageMid,
-    '--bg-page-end': theme.bgPageEnd,
-    '--bg-accent-pink': theme.bgAccentPrimary,
-    '--bg-accent-pink-muted': theme.bgAccentPrimaryMuted,
-    '--border-accent-pink': theme.borderAccentPrimary,
-    '--border-accent-blue': theme.borderAccentSecondary,
-  };
-}
 
 function getThemeVars(theme: StreamerTheme, isDark: boolean): Record<string, string> {
   return isDark ? deriveDarkTheme(theme) : themeToCSS(theme);

@@ -14,8 +14,8 @@ const read = (relativePath: string): string => readFileSync(resolve(repoRoot, re
  *   1. app/globals.css declares it — `--name: value;`, in the light (:root)
  *      or dark (html.dark) block.
  *   2. StreamerShell.tsx injects it onto document.body at runtime from the
- *      per-streamer registry theme — light via its own themeToCSS(), dark
- *      via lib/theme-utils.ts's deriveDarkTheme(). Both are parsed straight
+ *      per-streamer registry theme — light via lib/theme-utils.ts's
+ *      themeToCSS(), dark via its deriveDarkTheme(). Both are parsed straight
  *      out of source (their `'--name': value` object-literal keys) so this
  *      list can never drift out of sync with what the app actually injects.
  *   3. next/font hands the browser a custom property via its `variable`
@@ -46,7 +46,6 @@ const NEXT_FONT_VARIABLE = /variable:\s*["'](--[a-zA-Z0-9-]+)["']/g;
 
 const definedNames = new Set<string>([
   ...namesFrom('app/globals.css', CSS_VAR_DECLARATION),
-  ...namesFrom('app/[streamer]/StreamerShell.tsx', OBJECT_KEY_VAR),
   ...namesFrom('lib/theme-utils.ts', OBJECT_KEY_VAR),
   ...namesFrom('app/layout.tsx', NEXT_FONT_VARIABLE),
 ]);
