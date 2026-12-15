@@ -73,7 +73,7 @@ const QueueRow = memo(function QueueRow({
       className={`group flex items-center gap-3 p-3 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-[background-color,border-color,opacity] lg:cursor-move ${
         isDragging ? 'opacity-50' : ''
       } ${
-        isDraggedOver ? 'border-pink-400 bg-pink-500/10' : ''
+        isDraggedOver ? 'border-accent-pink-light bg-[color:color-mix(in_srgb,var(--accent-pink)_10%,transparent)]' : ''
       }`}
     >
       {/* Desktop Drag Handle */}

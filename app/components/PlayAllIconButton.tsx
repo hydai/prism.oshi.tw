@@ -10,7 +10,7 @@ export default function PlayAllIconButton({ onClick, testId }: { onClick: () => 
       style={{
         width: '48px',
         height: '48px',
-        boxShadow: '0 4px 16px rgba(244, 114, 182, 0.35)',
+        boxShadow: '0 4px 16px color-mix(in srgb, var(--accent-pink-light) 35%, transparent)',
       }}
       title="播放全部"
       onClick={onClick}

@@ -46,7 +46,7 @@ export default function LikedSongsPanel({ show, onClose, performanceIndex, onToa
       show={show}
       onClose={onClose}
       title="喜愛的歌曲"
-      titleIcon={<Heart className="w-5 h-5 text-pink-400 fill-current" />}
+      titleIcon={<Heart className="w-5 h-5 text-accent-pink-light fill-current" />}
       testId="liked-songs-panel"
     >
       <div className="p-4">
@@ -85,7 +85,7 @@ export default function LikedSongsPanel({ show, onClose, performanceIndex, onToa
                       <button
                         onClick={() => handlePlay(index)}
                         disabled={missing}
-                        className="text-pink-400 hover:text-pink-300 p-1.5 disabled:opacity-30 disabled:cursor-not-allowed"
+                        className="text-accent-pink-light hover:text-accent-pink-soft p-1.5 disabled:opacity-30 disabled:cursor-not-allowed"
                         title="播放"
                       >
                         <Play className="w-4 h-4 fill-current" />
@@ -104,7 +104,7 @@ export default function LikedSongsPanel({ show, onClose, performanceIndex, onToa
                         const result = await toggleLike(version);
                         if (!result.success) onToast?.(result.error);
                       }}
-                      className="text-pink-400 hover:text-pink-300 flex-shrink-0 p-1"
+                      className="text-accent-pink-light hover:text-accent-pink-soft flex-shrink-0 p-1"
                       title="取消喜愛"
                     >
                       <Heart className="w-4 h-4 fill-current" />

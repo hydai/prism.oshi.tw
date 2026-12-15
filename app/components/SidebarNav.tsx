@@ -226,7 +226,7 @@ export default function SidebarNav({
         className="flex-shrink-0 px-3 py-3 border-t border-t-border-token-glass"
       >
         <p className="text-xs mt-2 text-center text-token-muted">
-          Made with <Heart className="w-3 h-3 inline text-pink-400 fill-current" /> for {displayName}
+          Made with <Heart className="w-3 h-3 inline text-accent-pink-light fill-current" /> for {displayName}
         </p>
       </div>
     </aside>

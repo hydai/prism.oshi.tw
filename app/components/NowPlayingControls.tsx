@@ -56,7 +56,7 @@ export default function NowPlayingControls({ size }: NowPlayingControlsProps) {
           height: `${playSize}px`,
           borderRadius: '50%',
           color: 'white',
-          boxShadow: '0 8px 24px rgba(244, 114, 182, 0.3)',
+          boxShadow: '0 8px 24px color-mix(in srgb, var(--accent-pink-light) 30%, transparent)',
         }}
       >
         {isPlaying ? (

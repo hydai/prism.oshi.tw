@@ -105,7 +105,7 @@ export default function RecentlyPlayedPanel({ show, onClose, performanceIndex, o
                       <button
                         onClick={() => handlePlay(index)}
                         disabled={missing}
-                        className="text-pink-400 hover:text-pink-300 p-1.5 disabled:opacity-30 disabled:cursor-not-allowed"
+                        className="text-accent-pink-light hover:text-accent-pink-soft p-1.5 disabled:opacity-30 disabled:cursor-not-allowed"
                         title="播放"
                       >
                         <Play className="w-4 h-4 fill-current" />

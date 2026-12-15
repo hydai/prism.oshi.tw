@@ -53,7 +53,7 @@ function ArchivePageChrome() {
   return (
     <>
       <StatusOverlays />
-      <div className="flex h-screen text-slate-600 font-sans selection:bg-pink-200 selection:text-pink-900 overflow-hidden" style={{ background: 'linear-gradient(135deg, var(--bg-page-start) 0%, var(--bg-page-mid) 50%, var(--bg-page-end) 100%)' }}>
+      <div className="flex h-screen text-slate-600 font-sans selection:bg-border-token-accent-pink selection:text-token-primary overflow-hidden" style={{ background: 'linear-gradient(135deg, var(--bg-page-start) 0%, var(--bg-page-mid) 50%, var(--bg-page-end) 100%)' }}>
         <ArchiveSidebar />
         <MobileTopBar />
         <MainContent />
@@ -273,11 +273,11 @@ function MainContent() {
   const { scrollContainerRef, mobileTab } = useArchiveUi();
 
   return (
-      <main className="flex-1 lg:m-3 overflow-hidden relative shadow-2xl shadow-indigo-100/50 flex flex-col rounded-radius-3xl bg-surface-glass backdrop-blur-[12px] border border-border-token-glass">
+      <main className="flex-1 lg:m-3 overflow-hidden relative shadow-2xl shadow-[color:color-mix(in_srgb,var(--bg-accent-blue-muted)_50%,transparent)] flex flex-col rounded-radius-3xl bg-surface-glass backdrop-blur-[12px] border border-border-token-glass">
 
         {/* Decorative glows */}
-        <div className="absolute -top-20 -right-20 w-96 h-96 bg-pink-300/20 rounded-full blur-3xl pointer-events-none"></div>
-        <div className="absolute top-40 -left-20 w-72 h-72 bg-blue-300/20 rounded-full blur-3xl pointer-events-none"></div>
+        <div className="absolute -top-20 -right-20 w-96 h-96 bg-[color:color-mix(in_srgb,var(--accent-pink-soft)_20%,transparent)] rounded-full blur-3xl pointer-events-none"></div>
+        <div className="absolute top-40 -left-20 w-72 h-72 bg-[color:color-mix(in_srgb,var(--accent-blue-soft)_20%,transparent)] rounded-full blur-3xl pointer-events-none"></div>
 
         {/* Scrollable area */}
         <div ref={scrollContainerRef} data-testid="archive-scroll-container" className="flex-1 overflow-y-auto custom-scrollbar relative z-10 pt-14 lg:pt-0">
@@ -323,7 +323,7 @@ function MobileHero() {
                 width: '160px',
                 height: '160px',
                 padding: '3px',
-                boxShadow: '0 8px 32px rgba(244, 114, 182, 0.25)',
+                boxShadow: '0 8px 32px color-mix(in srgb, var(--accent-pink-light) 25%, transparent)',
               }}
             >
               <div

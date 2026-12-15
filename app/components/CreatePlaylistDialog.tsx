@@ -81,7 +81,7 @@ export default function CreatePlaylistDialog({ onClose, onSuccess }: CreatePlayl
             }}
             onKeyPress={handleKeyPress}
             placeholder="例如: 我的最愛"
-            className="w-full bg-white/10 text-white px-4 py-3 rounded-lg border border-white/20 focus:outline-none focus:border-pink-400 placeholder-white/40"
+            className="w-full bg-white/10 text-white px-4 py-3 rounded-lg border border-white/20 focus:outline-none focus:border-accent-pink-light placeholder-white/40"
             data-testid="playlist-name-input"
           />
           {error && (
@@ -94,7 +94,7 @@ export default function CreatePlaylistDialog({ onClose, onSuccess }: CreatePlayl
         <div className="flex gap-3">
           <button
             onClick={handleCreate}
-            className="flex-1 py-3 bg-gradient-to-r from-pink-500 to-blue-500 hover:from-pink-600 hover:to-blue-600 text-white rounded-lg font-medium"
+            className="flex-1 py-3 bg-gradient-to-r from-accent-pink to-accent-blue hover:from-accent-pink-dark hover:to-accent-blue text-white rounded-lg font-medium"
             data-testid="confirm-create-button"
           >
             建立
