@@ -2,7 +2,7 @@ import * as assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import { ALL_STREAMER_SLUGS } from '../../lib/streamer-slugs.ts';
-import { diffStreamers, registryAnnouncementBatches, rowToConfig, type StreamerDiff, type SubmissionRow } from './sync.ts';
+import { diffStreamers, parseTheme, registryAnnouncementBatches, rowToConfig, type StreamerDiff, type SubmissionRow } from './sync.ts';
 
 function test(name: string, fn: () => void): void {
   try {
@@ -251,6 +251,32 @@ test('rowToConfig keeps the colours a curator chose over the default theme', () 
 test('rowToConfig refuses a streamer with no colours when there is no default theme', () => {
   assert.throws(() => rowToConfig(row({ theme_json: '' })), /Streamer "aiko" has no theme colors/);
   assert.throws(() => rowToConfig(row({ theme_json: allBlackTheme })), /Streamer "aiko" has no theme colors/);
+});
+
+// --- parseTheme: the unset-theme rule, which tools/theme-fill shares with the sync ---
+
+// gabu's theme as data/registry.json holds it: colours a curator chose.
+const gabuTheme = JSON.stringify({
+  accentPrimary: '#4A6999',
+  accentPrimaryDark: '#3B598A',
+  accentPrimaryLight: '#6B8AB8',
+  accentSecondary: '#E5C558',
+  accentSecondaryLight: '#F0D87C',
+  bgPageStart: '#F5F6F8',
+  bgPageMid: '#EEF1F7',
+  bgPageEnd: '#E8ECF5',
+  bgAccentPrimary: '#EDF1F7',
+  bgAccentPrimaryMuted: '#DDE4F0',
+  borderAccentPrimary: '#C5D0E3',
+  borderAccentSecondary: '#F0D87C',
+});
+
+test('parseTheme: empty, NULL and all-black are unset; a stored theme is returned; invalid throws', () => {
+  assert.equal(parseTheme({ slug: 'gabu', theme_json: '' }), null);
+  assert.equal(parseTheme({ slug: 'gabu', theme_json: null }), null);
+  assert.equal(parseTheme({ slug: 'gabu', theme_json: allBlackTheme }), null);
+  assert.equal(parseTheme({ slug: 'gabu', theme_json: gabuTheme })?.accentPrimary, '#4A6999');
+  assert.throws(() => parseTheme({ slug: 'gabu', theme_json: '{' }), /invalid theme_json/);
 });
 
 console.log('sync-registry.test: all passed');
