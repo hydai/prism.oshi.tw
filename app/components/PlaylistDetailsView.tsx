@@ -55,7 +55,7 @@ export default function PlaylistDetailsView({
               className={`
                 bg-white/5 rounded-lg p-3 flex items-center gap-3 group transition-[background-color,border-color,opacity]
                 ${isDragging ? 'opacity-50' : ''}
-                ${isDraggedOver ? 'border-2 border-pink-400' : 'border-2 border-transparent'}
+                ${isDraggedOver ? 'border-2 border-accent-pink-light' : 'border-2 border-transparent'}
                 hover:bg-white/10
               `}
               data-testid="playlist-version-item"

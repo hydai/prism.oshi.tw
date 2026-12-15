@@ -64,7 +64,7 @@ export default function SongVersionsList({
                 background: unavailableVideoIds.has(performance.videoId)
                   ? 'var(--text-muted)'
                   : undefined,
-                boxShadow: '0 2px 8px rgba(244, 114, 182, 0.3)',
+                boxShadow: '0 2px 8px color-mix(in srgb, var(--accent-pink-light) 30%, transparent)',
               }}
             >
               <Play className="w-3.5 h-3.5 fill-current" style={{ marginLeft: '1px' }} />

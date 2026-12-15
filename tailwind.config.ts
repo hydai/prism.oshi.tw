@@ -29,6 +29,7 @@ const config: Config = {
           pink: "var(--accent-pink)",
           "pink-dark": "var(--accent-pink-dark)",
           "pink-light": "var(--accent-pink-light)",
+          "pink-soft": "var(--accent-pink-soft)",
           blue: "var(--accent-blue)",
           "blue-light": "var(--accent-blue-light)",
           purple: "var(--accent-purple)",

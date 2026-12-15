@@ -59,7 +59,7 @@ export default function PlaylistListView({
                   aria-label={`重新命名「${playlist.name}」`}
                   value={editName}
                   onChange={(event) => onEditNameChange(event.target.value)}
-                  className="flex-1 bg-white/10 text-white px-3 py-1 rounded border border-white/20 focus:outline-none focus:border-pink-400"
+                  className="flex-1 bg-white/10 text-white px-3 py-1 rounded border border-white/20 focus:outline-none focus:border-accent-pink-light"
                   autoFocus
                   data-testid="rename-input"
                 />
@@ -123,7 +123,7 @@ export default function PlaylistListView({
                       event.stopPropagation();
                       onPlayPlaylist(playlist);
                     }}
-                    className="text-pink-400 hover:text-pink-300"
+                    className="text-accent-pink-light hover:text-accent-pink-soft"
                     title="播放"
                     data-testid="play-playlist-button"
                     disabled={playlist.versions.length === 0}
@@ -149,7 +149,7 @@ export default function PlaylistListView({
                 </p>
                 <button
                   onClick={() => onSelectPlaylist(playlist.id)}
-                  className="text-pink-400 hover:text-pink-300 text-sm"
+                  className="text-accent-pink-light hover:text-accent-pink-soft text-sm"
                 >
                   查看 →
                 </button>
