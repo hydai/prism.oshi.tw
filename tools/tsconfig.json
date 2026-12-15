@@ -16,7 +16,8 @@
     "fetch-channel-info/**/*.ts",
     "announce-flush/**/*.ts",
     "csp-browser-check.ts",
-    "tag-fill/**/*.ts"
+    "tag-fill/**/*.ts",
+    "theme-fill/**/*.ts"
   ],
   "exclude": ["nova", "crystal", "aurora", "**/node_modules"]
 }
