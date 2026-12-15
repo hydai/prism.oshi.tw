@@ -12,6 +12,7 @@ const COMMANDS = [
   'sync:stale',
   'sync:status',
   'tags:fill',
+  'themes:fill',
 ] as const;
 
 type Run = (file: string, args: string[], env: NodeJS.ProcessEnv, quiet?: boolean) => number;

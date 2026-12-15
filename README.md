@@ -36,6 +36,9 @@ npm run data:ops -- sync:stale
 npm run data:ops -- fetch:channel-info
 npm run data:ops -- tags:fill
 npm run data:ops -- tags:fill --apply
+npm run data:ops -- themes:fill
+npm run data:ops -- themes:fill --apply <dir>
+npm run data:ops -- themes:fill --rollback <dir>
 ```
 
 `inbox:status` and `sync:status` return 1 for pending work or drift. The
@@ -47,6 +50,10 @@ Review the generated changes per streamer before publishing. Run
 Tag language refers to the composition's original language. Anime and game
 sources are curator choices. Preview tag additions before applying them.
 After correcting a song's work identity in Admin, review the new work's tags.
+
+A newly approved streamer keeps the default colours until `themes:fill`
+runs, a plan writes nothing, and the run directory it prints holds the
+rollback, so keep it.
 
 ## Release operations
 
