@@ -40,6 +40,7 @@
     "workers",
     "admin",
     "tools",
-    ".design-sync"
+    ".design-sync",
+    "docs/superpowers/plans/**"
   ]
 }
