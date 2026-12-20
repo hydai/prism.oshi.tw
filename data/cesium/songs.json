@@ -802,6 +802,22 @@
     ]
   },
   {
+    "id": "song-d817c43c-a23c-4d47-a498-cdf85a23d06f",
+    "workId": "work-28196419-83e5-431e-b3b9-bb04ce1e2750",
+    "title": "予你成歌",
+    "originalArtist": "十二人共創",
+    "tags": [],
+    "performances": [
+      {
+        "id": "p-df9325b9-3140-45ce-b996-8604c3093419",
+        "streamId": "stream-2026-12-16",
+        "videoId": "jewKriQLxV0",
+        "timestamp": 5693,
+        "endTimestamp": 5973
+      }
+    ]
+  },
+  {
     "id": "song-7c656229-9782-4145-b411-60a85097da6f",
     "workId": "work-e350e3c3-bd29-430e-9a44-9a6e1fb43eeb",
     "title": "予你成歌（清唱）",
@@ -1103,6 +1119,13 @@
     "tags": [],
     "performances": [
       {
+        "id": "p-ec03771e-f4ed-40cc-92bb-2cb228b065eb",
+        "streamId": "stream-2026-12-16",
+        "videoId": "jewKriQLxV0",
+        "timestamp": 3157,
+        "endTimestamp": 3478
+      },
+      {
         "id": "p-f954b732-ce89-4337-b90f-99afe5d71533",
         "streamId": "stream-4c43f31f-ba9b-488f-a6c6-21d55863e7ca",
         "videoId": "7PmVvOA8umE",
@@ -1210,6 +1233,13 @@
     "originalArtist": "薩頂頂",
     "tags": [],
     "performances": [
+      {
+        "id": "p-7ca328b7-4839-49f6-86ad-ec4384133a0d",
+        "streamId": "stream-2026-12-16",
+        "videoId": "jewKriQLxV0",
+        "timestamp": 9467,
+        "endTimestamp": 9695
+      },
       {
         "id": "p-b7c80dd4-7b5c-49fa-af43-c52662595bcc",
         "streamId": "stream-2026-10-14",
@@ -2206,6 +2236,13 @@
     "tags": [],
     "performances": [
       {
+        "id": "p-e893e143-e474-46c0-9212-ccc5fd0f4d50",
+        "streamId": "stream-2026-12-16",
+        "videoId": "jewKriQLxV0",
+        "timestamp": 10027,
+        "endTimestamp": 10343
+      },
+      {
         "id": "p-6531baee-971d-492e-9cdf-0575d8d8cfcc",
         "streamId": "stream-2026-11-18",
         "videoId": "lNszJC8w1nk",
@@ -2529,6 +2566,13 @@
     "originalArtist": "第五人格",
     "tags": [],
     "performances": [
+      {
+        "id": "p-49ee156c-8f2c-41fa-8a2c-89a8f8f53be5",
+        "streamId": "stream-2026-12-16",
+        "videoId": "jewKriQLxV0",
+        "timestamp": 8547,
+        "endTimestamp": 8871
+      },
       {
         "id": "p-b9784a72-9211-4c35-85f2-ed255f1aea33",
         "streamId": "stream-2026-09-23",
@@ -3039,6 +3083,22 @@
     ]
   },
   {
+    "id": "song-cbd3417c-3cbb-4d19-9dfc-752d7c37d7d5",
+    "workId": "work-4c1c2471-8b67-4691-b958-3eb21a3991f4",
+    "title": "浮生萬千",
+    "originalArtist": "張德伊林",
+    "tags": [],
+    "performances": [
+      {
+        "id": "p-6b12c93f-2c45-4c6c-aad4-e151517c2b51",
+        "streamId": "stream-2026-12-16",
+        "videoId": "jewKriQLxV0",
+        "timestamp": 5267,
+        "endTimestamp": 5460
+      }
+    ]
+  },
+  {
     "id": "song-33e11b5c-4081-42e2-a81d-e3febfd86853",
     "workId": "work-e49f35a3-e67b-41d5-90b2-6f86e16b50a9",
     "title": "浮白",
@@ -3526,6 +3586,22 @@
         "videoId": "Xwupr-SRT38",
         "timestamp": 5460,
         "endTimestamp": 5675
+      }
+    ]
+  },
+  {
+    "id": "song-f8f4af17-4674-49b5-93f1-5b2e69ff1d89",
+    "workId": "work-1872d3b8-b32a-413a-aad9-0fadf627d53c",
+    "title": "梅花舊事",
+    "originalArtist": "玄殤",
+    "tags": [],
+    "performances": [
+      {
+        "id": "p-4692b851-0249-49c5-b7cb-042c54e6b028",
+        "streamId": "stream-2026-12-16",
+        "videoId": "jewKriQLxV0",
+        "timestamp": 4016,
+        "endTimestamp": 4326
       }
     ]
   },
@@ -4071,6 +4147,22 @@
     ]
   },
   {
+    "id": "song-c1c8fed6-de2e-4ca0-8ffd-f21dad0ca011",
+    "workId": "work-ae0f0e8d-06f8-43d3-aceb-8daae3f1b7fa",
+    "title": "雅俗共賞",
+    "originalArtist": "許蒿",
+    "tags": [],
+    "performances": [
+      {
+        "id": "p-43b239d4-33c7-49b0-9cef-5a72607ac2bf",
+        "streamId": "stream-2026-12-16",
+        "videoId": "jewKriQLxV0",
+        "timestamp": 653,
+        "endTimestamp": 900
+      }
+    ]
+  },
+  {
     "id": "song-8a1b08c1-3013-4b5e-8ddb-dd25b2c18b7b",
     "workId": "work-b2a83b1c-00ba-4da3-9902-3036feecb293",
     "title": "愛拼才會贏",
@@ -4134,6 +4226,13 @@
       "language:zh"
     ],
     "performances": [
+      {
+        "id": "p-8ae67ba4-7edd-4adb-a87c-5e18128588d0",
+        "streamId": "stream-2026-12-16",
+        "videoId": "jewKriQLxV0",
+        "timestamp": 6359,
+        "endTimestamp": 6612
+      },
       {
         "id": "p-3e38eb10-f116-49ba-9723-23c8f998b8aa",
         "streamId": "stream-2026-09-23",
@@ -4263,6 +4362,13 @@
     ],
     "performances": [
       {
+        "id": "p-7905e6b7-e764-4375-b3ef-98ee26eabbf3",
+        "streamId": "stream-2026-12-16",
+        "videoId": "jewKriQLxV0",
+        "timestamp": 4829,
+        "endTimestamp": 5071
+      },
+      {
         "id": "p-b15feee1-6938-40c0-b1ba-6f74a32176a0",
         "streamId": "stream-2026-07-22",
         "videoId": "jAQvF5wMGws",
@@ -4379,6 +4485,13 @@
     "originalArtist": "蘭音",
     "tags": [],
     "performances": [
+      {
+        "id": "p-0c8cd6ae-3265-4bff-9130-07bc6aab1f86",
+        "streamId": "stream-2026-12-16",
+        "videoId": "jewKriQLxV0",
+        "timestamp": 7585,
+        "endTimestamp": 7769
+      },
       {
         "id": "p-1ebe2770-af3f-4267-9939-bafa69ca869b",
         "streamId": "stream-2026-12-02",
@@ -4635,6 +4748,22 @@
         "videoId": "f69M8rbw2Cc",
         "timestamp": 1842,
         "endTimestamp": 2073
+      }
+    ]
+  },
+  {
+    "id": "song-45248167-3429-49fe-93e7-87e87354f98b",
+    "workId": "work-9ab9c643-382a-4110-9d68-fcfaa7770183",
+    "title": "碼頭姑娘",
+    "originalArtist": "杜美心",
+    "tags": [],
+    "performances": [
+      {
+        "id": "p-42389bff-c169-4df4-9899-97310d92a22f",
+        "streamId": "stream-2026-12-16",
+        "videoId": "jewKriQLxV0",
+        "timestamp": 2089,
+        "endTimestamp": 2315
       }
     ]
   },
@@ -5049,6 +5178,13 @@
     "originalArtist": "東山奈央",
     "tags": [],
     "performances": [
+      {
+        "id": "p-c9b8948b-b852-4f53-9c4e-94d3f8c93e3d",
+        "streamId": "stream-2026-12-16",
+        "videoId": "jewKriQLxV0",
+        "timestamp": 1285,
+        "endTimestamp": 1504
+      },
       {
         "id": "p-323dd1fc-4224-41b3-acf4-ac9920d9d1b9",
         "streamId": "stream-2026-06-17",
