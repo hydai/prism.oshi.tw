@@ -11,6 +11,7 @@
   },
   "include": [
     "shared/**/*.ts",
+    "public-tokens/**/*.ts",
     "sync-*/**/*.ts",
     "inbox-status/**/*.ts",
     "fetch-channel-info/**/*.ts",
