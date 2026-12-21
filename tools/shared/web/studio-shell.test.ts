@@ -1,3 +1,5 @@
+import { FEEDBACK_JS } from './client/feedback';
+import { NAV_JS } from './client/nav';
 import { STORAGE_JS } from './client/storage';
 import { PUBLIC_THEME_DETECT_SCRIPT, THEME_JS } from './client/theme';
 import { STUDIO_CSS } from './studio-css';
@@ -196,16 +198,21 @@ function testDocumentOrder(): void {
 }
 
 function testShellScript(): void {
-  assert(SHELL_JS.startsWith(STORAGE_JS + THEME_JS), 'SHELL_JS opens with the storage and theme modules');
   assert(
-    SHELL_JS.trimEnd().endsWith('var shellStorage = openStorage(window);\ninitThemeControl(window, document, shellStorage);'),
-    'then opens the storage and starts the theme control',
+    SHELL_JS.startsWith(STORAGE_JS + THEME_JS + NAV_JS + FEEDBACK_JS),
+    'SHELL_JS opens with the storage, theme, nav and feedback modules',
+  );
+  assert(
+    SHELL_JS.trimEnd().endsWith(
+      'var shellStorage = openStorage(window);\ninitThemeControl(window, document, shellStorage);\ninitNavSheet(document);',
+    ),
+    'then opens the storage, starts the theme control and wires the 選單 sheet',
   );
   new Function(SHELL_JS); // parses as a classic script, or throws a SyntaxError
   const out = shell({ script: 'PAGE_SCRIPT();' });
   assert(out.includes(`<script nonce="N">${SHELL_JS}\nPAGE_SCRIPT();</script>`), 'the page script follows SHELL_JS in the one script');
   assert(shell().includes(`<script nonce="N">${SHELL_JS}\n</script>`), 'with no page script, SHELL_JS runs alone');
-  console.log('SHELL_JS joins storage and theme and starts the control; the page script follows it');
+  console.log('SHELL_JS joins the client modules and starts the theme control and the sheet; the page script follows it');
 }
 
 /** The document from `<body>` on: the markup, without the stylesheet's selectors. */
