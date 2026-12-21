@@ -2,7 +2,8 @@
  * Browser proof that Nova and Crystal's Content-Security-Policy actually holds:
  * every page loads with zero `securitypolicyviolation` events and zero console
  * errors, the response header's nonce matches every `<script>`/`<style>` tag in
- * the top document, the shared theme toggle still flips `html.dark`, and Nova's
+ * the top document, the page's theme control (the old shell's toggle or the
+ * Prism Studio shell's 淺色／深色 choice) still flips `html.dark`, and Nova's
  * `/` duplicate-check fetch still fires on blur. This is a manual gate
  * (`npm run check:csp-browser`), not a CI job — it needs two `wrangler dev`
  * servers already running. See the README for how to start them and what this
@@ -160,7 +161,13 @@ async function checkPage(browser: Browser, spec: PageSpec): Promise<string[]> {
   }
 
   const beforeDark = await page.evaluate(() => document.documentElement.classList.contains('dark'));
-  await page.click('#theme-toggle');
+  // Nova's old shell has a toggle. The studio shell's control offers light, dark and system instead, once in the
+  // top bar and again in the menu sheet: click the top bar's choice for the opposite of what is on screen.
+  if ((await page.locator('#theme-toggle').count()) > 0) {
+    await page.click('#theme-toggle');
+  } else {
+    await page.click(`.topbar [data-theme-choice="${beforeDark ? 'light' : 'dark'}"]`);
+  }
   await page.waitForTimeout(200);
   const afterDark = await page.evaluate(() => document.documentElement.classList.contains('dark'));
   if (beforeDark === afterDark) {

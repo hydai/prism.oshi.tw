@@ -1,8 +1,10 @@
+import type { ToolOriginEnv } from '../../shared/web/tool-nav';
+
 export type Bindings = {
   DB: D1Database;
   TURNSTILE_SITE_KEY: string;
   TURNSTILE_SECRET_KEY: string;
-};
+} & ToolOriginEnv;
 
 export type TicketType = 'bug' | 'feat' | 'ui' | 'other';
 export type TicketStatus = 'pending' | 'replied' | 'closed';

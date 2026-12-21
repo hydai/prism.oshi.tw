@@ -7,6 +7,7 @@ import { verifyTurnstile } from './turnstile';
 import { renderFormPage } from './form-page';
 import { renderQaPage } from './qa-page';
 import { parseJsonBody } from '../../shared/web/json-body';
+import { toolOriginsFrom } from '../../shared/web/tool-nav';
 
 /** `Variables` carries `secureHeadersNonce`, the per-request CSP nonce (see requireNonce). */
 type AppEnv = { Bindings: Bindings; Variables: SecureHeadersVariables };
@@ -92,7 +93,7 @@ app.use('*', secureHeaders({
 // --- Form page ---
 
 app.get('/', (c) => {
-  return c.html(renderFormPage(c.env.TURNSTILE_SITE_KEY, requireNonce(c)));
+  return c.html(renderFormPage(c.env.TURNSTILE_SITE_KEY, requireNonce(c), toolOriginsFrom(c.env)));
 });
 
 // --- Submit ticket ---
