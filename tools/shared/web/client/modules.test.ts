@@ -1,3 +1,4 @@
+import { DRAFTS_JS } from './drafts';
 import { FEEDBACK_JS } from './feedback';
 import { NAV_JS } from './nav';
 import { STORAGE_JS } from './storage';
@@ -21,6 +22,7 @@ const MODULES: Array<[name: string, source: string]> = [
   ['THEME_JS', THEME_JS],
   ['NAV_JS', NAV_JS],
   ['FEEDBACK_JS', FEEDBACK_JS],
+  ['DRAFTS_JS', DRAFTS_JS],
 ];
 
 /** The names a module declares at the top level: its `function name(` and `var name` lines. */
