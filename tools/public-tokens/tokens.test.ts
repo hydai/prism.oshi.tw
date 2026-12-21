@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { STUDIO_CSS } from '../shared/web/studio-css';
 import { STUDIO_TOKEN_NAMES, STUDIO_TOKENS, studioTokenCss } from '../shared/web/studio-tokens';
 
 /**
@@ -120,7 +121,76 @@ const TEXT_STACKS = [
   'glass-card+scrim+glass-pop+field', // a field in a dialog over a card
 ] as const;
 
-/** Pills and Notes: each tone's text on its own background, in a card and in a popover. */
+/**
+ * The stacks the shell's stylesheet (tools/shared/web/studio-css.ts) lays text on beyond those above.
+ * Its glass (the top bar, cards, the 選單 sheet) falls back to a solid fill below 640 px, under
+ * reduced transparency and where backdrop-filter is missing: a card to --glass-pop, so each card
+ * stack has a glass-pop twin; the top bar and the sheet, which float over text, to --glass-pop
+ * twice, as a toast and the phone's bottom bar always are. The top bar is --glass-card, like a
+ * card, and scrolls over the cards.
+ */
+const SHELL_STACKS = [
+  // The card stacks above, on a solid card or bar.
+  'glass-pop+row-hover', // a hovered link or ghost button, a Segmented track
+  'glass-pop+thead-bg',
+  // The pressed option of a Segmented: --glass-pop on the --row-hover track.
+  'glass-card+row-hover+glass-pop',
+  'glass-pop+row-hover+glass-pop',
+  // A popover (the sheet, a toast, the in-page confirm, the phone's bottom bar) or a .btn, over a
+  // card; a doubled popover; a .btn in the confirm.
+  'glass-card+glass-pop',
+  'glass-pop+glass-pop',
+  'glass-card+glass-pop+glass-pop',
+  // In the sheet over a card, or a doubled sheet or bar: the current link, a hovered link, the
+  // theme control, 前往 Prism.
+  'glass-card+glass-pop+selected-bg',
+  'glass-pop+glass-pop+selected-bg',
+  'glass-card+glass-pop+row-hover',
+  'glass-pop+glass-pop+row-hover',
+  'glass-card+glass-pop+row-hover+glass-pop',
+  'glass-pop+glass-pop+row-hover+glass-pop',
+  'glass-card+glass-pop+field',
+  'glass-pop+glass-pop+field',
+  // The top bar over a card: its links, the current one, a hovered one, the theme control, 前往 Prism.
+  'glass-card+glass-card',
+  'glass-card+glass-card+selected-bg',
+  'glass-card+glass-card+row-hover',
+  'glass-card+glass-card+row-hover+glass-pop',
+  'glass-card+glass-card+field',
+] as const;
+
+/**
+ * The top bar while the 選單 sheet is open. The sheet's scrim is its own shadow, which dims what
+ * lies around the sheet, the page under the bar included, while the bar sits above it. The sheet
+ * opens only below 860 px, where the bar keeps the wordmark and the 選單 button alone, both --fg
+ * (the button --selected-bg while open), so --fg is the one text checked on these.
+ */
+const TOPBAR_OVER_SCRIM_STACKS = [
+  'scrim+glass-card',
+  'scrim+glass-card+selected-bg',
+  'glass-card+scrim+glass-card',
+  'glass-card+scrim+glass-card+selected-bg',
+  // Below 640 px the bar is --glass-pop twice.
+  'scrim+glass-pop+glass-pop',
+  'scrim+glass-pop+glass-pop+selected-bg',
+  'glass-card+scrim+glass-pop+glass-pop',
+  'glass-card+scrim+glass-pop+glass-pop+selected-bg',
+] as const;
+
+/*
+ * Not checked: white text on --accent-gradient (the primary button's label, studio-css.ts's
+ * .btn-primary), exempt by design decision, as admin's design-tokens test leaves it out. WCAG 2
+ * rates it 2.54–2.83:1 and is known to underrate light text on saturated mid-tones like these; on
+ * screen white reads better there than dark ink, and APCA agrees (|Lc| 54.7–59.6 across the gradient).
+ */
+
+/** Tone text laid on a glass surface without its own background: a field error, a stopped step. */
+const BARE_TONE_TEXT = [
+  ['--tone-danger-fg', 'glass-card'],
+  ['--tone-danger-fg', 'glass-pop'],
+] as const;
+
+/** Pills and Notes: each tone's text on its own background, in a card, in a popover and on the canvas. */
 const TONES = ['ok', 'warn', 'danger', 'info', 'neutral', 'violet', 'teal'] as const;
 
 // --- Tests ---
@@ -209,15 +279,27 @@ function testTextContrast(): void {
     };
 
     for (const textName of BARE_CANVAS_TEXT) check(textName, 'the bare canvas', backdrops);
-    for (const stack of TEXT_STACKS) {
+    for (const stack of [...TEXT_STACKS, ...SHELL_STACKS]) {
       const among = lay(stack);
       for (const textName of TEXT) check(textName, stack, among);
     }
+    for (const stack of TOPBAR_OVER_SCRIM_STACKS) check('--fg', stack, lay(stack));
+    for (const [textName, stack] of BARE_TONE_TEXT) check(textName, stack, lay(stack));
     for (const tone of TONES) {
-      for (const surface of ['glass-card', 'glass-pop']) {
-        const stack = `${surface}+tone-${tone}-bg`;
+      // A Pill or a Note on a card, a popover or the canvas, and a .btn (its --glass-pop fill) in a Note.
+      for (const base of ['glass-card+', 'glass-pop+', '']) {
+        const stack = `${base}tone-${tone}-bg`;
         check(`--tone-${tone}-fg`, stack, lay(stack));
+        check('--fg', `${stack}+glass-pop`, lay(`${stack}+glass-pop`));
       }
+    }
+
+    // An avatar's initial keeps dark ink on the pastel avatar gradients in both themes: --fg in
+    // light, and in dark the night canvas, a plain colour there (studio-css.ts's .avatar).
+    const ink = theme === 'light' ? '--fg' : '--canvas';
+    for (let n = 1; n <= 5; n += 1) {
+      const gradient = canvasColours(tokens[`--avatar-${n}`]).map((stop) => ({ colour: stop, label: 'the gradient' }));
+      check(ink, `avatar-${n}`, gradient);
     }
   }
 
@@ -225,7 +307,20 @@ function testTextContrast(): void {
   console.log(`✓ ${pairs} text-on-surface pairs reach ${MIN_RATIO}:1, in both themes`);
 }
 
+/** The shell's stylesheet reads only tokens, or custom properties it declares itself (the tone slots). */
+function testEveryVarIsDefined(): void {
+  const css = STUDIO_CSS.replace(/\/\*[\s\S]*?\*\//g, '');
+  const declared = new Set(Array.from(css.matchAll(/(?:^|[{;\s])(--[\w-]+)\s*:/g), ([, name]) => name));
+  const known = new Set([...STUDIO_TOKEN_NAMES, ...declared]);
+  const used = new Set(Array.from(css.matchAll(/var\(\s*(--[\w-]+)/g), ([, name]) => name));
+  assert.ok(used.size > 0, 'STUDIO_CSS reads custom properties');
+  const undefinedNames = [...used].filter((name) => !known.has(name));
+  assert.deepEqual(undefinedNames, [], 'every var() in STUDIO_CSS names a token or a property STUDIO_CSS declares');
+  console.log(`✓ the ${used.size} custom properties STUDIO_CSS reads are all defined`);
+}
+
 testEveryTokenMatchesAdmin();
 testCssCarriesBothThemes();
 testTextContrast();
+testEveryVarIsDefined();
 console.log('tokens.test: all passed');

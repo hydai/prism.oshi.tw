@@ -13,7 +13,7 @@
     "test:aurora-nova": "node --import tsx tools/aurora/tests/nova.test.ts",
     "test:browser-storage": "node --import tsx tools/browser-storage.test.ts && node --import tsx admin/ui/tests/streams-filter.test.ts",
     "test:turnstile": "node --import tsx tools/turnstile.test.ts",
-    "test:shared-web": "node --import tsx tools/shared/web/html.test.ts && node --import tsx tools/shared/web/theme.test.ts && node --import tsx tools/shared/web/page-shell.test.ts && node --import tsx tools/shared/web/json-body.test.ts && node --import tsx tools/shared/web/client/storage.test.ts && node --import tsx tools/shared/web/client/theme.test.ts",
+    "test:shared-web": "node --import tsx tools/shared/web/html.test.ts && node --import tsx tools/shared/web/theme.test.ts && node --import tsx tools/shared/web/page-shell.test.ts && node --import tsx tools/shared/web/json-body.test.ts && node --import tsx tools/shared/web/client/storage.test.ts && node --import tsx tools/shared/web/client/theme.test.ts && node --import tsx tools/shared/web/tool-nav.test.ts && node --import tsx tools/shared/web/studio-shell.test.ts",
     "test:public-tokens": "node --import tsx tools/public-tokens/tokens.test.ts",
     "test:deploy-workflow-permissions": "node --import tsx tools/deploy-workflow-permissions.test.ts",
     "test:data-ops": "node --import tsx --test tools/shared/data-ops.test.ts",
