@@ -8,6 +8,8 @@
  * importing nothing but its siblings. Every inline `<script>` and `<style>` carries the request's CSP
  * nonce, right after the tag name.
  */
+import { FEEDBACK_JS } from './client/feedback';
+import { NAV_JS } from './client/nav';
 import { STORAGE_JS } from './client/storage';
 import { PUBLIC_THEME_DETECT_SCRIPT, THEME_JS } from './client/theme';
 import { escapeHtml } from './html';
@@ -52,13 +54,15 @@ export interface StudioShellParts {
 }
 
 /**
- * The shell's client script: the storage and theme modules, then the theme control on every
- * `button[data-theme-choice]`. It runs at the end of `<body>`, after both copies of the control.
- * Page scripts read and write through `shellStorage` (`null` when the browser keeps nothing).
+ * The shell's client script: the storage, theme, 選單 sheet and feedback modules, then the theme
+ * control on every `button[data-theme-choice]` and the sheet's wiring. It runs at the end of `<body>`,
+ * after both copies of the control and the sheet. Page scripts read and write through `shellStorage`
+ * (`null` when the browser keeps nothing) and call the feedback helpers (`showToast` and the rest).
  */
-export const SHELL_JS = `${STORAGE_JS}${THEME_JS}
+export const SHELL_JS = `${STORAGE_JS}${THEME_JS}${NAV_JS}${FEEDBACK_JS}
 var shellStorage = openStorage(window);
 initThemeControl(window, document, shellStorage);
+initNavSheet(document);
 `;
 
 const FONTS_URL =
