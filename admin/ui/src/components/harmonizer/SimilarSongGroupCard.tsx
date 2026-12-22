@@ -7,6 +7,7 @@ import { getWorkAwareMergeBatch, getWorkMergePlan } from '../../lib/harmonizer-w
 import { Button } from '../ui/Button';
 import { Checkbox } from '../ui/Fields';
 import { Note } from '../ui/Note';
+import { oncePerPress } from '../ui/once-per-press';
 import { StatusPill } from '../ui/Pill';
 import { HeadCell, Table, THead } from '../ui/Table';
 import { CELL_X, FIRST_CELL_X, LAST_CELL_X } from '../ui/table-cells';
@@ -193,15 +194,8 @@ function MarkDistinctButton({
     <Button
       size="sm"
       busy={isMarking}
-      // The next group takes this one's place, with this same button under the pointer and the focus:
-      // neither the second click of a double click nor an Enter held down may mark it too.
-      onClick={(event) => {
-        if (event.detail <= 1) onMarkDistinct();
-      }}
-      onKeyDown={(event) => {
-        // Space clicks when it is let go, and Tab, J and K have to repeat.
-        if (event.repeat && event.key === 'Enter') event.preventDefault();
-      }}
+      // The next group takes this one's place, with this same button under the pointer and the focus.
+      {...oncePerPress(onMarkDistinct)}
       disabled={writePending || scanPending}
       // `disabled` would drop the focus that the group before this one left on the button.
       aria-disabled={distinctMarkFor(group.items, ticked) === null || undefined}

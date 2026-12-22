@@ -6,6 +6,7 @@ import type {
   HarmonizeArtistEntry,
   HarmonizeArtistsResponse,
   HarmonizeDistinctResponse,
+  HarmonizeDistinctUndoResponse,
   HarmonizeMergeResponse,
   HarmonizeSongEntry,
   HarmonizeSongsResponse,
@@ -175,6 +176,8 @@ const GYAKKO: SimilarityGroup<HarmonizeSongEntry> = {
   ],
 };
 const GYAKKO_MARK = markOn(GYAKKO.items[0]!, GYAKKO.items[1]!, '2026-12-22 03:00:00');
+/** What a merge into 逆光 / Ado leaves of a mark on the work it retired. */
+const MOVED_MARK = markOn(GYAKKO.items[0]!, DEAR.items[1]!);
 
 const SCAN: HarmonizeSongsResponse = {
   groups: [FLY, SING, KOI, BLUE],
@@ -233,7 +236,7 @@ interface Reply {
   body: unknown;
 }
 
-type Route = 'songs' | 'merge' | 'distinct' | 'artists' | 'apply';
+type Route = 'songs' | 'merge' | 'distinct' | 'undo' | 'artists' | 'apply';
 
 interface Call {
   route: Route;
@@ -244,19 +247,20 @@ interface Call {
 const server = {
   calls: [] as Call[],
   unexpected: [] as string[],
-  replies: { songs: [], merge: [], distinct: [], artists: [], apply: [] } as Record<Route, Array<Reply | Promise<Reply>>>,
+  replies: { songs: [], merge: [], distinct: [], undo: [], artists: [], apply: [] } as Record<Route, Array<Reply | Promise<Reply>>>,
 };
 
 function resetServer(): void {
   server.calls = [];
   server.unexpected = [];
-  server.replies = { songs: [], merge: [], distinct: [], artists: [], apply: [] };
+  server.replies = { songs: [], merge: [], distinct: [], undo: [], artists: [], apply: [] };
 }
 
 function routeOf(method: string, path: string): Route | null {
   if (method === 'GET' && path === '/api/harmonize/songs') return 'songs';
   if (method === 'POST' && path === '/api/harmonize/merge') return 'merge';
   if (method === 'POST' && path === '/api/harmonize/distinct-works') return 'distinct';
+  if (method === 'POST' && path === '/api/harmonize/distinct-works/undo') return 'undo';
   if (method === 'GET' && path === '/api/harmonize/artists') return 'artists';
   if (method === 'POST' && path === '/api/harmonize/apply') return 'apply';
   return null;
@@ -306,7 +310,7 @@ function applyReply(updated: number): Reply {
   return { status: 200, body: { ok: true, updated } };
 }
 
-function mergeReply(mergedSongs: number, revision: number): Reply {
+function mergeReply(mergedSongs: number, revision: number, distinctPairs: DistinctWorkPair[] = []): Reply {
   const body: HarmonizeMergeResponse = {
     ok: true,
     canonicalSongId: 'kept',
@@ -316,13 +320,18 @@ function mergeReply(mergedSongs: number, revision: number): Reply {
     mergedWorks: 0,
     relinkedSongs: 0,
     revision,
-    distinctPairs: [],
+    distinctPairs,
   };
   return { status: 200, body };
 }
 
 function markReply(distinctPairs: DistinctWorkPair[], revision: number): Reply {
   const body: HarmonizeDistinctResponse = { ok: true, distinctPairs, revision };
+  return { status: 200, body };
+}
+
+function undoReply(revision: number): Reply {
+  const body: HarmonizeDistinctUndoResponse = { ok: true, revision };
   return { status: 200, body };
 }
 
@@ -528,6 +537,27 @@ function isReady(button: HTMLButtonElement | undefined): boolean {
 /** A button that ignores a press for now. It is not `disabled`, which would drop the focus it may hold. */
 function isWaiting(button: HTMLButtonElement | undefined): boolean {
   return button?.getAttribute('aria-disabled') === 'true' && button.getAttribute('aria-busy') === null && !button.disabled;
+}
+
+/** The list of the channel's marks under the queue, or `null` while it has none. */
+function keptApart(root: ParentNode): HTMLDetailsElement | null {
+  const lists = [...sectionOf(root, 'Similar songs').querySelectorAll('details')];
+  return lists.find((list) => textOf(list.querySelector('summary')).startsWith('Kept apart')) ?? null;
+}
+
+/** That list's summary: `Kept apart · <count>`. */
+function keptSummary(root: ParentNode): string {
+  return textOf(keptApart(root)?.querySelector('summary'));
+}
+
+/** Its rows, one per mark. */
+function keptRows(root: ParentNode): HTMLLIElement[] {
+  return [...(keptApart(root)?.querySelectorAll('li') ?? [])];
+}
+
+/** The Undo of the mark on two songs, by their names. */
+function undoButton(root: ParentNode, left: string, right: string): HTMLButtonElement | undefined {
+  return buttonNamed(sectionOf(root, 'Similar songs'), `Undo: ${left} and ${right}`);
 }
 
 function openDialog(root: ParentNode): HTMLDialogElement | null {
@@ -1428,6 +1458,115 @@ async function main(): Promise<void> {
   }
   console.log(
     '✓ harmonizer: in a group of three works or more, "Not the same song" takes out the ticked rows; a ticked row or a marked pair blocks the merge',
+  );
+
+  {
+    // --- Kept apart: the channel's marks in a closed list under the queue; an undone one leaves it ---
+    resetServer();
+    const app = await openPage();
+    const { container } = app;
+    const dears = ['Dear / 19-iku-', 'Dear / Mrs. GREEN APPLE'] as const;
+    const mergeButton = () => buttonNamed(detailOf(container), 'Merge Songs + Global Works');
+    assert(keptApart(container) === null, 'before a scan there is no list');
+    server.replies.songs.push(scanReply());
+    await click(buttonNamed(sectionOf(container, 'Similar songs'), 'Scan now'), 'Scan now');
+    assert(keptApart(container) === null, 'nor in a channel without marks');
+
+    await click(modeButton(container, 'Fuzzy'), 'Fuzzy');
+    server.replies.songs.push(scanReply([GYAKKO], [GYAKKO_MARK, DEAR_MARK]));
+    await click(buttonNamed(headerOf(container), 'Scan again'), 'Scan again');
+    assert(keptApart(container)?.hasAttribute('open') === false, 'the list starts closed');
+    same(keptSummary(container), 'Kept apart · 2', 'with the number of marks');
+    const [first, second] = keptRows(container);
+    assert(textOf(first).includes('逆光 / Ado ≠ 逆光 / 孫燕姿'), `a row names both songs (got ${textOf(first)})`);
+    assert(textOf(second).includes('Dear / 19-iku- ≠ Dear / Mrs. GREEN APPLE'), 'in the order of the server');
+    same(
+      first?.querySelector('time')?.getAttribute('datetime'),
+      '2026-12-22T03:00:00.000Z',
+      'and says when they were marked',
+    );
+
+    const undoing = held();
+    server.replies.undo.push(undoing.reply);
+    const undo = undoButton(container, '逆光 / Ado', '逆光 / 孫燕姿');
+    undo?.focus();
+    await click(undo, 'Undo');
+    assert(openDialog(container) === null, 'an undo asks for no confirmation');
+    same(callsTo('undo')[0]?.body, { workIds: ['work-ado', 'work-sun'], revision: 7 }, 'the undo names the pair and the revision');
+    assert(undo?.getAttribute('aria-busy') === 'true' && !undo.disabled, 'the running undo is busy and keeps its focus');
+    assert(
+      buttonNamed(headerOf(container), 'Scan again')?.disabled === true
+        && undoButton(container, ...dears)?.disabled === true
+        && tickOf(container, 'gya-2').disabled,
+      'one request runs at a time',
+    );
+    await undoing.release(undoReply(8));
+    same(keptSummary(container), 'Kept apart · 1', 'the pair leaves the list');
+    assert(document.activeElement === keptApart(container)?.querySelector('summary'), 'and its focus goes to the summary, which stays');
+    assert(
+      toastText(container).includes('Mark removed. The next scan can suggest the two songs again.'),
+      `the toast says what comes next (got ${toastText(container)})`,
+    );
+    assert(
+      !textOf(detailOf(container)).includes('are marked as different songs') && isReady(mergeButton()),
+      'the group that held the pair can be merged again',
+    );
+
+    const other = undoButton(container, ...dears);
+    assert(other !== undefined && !other.disabled, 'the next Undo is ready');
+    await act(async () => {
+      other.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 2 }));
+    });
+    assert(callsTo('undo').length === 1, 'the second click of a double click undoes nothing');
+    server.replies.undo.push(STALE);
+    await click(other, 'the other Undo');
+    same(callsTo('undo')[1]?.body, { workIds: ['work-dear-19', 'work-dear-mga'], revision: 8 }, 'the next one sends the new revision');
+    assert(toastText(container).includes('The catalog changed after this scan; scan again first'), 'a refused undo says why');
+    same(keptSummary(container), 'Kept apart · 1', 'and leaves the mark');
+
+    server.replies.merge.push(mergeReply(2, 9, [MOVED_MARK]));
+    await click(mergeButton(), 'Merge Songs + Global Works');
+    const dialog = openDialog(container);
+    assert(dialog !== null, 'the merge asks first');
+    await click(buttonNamed(dialog, 'Merge Songs + Global Works'), 'the confirm Merge Songs + Global Works button');
+    same(callsTo('merge')[0]?.body?.revision, 8, 'the merge sends the revision the undo returned');
+    assert(
+      keptRows(container).length === 1 && textOf(keptRows(container)[0]).includes('逆光 / Ado ≠ Dear / 19-iku-'),
+      `a merge can move a mark to the work that stays (got ${textOf(keptApart(container))})`,
+    );
+    server.replies.undo.push(undoReply(10));
+    await click(undoButton(container, '逆光 / Ado', 'Dear / 19-iku-'), 'the Undo of the moved mark');
+    same(callsTo('undo')[2]?.body, { workIds: ['work-ado', 'work-dear-19'], revision: 9 }, 'its Undo names that work');
+    assert(keptApart(container) === null, 'without a mark left the list goes');
+    assertNoStrayRequests();
+    await app.unmount();
+  }
+  {
+    // --- Kept apart after a mark: it lists every mark of the channel, and stays when the queue is empty ---
+    resetServer();
+    const app = await openPage();
+    const { container } = app;
+    const emptyQueue = () => textOf(sectionOf(container, 'Similar songs').querySelector('h4'));
+    server.replies.songs.push(scanReply([DEAR], [GYAKKO_MARK]));
+    await click(buttonNamed(sectionOf(container, 'Similar songs'), 'Scan now'), 'Scan now');
+    server.replies.distinct.push(markReply([DEAR_MARK, GYAKKO_MARK], 8));
+    await click(markButtonOf(container), 'Not the same song');
+    same(emptyQueue(), 'No similar song titles found.', 'the last group has left');
+    same(keptSummary(container), 'Kept apart · 2', 'the marks are still there to undo');
+    assert(textOf(keptRows(container)[0]).includes('Dear / 19-iku- ≠ Dear / Mrs. GREEN APPLE'), 'the new one too');
+
+    const scanning = held();
+    server.replies.songs.push(scanning.reply);
+    await click(buttonNamed(headerOf(container), 'Scan again'), 'Scan again');
+    assert(undoButton(container, 'Dear / 19-iku-', 'Dear / Mrs. GREEN APPLE')?.disabled === true, 'no undo starts while a scan runs');
+    await scanning.release(scanReply([], [DEAR_MARK]));
+    same(emptyQueue(), 'No similar song titles found.', 'a scan that finds nothing');
+    same(keptSummary(container), 'Kept apart · 1', 'lists the marks all the same');
+    assertNoStrayRequests();
+    await app.unmount();
+  }
+  console.log(
+    '✓ harmonizer: Kept apart lists the marks of the channel under the queue, empty or not; Undo removes one and frees its group; a refused undo changes nothing',
   );
 
   {

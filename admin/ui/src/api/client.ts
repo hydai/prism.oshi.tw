@@ -43,6 +43,8 @@ import type {
   HarmonizeApplyBody,
   HarmonizeDistinctBody,
   HarmonizeDistinctResponse,
+  HarmonizeDistinctUndoBody,
+  HarmonizeDistinctUndoResponse,
   HarmonizeMergeBody,
   HarmonizeMergeResponse,
   HarmonizeMatchType,
@@ -652,6 +654,12 @@ export const api = {
 
   harmonizeMarkDistinct: (body: HarmonizeDistinctBody) =>
     request<HarmonizeDistinctResponse>('/api/harmonize/distinct-works', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+
+  harmonizeUndoDistinct: (body: HarmonizeDistinctUndoBody) =>
+    request<HarmonizeDistinctUndoResponse>('/api/harmonize/distinct-works/undo', {
       method: 'POST',
       body: JSON.stringify(body),
     }),
