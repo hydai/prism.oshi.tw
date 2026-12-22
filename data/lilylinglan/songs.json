@@ -422,10 +422,12 @@
   },
   {
     "id": "song-1e1d5044",
-    "workId": "work-song-d180613f",
+    "workId": "work-song-1941",
     "title": "我把我的青春給你",
     "originalArtist": "好樂團GoodBand",
-    "tags": [],
+    "tags": [
+      "language:zh"
+    ],
     "performances": [
       {
         "id": "p-8907ff0c",
