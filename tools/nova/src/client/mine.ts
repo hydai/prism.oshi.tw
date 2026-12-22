@@ -2,9 +2,9 @@
  * Client module: the 我的提交 card on `/status`, what this browser has sent or follows (spec §6.5). For
  * what a client module is, see tools/shared/web/client/storage.ts. It works on the markup of
  * renderStatusPage (../status-page.ts), keeps its entries in the store of TRACKING_JS, draws progress
- * with STEPS_JS, reads a video's ID with `videoIdOf`, builds nodes with `domEl`, and toasts and draws
- * the × with the shell's `showToast` and `closeIcon`: a script that uses it carries DOM_JS,
- * TRACKING_JS, STEPS_JS and VIDEO_URL_JS, and runs on a shell page.
+ * with STEPS_JS, reads a video's ID with `videoIdOf`, builds nodes and reads the page's address with
+ * the helpers of DOM_JS, and toasts and draws the × with the shell's `showToast` and `closeIcon`: a
+ * script that uses it carries DOM_JS, TRACKING_JS, STEPS_JS and VIDEO_URL_JS, and runs on a shell page.
  *
  * Declares:
  * - `initMine(win, doc, store, now)`: fills the card and shows it; an unusable store leaves it hidden.
@@ -41,10 +41,6 @@ export const MINE_JS = `
 // How long after a removal 移除 ignores a press: the next entry has moved up under the pointer, where
 // the second press of a double click or a double tap would take it too.
 var mineSettleMs = 500;
-
-function mineTracked(search) {
-  return (new URLSearchParams(search).get('track') || '').trim().toLowerCase();
-}
 
 function mineField(row, name) {
   var field = row.querySelector('[data-field="' + name + '"]');
@@ -294,11 +290,7 @@ function mineHighlight(ctx, ids) {
 
 // Takes track out of the address when it names this entry, so that a reload does not bring it back.
 function mineForgetTrack(win, id) {
-  if (mineTracked(win.location.search) !== id) return;
-  var params = new URLSearchParams(win.location.search);
-  params.delete('track');
-  var query = params.toString();
-  win.history.replaceState(win.history.state, '', win.location.pathname + (query ? '?' + query : '') + win.location.hash);
+  if (domAddressId(win, 'track') === id) domForgetAddressId(win, 'track');
 }
 
 function mineRemove(ctx, id, item) {
@@ -420,7 +412,7 @@ function initMine(win, doc, store, now) {
   if (!store.usable) return;
   // Ages are counted up to now, the load: the rows the entries are read from are that old.
   var ctx = { win: win, doc: doc, store: store, loadedAt: now(), list: doc.getElementById('mine-list'), flashTimer: 0, settling: false };
-  var tracked = mineTracked(win.location.search);
+  var tracked = domAddressId(win, 'track');
   var unstored = false;
   if (isTrackableId(tracked) && !store.get(tracked)) unstored = !store.add({ id: tracked, kind: trackKindOf(tracked), source: 'track' });
   mineRender(ctx);
