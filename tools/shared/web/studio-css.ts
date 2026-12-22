@@ -519,6 +519,11 @@ const FEEDBACK_CSS = `
  * Tables; the progress strip (an `ol.steps` whose items are done, current, stopped or, with no class,
  * still to come: each draws its dot and the line from the step before); the receipt, a card with its ok
  * mark beside the heading, the ID in a box, a summary grid, the strip and a row of actions.
+ *
+ * A strip's line runs from the centre of one dot to the centre of the next, behind both, and a dot's
+ * own fill can be see-through (a tone's background is, in the dark theme, and --glass-pop always is).
+ * So every dot lies on one opaque base, --glass-pop over the page's --canvas (--glass-pop twice would
+ * still let a little through), and a state adds only its fill on top, in --dot-fill.
  */
 const TABLE_CSS = `
 .table-wrap { overflow-x: auto; }
@@ -562,7 +567,7 @@ const TABLE_CSS = `
   place-items: center;
   border: 2px solid var(--field-line);
   border-radius: 50%;
-  background: var(--glass-pop);
+  background: var(--dot-fill, none), linear-gradient(var(--glass-pop), var(--glass-pop)), var(--canvas);
   font-size: 11px;
   font-weight: 800;
   line-height: 1;
@@ -581,13 +586,13 @@ const TABLE_CSS = `
   content: '✓';
   content: '✓' / '';
   border-color: var(--tone-ok-fg);
-  background: var(--tone-ok-bg);
+  --dot-fill: linear-gradient(var(--tone-ok-bg), var(--tone-ok-bg));
   color: var(--tone-ok-fg);
 }
 .steps > .step-current { color: var(--fg); font-weight: 750; }
 .steps > .step-current::before {
   border-color: var(--accent-fg);
-  background: radial-gradient(circle, var(--accent-fg) 0 4px, transparent 4.5px), var(--glass-pop);
+  --dot-fill: radial-gradient(circle, var(--accent-fg) 0 4px, transparent 4.5px);
 }
 .steps > .step-stopped { color: var(--tone-danger-fg); font-weight: 750; }
 .steps > .step-stopped.tone-neutral { color: var(--fg); }
@@ -595,7 +600,7 @@ const TABLE_CSS = `
   content: '✕';
   content: '✕' / '';
   border-color: var(--tone-fg);
-  background: var(--tone-bg);
+  --dot-fill: linear-gradient(var(--tone-bg), var(--tone-bg));
   color: var(--tone-fg);
 }
 .steps > .step-done::after, .steps > .step-current::after { background: var(--tone-ok-fg); }
@@ -669,7 +674,7 @@ const TABLE_CSS = `
 .receipt .steps > li::before { width: 28px; height: 28px; font-size: 13px; }
 .receipt .steps > li + li::after { top: 13px; }
 .receipt .steps > .step-current::before {
-  background: radial-gradient(circle, var(--accent-fg) 0 5px, transparent 5.5px), var(--glass-pop);
+  --dot-fill: radial-gradient(circle, var(--accent-fg) 0 5px, transparent 5.5px);
 }
 `;
 

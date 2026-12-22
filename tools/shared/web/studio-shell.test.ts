@@ -397,6 +397,34 @@ function testFormRulesAreShared(): void {
   console.log("STUDIO_CSS carries the rules of a form's aside, its Turnstile widget and its phone bar");
 }
 
+/**
+ * The progress strip's connector runs behind every dot, and a dot's fill can be see-through, so every
+ * dot lies on one opaque base and a state only adds its fill on top of it.
+ */
+function testStripDotsHideTheLine(): void {
+  assert(
+    hasRule('.steps > li::before', 'background: var(--dot-fill, none), linear-gradient(var(--glass-pop), var(--glass-pop)), var(--canvas)'),
+    "every dot lies on --glass-pop over the page's --canvas, which is opaque",
+  );
+  // A state rule that set the background itself would drop that base.
+  const repainted = RULES.filter(
+    (rule) =>
+      rule.selectors.some((selector) => selector !== '.steps > li::before' && /\.steps\b.*::before$/.test(selector)) &&
+      rule.declarations.some((declaration) => declaration.startsWith('background')),
+  ).map((rule) => rule.selectors.join(', '));
+  assert(repainted.length === 0, `a state adds its fill through --dot-fill alone (found a background on ${repainted.join(' | ')})`);
+  for (const [selector, fill] of [
+    ['.steps > .step-done::before', 'linear-gradient(var(--tone-ok-bg), var(--tone-ok-bg))'],
+    ['.steps > .step-current::before', 'radial-gradient(circle, var(--accent-fg) 0 4px, transparent 4.5px)'],
+    ['.receipt .steps > .step-current::before', 'radial-gradient(circle, var(--accent-fg) 0 5px, transparent 5.5px)'],
+    // Danger or neutral: whichever tone the step's classes put in the slots.
+    ['.steps > .step-stopped::before', 'linear-gradient(var(--tone-bg), var(--tone-bg))'],
+  ]) {
+    assert(hasRule(selector, `--dot-fill: ${fill}`), `${selector} fills its dot with ${fill}`);
+  }
+  console.log("STUDIO_CSS keeps the strip's line behind its dots: an opaque base, and each state's fill on it");
+}
+
 /** The parts of a submission's receipt that the shell draws: its ok mark, the ID box, the warnings and the actions. */
 function testReceiptRules(): void {
   assert(hasRule('.receipt-mark', 'background: var(--tone-ok-bg)') && hasRule('.receipt-mark', 'color: var(--tone-ok-fg)'), 'the ok mark wears the ok tone');
@@ -491,6 +519,7 @@ try {
   testStylesheetRules();
   testAsideKeepsTurnstileWidthAndThePhoneBarIsScrolledClear();
   testFormRulesAreShared();
+  testStripDotsHideTheLine();
   testReceiptRules();
   testSelectedStateInForcedColors();
   testFloatingSurfacesAreOpaqueInForcedColors();
