@@ -177,6 +177,24 @@ const TOPBAR_OVER_SCRIM_STACKS = [
   'glass-card+scrim+glass-pop+glass-pop+selected-bg',
 ] as const;
 
+/**
+ * The VTuber picker's popup on the VOD form (tools/nova/src/picker-markup.ts) is --glass-pop twice, over a
+ * card (glass, or solid) or, past the card's end, over the canvas. Its text lies on the popup, on a row that
+ * is hovered, chosen or active, and in the search field. The stacks of it that are not above.
+ */
+const PICKER_STACKS = [
+  'glass-pop+glass-pop+glass-pop',
+  'glass-card+glass-pop+glass-pop+field',
+  'glass-pop+glass-pop+glass-pop+field',
+  'glass-card+glass-pop+glass-pop+row-hover',
+  'glass-pop+glass-pop+glass-pop+row-hover',
+  'glass-card+glass-pop+glass-pop+selected-bg',
+  'glass-pop+glass-pop+glass-pop+selected-bg',
+  'glass-pop+glass-pop+tone-neutral-bg',
+  'glass-card+glass-pop+glass-pop+tone-neutral-bg',
+  'glass-pop+glass-pop+glass-pop+tone-neutral-bg',
+] as const;
+
 /*
  * Not checked: white text on --accent-gradient (the primary button's label, studio-css.ts's
  * .btn-primary), exempt by design decision, as admin's design-tokens test leaves it out. WCAG 2
@@ -284,7 +302,7 @@ function testTextContrast(): void {
     };
 
     for (const textName of BARE_CANVAS_TEXT) check(textName, 'the bare canvas', backdrops);
-    for (const stack of [...TEXT_STACKS, ...SHELL_STACKS]) {
+    for (const stack of [...TEXT_STACKS, ...SHELL_STACKS, ...PICKER_STACKS]) {
       const among = lay(stack);
       for (const textName of TEXT) check(textName, stack, among);
     }

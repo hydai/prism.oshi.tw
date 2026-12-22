@@ -12,7 +12,7 @@ import { URL } from 'node:url';
 import app from '../src/index';
 import { formatSongsForPaste } from '../src/song-text';
 import { VOD_FILTERS } from '../src/status-page';
-import { listAllVodSubmissions, publicListRevision } from '../src/vod-db';
+import { listAllVodSubmissions, listPickerStreamers, publicListRevision } from '../src/vod-db';
 import type { Bindings, PublicStreamSong } from '../src/types';
 import { parseTextToSongs } from '../../../lib/parse';
 import { SQLiteD1 } from '../../../admin/tests/sqlite-d1';
@@ -207,6 +207,47 @@ function addNovaVod(f: Fixture, id: string, slug: string, videoId: string, statu
   f.db.sqlite.prepare(
     'INSERT INTO vod_submissions (id,streamer_slug,video_id,video_url,status) VALUES (?,?,?,?,?)',
   ).run(id, slug, videoId, `https://www.youtube.com/watch?v=${videoId}`, status);
+}
+
+// --- The streamer list ---
+
+/** The VTubers /vod/api/streamers answers with, as they come. */
+async function streamersApi(f: Fixture): Promise<Array<Record<string, unknown>>> {
+  const a = await answer(await app.request('/vod/api/streamers', {}, f.env));
+  assert.equal(a.status, 200);
+  return a.body as Array<Record<string, unknown>>;
+}
+
+/** A submissions row beside the seeded two (mizuki at order 1, gabu at 2). */
+function addStreamer(f: Fixture, slug: string, row: { group: string | null; order?: number; status?: string; enabled?: number }): void {
+  f.db.sqlite.prepare(
+    'INSERT INTO submissions (id,youtube_channel_url,youtube_channel_url_normalized,slug,display_name,"group",display_order,status,enabled) VALUES (?,?,?,?,?,?,?,?,?)',
+  ).run(`sub-${slug}`, 'https://youtube.com/@x', `youtube.com/@${slug}`, slug, `Name ${slug}`, row.group, row.order ?? 9, row.status ?? 'approved', row.enabled ?? 1);
+}
+
+async function testStreamersApiKeepsItsFields() {
+  const f = fixture();
+  const rows = await streamersApi(f);
+  assert.ok(rows.length > 0, 'the seeded VTubers are listed');
+  for (const row of rows) assert.deepEqual(Object.keys(row).sort(), ['avatar_url', 'display_name', 'slug']);
+  close(f);
+}
+
+async function testPickerStreamersAreTheApiListWithGroups() {
+  const f = fixture();
+  addStreamer(f, 'first', { group: null, order: 0 });
+  addStreamer(f, 'solo', { group: '' });
+  addStreamer(f, 'waiting', { group: 'G', status: 'pending' });
+  addStreamer(f, 'gone', { group: 'G', enabled: 0 });
+  addStreamer(f, '', { group: 'G' });
+  const picker = await listPickerStreamers(f.db.binding);
+  assert.deepEqual(picker.map(({ group, ...fields }) => fields), await streamersApi(f), 'the same VTubers, in the same order');
+  assert.deepEqual(
+    picker.map((streamer) => [streamer.slug, streamer.group]),
+    [['first', ''], ['mizuki', '子午計畫'], ['gabu', '個人勢'], ['solo', '']],
+    'each with its group, none as an empty string',
+  );
+  close(f);
 }
 
 // --- POST /vod/api/submit ---
@@ -1515,6 +1556,8 @@ const tests = [
   testAMalformedRevisionIsRefusedBeforeTurnstile,
   testARevisionReadsAlikeForAPipelineStreamAndNone,
   testTrackAndViewShareTheCachedCopy,
+  testStreamersApiKeepsItsFields,
+  testPickerStreamersAreTheApiListWithGroups,
 ];
 
 async function main() {

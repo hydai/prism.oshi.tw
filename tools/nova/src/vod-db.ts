@@ -1,4 +1,4 @@
-import type { VodSubmissionSummary, VodSubmissionKind, ApprovedStreamer, AdminStreamSummary, AdminStreamStatus, PublicStreamSong } from './types';
+import type { VodSubmissionSummary, VodSubmissionKind, ApprovedStreamer, PickerStreamer, AdminStreamSummary, AdminStreamStatus, PublicStreamSong } from './types';
 
 /**
  * Generate a VOD submission ID: vod-XXXXXXXX (8 random hex chars).
@@ -31,6 +31,21 @@ export async function listApprovedStreamers(db: D1Database): Promise<ApprovedStr
        ORDER BY display_order ASC, display_name ASC`,
     )
     .all<ApprovedStreamer>();
+  return results ?? [];
+}
+
+/**
+ * The streamers of listApprovedStreamers, in its order, each with its group (`''` for none), for the `/vod`
+ * form's picker. A query of its own: /vod/api/streamers, which Aurora reads, keeps to the three fields.
+ */
+export async function listPickerStreamers(db: D1Database): Promise<PickerStreamer[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT slug, display_name, avatar_url, COALESCE("group", '') AS "group" FROM submissions
+       WHERE status = 'approved' AND enabled = 1 AND slug != ''
+       ORDER BY display_order ASC, display_name ASC`,
+    )
+    .all<PickerStreamer>();
   return results ?? [];
 }
 

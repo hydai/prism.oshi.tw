@@ -101,6 +101,9 @@ export interface ApprovedStreamer {
   avatar_url: string;
 }
 
+/** A VTuber as the `/vod` form's picker lists one: with the group (`''` for none), which it shows and searches. */
+export type PickerStreamer = ApprovedStreamer & { group: string };
+
 export interface SubmissionSummary {
   id: string;
   slug: string;
