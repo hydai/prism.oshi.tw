@@ -8,6 +8,7 @@
  * by relative path.
  */
 import { Window, type Document } from 'happy-dom';
+import { topLevelNames } from '../../shared/web/client-module-rules';
 
 /**
  * A happy-dom window. The top-level `function`s and `var`s of the page's script are on it too, so a
@@ -119,10 +120,10 @@ function createMedia(startDark: boolean) {
  * `window` getter for every top-level name that script declares. A getter and not a copy, so
  * `win.draft` always reads the current value of `var draft`.
  *
- * Only the test sees this; the markup the workers serve is untouched. A top-level name is a line that
- * starts with `function name(` or `var name`, which is how the client modules write theirs. The snippet
- * starts on a line of its own, behind a `;`, so a page script that ends in a `//` comment, or in a
- * statement with no semicolon, cannot swallow or join it.
+ * Only the test sees this; the markup the workers serve is untouched. A top-level name is one that
+ * `topLevelNames` finds: a line that starts with `function name(` or `var name`, which is how the
+ * client modules write theirs. The snippet starts on a line of its own, behind a `;`, so a page
+ * script that ends in a `//` comment, or in a statement with no semicolon, cannot swallow or join it.
  */
 function exposeScriptNames(html: string): string {
   const inline = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter(
@@ -132,12 +133,7 @@ function exposeScriptNames(html: string): string {
   if (last === undefined) {
     return html;
   }
-  const names = new Set<string>();
-  for (const pattern of [/^function (\w+)\(/gm, /^var (\w+)/gm]) {
-    for (const found of last[2].matchAll(pattern)) {
-      names.add(found[1]);
-    }
-  }
+  const names = new Set(topLevelNames(last[2]));
   if (names.size === 0) {
     return html;
   }
