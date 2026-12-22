@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { groupSimilarSongs } from '../../../../shared/song-groups';
-import type { HarmonizeSongEntry, SimilarityGroup } from '../../../../shared/types';
+import type { DistinctWorkPair, HarmonizeSongEntry, SimilarityGroup } from '../../../../shared/types';
 import { api } from '../../api/client';
 import { useHarmonizeScan, type HarmonizeScanRequest } from '../../hooks/useHarmonizeScan';
 import { errorMessage } from '../../lib/apiResource';
-import { distinctMarkFor } from '../../lib/harmonizer-distinct-works';
+import { distinctMarkFor, markedRowsIn } from '../../lib/harmonizer-distinct-works';
 import {
   buildWorkAwareMergeRequest,
   getWorkAwareMergeBatch,
@@ -30,6 +30,9 @@ type SongGroup = SimilarityGroup<HarmonizeSongEntry>;
 
 const groupKeyOf = (group: SongGroup): string => group.id;
 
+/** The ticks of a group whose rows the curator has not touched. */
+const NO_TICKS: ReadonlySet<string> = new Set();
+
 /** What the list, and the detail beside it, say while no group is listed. */
 const NO_GROUPS = 'No similar song titles found.';
 
@@ -45,12 +48,12 @@ function needsGlobalMerge(group: SongGroup, canonicalId: string | undefined): bo
  * the groups in a list beside the selected group's `SimilarSongGroupCard`. While `active` the tab
  * portals its scan controls into the page header's `controlsSlot` and listens to J / K; hidden, it
  * keeps its scan and its selection. Skip moves on and keeps the group; a confirmed merge drops the
- * group and selects the one after it; "Not the same song" marks the group's works as different songs
- * and leaves in its place what is still one song. A failed write is an error toast that changes
- * nothing. One request runs at a time, as on the artists tab — no scan during a write, no write during
- * a scan — so a count or a selection never lands on the wrong list. Its handlers — scan, merge and
- * mark, never an effect — report the group count through `onGroupCountChange`; the header's summary
- * counts the groups still listed.
+ * group and selects the one after it; "Not the same song" marks the group's works as different songs,
+ * the ticked ones against the rest, and leaves in its place whatever still is a group. A failed write is
+ * an error toast that changes nothing. One request runs at a time, as on the artists tab — no scan
+ * during a write, no write during a scan — so a count or a selection never lands on the wrong list. Its
+ * handlers — scan, merge and mark, never an effect — report the group count through
+ * `onGroupCountChange`; the header's summary counts the groups still listed.
  */
 export default function SimilarSongsTab({
   active,
@@ -66,16 +69,21 @@ export default function SimilarSongsTab({
   // render-triggering state.
   const scannedRevision = useRef<number | null>(null);
   const scannedRequest = useRef<HarmonizeScanRequest | null>(null);
+  /** The channel's songs marked as different: what the scan found, then what each write answered. */
+  const [distinctPairs, setDistinctPairs] = useState<DistinctWorkPair[]>([]);
   const scanState = useHarmonizeScan<HarmonizeSongEntry, SongScanStats>(
     async (request) => {
       const res = await api.harmonizeSongs(request);
       scannedRevision.current = res.revision;
       scannedRequest.current = request;
+      setDistinctPairs(res.distinctPairs);
       return res;
     },
     (items) => pickBestCanonical(items).id,
   );
   const { groups, stats, mode, thresholdIsValid, loading, error, setError, canonicals, setCanonical, scan, replaceGroup } = scanState;
+  /** The works ticked as another song, by the ID of their group. */
+  const [ticks, setTicks] = useState<ReadonlyMap<string, ReadonlySet<string>>>(new Map());
   /** The write in flight, `merge:` or `mark:` and the group's ID; empty while none is. */
   const [applying, setApplying] = useState<Set<string>>(new Set());
   /** The group the curator moved to; `null` follows the list's first group. */
@@ -95,10 +103,22 @@ export default function SimilarSongsTab({
     if (applying.size > 0) return;
     const res = await scan();
     if (res === null) return;
-    // A fresh scan is a fresh queue: it starts at its first group.
+    // A fresh scan is a fresh queue: it starts at its first group, with nothing ticked.
     setScannedAt(Date.now());
     setPicked(null);
+    setTicks(new Map());
     onGroupCountChange(res.groups.length);
+  };
+
+  const ticksOf = (group: SongGroup) => ticks.get(group.id) ?? NO_TICKS;
+
+  const tickOtherSong = (groupId: string, workId: string, ticked: boolean) => {
+    setTicks((prev) => {
+      const works = new Set(prev.get(groupId));
+      if (ticked) works.add(workId);
+      else works.delete(workId);
+      return new Map(prev).set(groupId, works);
+    });
   };
 
   /**
@@ -106,12 +126,13 @@ export default function SimilarSongsTab({
    * else the group after it in the list as it stood before, takes the selection — unless the curator
    * has moved to another group while the write ran. `keys` is that list as it stood at the click,
    * still the one on screen: no scan can run while a write does (handleScan and Scan wait for it), so
-   * none has replaced it.
+   * none has replaced it. The group's ticks are spent, and a part may go by the group's ID.
    */
   const replaceInQueue = (group: SongGroup, parts: SongGroup[]) => {
     const following = parts[0]?.id ?? nextQueueKey(keys, group.id, () => false);
     setPicked((current) => (current === null || current === group.id ? following : current));
     replaceGroup(group.id, parts);
+    setTicks((prev) => new Map(prev).set(group.id, NO_TICKS));
     onGroupCountChange(keys.length - 1 + parts.length);
   };
 
@@ -178,6 +199,7 @@ export default function SimilarSongsTab({
       // Adopt the revision this merge left behind so the remaining groups of
       // the same scan stay mergeable; anyone else's edit still fails closed.
       scannedRevision.current = merged.revision;
+      setDistinctPairs(merged.distinctPairs);
       replaceInQueue(group, []);
       toast.success(
         `Merged ${counted(merged.mergedSongs, 'song record', 'song records')}; all ${counted(performanceCount, 'performance', 'performances')} kept.`,
@@ -186,7 +208,7 @@ export default function SimilarSongsTab({
   };
 
   const handleMarkDistinct = async (group: SongGroup) => {
-    const mark = distinctMarkFor(group.items, new Set());
+    const mark = distinctMarkFor(group.items, ticksOf(group));
     const revision = scannedRevision.current;
     const request = scannedRequest.current;
     if (mark === null || revision === null || request === null) return;
@@ -195,6 +217,7 @@ export default function SimilarSongsTab({
     await write(`mark:${group.id}`, 'Failed to mark the songs as different', async () => {
       const marked = await api.harmonizeMarkDistinct({ ...mark, revision });
       scannedRevision.current = marked.revision;
+      setDistinctPairs(marked.distinctPairs);
       // Grouped as the scan on screen was, not by what the header's controls say by now.
       replaceInQueue(group, groupSimilarSongs(group.items, marked.distinctPairs, request));
       toast.success('Marked as different songs. Undo it under Kept apart.');
@@ -249,11 +272,14 @@ export default function SimilarSongsTab({
               <SimilarSongGroupCard
                 group={selected}
                 canonicalId={canonicals.get(selected.id)}
+                ticked={ticksOf(selected)}
+                markedRows={markedRowsIn(selected.items, distinctPairs)}
                 isApplying={applying.has(`merge:${selected.id}`)}
                 isMarking={applying.has(`mark:${selected.id}`)}
                 writePending={applying.size > 0}
                 scanPending={loading}
                 onSelectCanonical={(songId) => setCanonical(selected.id, songId)}
+                onTickOtherSong={(workId, ticked) => tickOtherSong(selected.id, workId, ticked)}
                 onMerge={() => void handleApplyGroup(selected)}
                 onMarkDistinct={() => void handleMarkDistinct(selected)}
                 onSkip={() => setPicked(nextQueueKey(keys, selectedKey, () => false))}

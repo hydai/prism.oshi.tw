@@ -1,6 +1,7 @@
 import { act } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type {
+  DistinctWork,
   DistinctWorkPair,
   HarmonizeArtistEntry,
   HarmonizeArtistsResponse,
@@ -121,28 +122,59 @@ const DEAR: SimilarityGroup<HarmonizeSongEntry> = {
   ],
 };
 
-const DEAR_MARK: DistinctWorkPair = {
-  works: [
-    { id: 'work-dear-19', title: 'Dear', originalArtist: '19-iku-' },
-    { id: 'work-dear-mga', title: 'Dear', originalArtist: 'Mrs. GREEN APPLE' },
-  ],
-  markedAt: '2026-12-22 04:00:00',
-};
+/** The mark on the works of two songs, as the server lists it: the lower work ID first. */
+function markOn(left: HarmonizeSongEntry, right: HarmonizeSongEntry, markedAt = '2026-12-22 04:00:00'): DistinctWorkPair {
+  const workOf = ({ workId, title, originalArtist }: HarmonizeSongEntry): DistinctWork => {
+    assert(workId !== null, `${title} is on a work`);
+    return { id: workId, title, originalArtist };
+  };
+  const works: [DistinctWork, DistinctWork] = [workOf(left), workOf(right)];
+  if (works[1].id < works[0].id) works.reverse();
+  return { works, markedAt };
+}
 
+const DEAR_MARK = markOn(DEAR.items[0]!, DEAR.items[1]!);
 /** The two works of FLY, of which work-fly has two of its three songs. */
-const FLY_MARK: DistinctWorkPair = {
-  works: [
-    { id: 'work-fly', title: 'Fly Me To The Moon', originalArtist: 'Bart Howard' },
-    { id: 'work-fly-2', title: 'fly me to the moon', originalArtist: 'Frank Sinatra' },
-  ],
-  markedAt: '2026-12-22 04:00:00',
-};
+const FLY_MARK = markOn(FLY.items[0]!, FLY.items[1]!);
 
 /** Four songs called 魚, each by another act and on a work of its own. */
 const UO_CHEN = song('uo-1', { workId: 'work-chen', title: '魚', originalArtist: '陳綺貞', status: 'approved', performanceCount: 2 });
 const UO_PANG = song('uo-2', { workId: 'work-pang', title: '魚', originalArtist: '怕胖團', status: 'approved', performanceCount: 1 });
 const UO_PAPUN = song('uo-3', { workId: 'work-papun', title: '魚', originalArtist: '怕胖團PAPUN BAND', status: 'approved', performanceCount: 2 });
 const UO_XIGUA = song('uo-4', { workId: 'work-xigua', title: '魚', originalArtist: '西瓜JUN', status: 'approved', performanceCount: 1 });
+/** A second copy of the first one, on the same work. */
+const UO_CHEN_COPY = song('uo-5', { workId: 'work-chen', title: '魚', originalArtist: '陳綺貞', status: 'extracted', performanceCount: 1 });
+const UO: SimilarityGroup<HarmonizeSongEntry> = {
+  id: 'uo-1',
+  normalizedKey: '魚',
+  matchType: 'exact',
+  items: [UO_CHEN, UO_PANG, UO_PAPUN, UO_XIGUA, UO_CHEN_COPY],
+};
+
+/** Three titles that only Fuzzy finds alike. */
+const BIRDS: SimilarityGroup<HarmonizeSongEntry> = {
+  id: 'bird-1',
+  normalizedKey: 'blue birds',
+  matchType: 'fuzzy',
+  items: [
+    song('bird-1', { workId: 'work-bird-1', title: 'Blue Birds', originalArtist: 'Ikimono', status: 'approved', performanceCount: 2 }),
+    song('bird-2', { workId: 'work-bird-2', title: 'Blue Bird', originalArtist: 'Ikimono', status: 'approved', performanceCount: 1 }),
+    song('bird-3', { workId: 'work-bird-3', title: 'Blue Birdy', originalArtist: 'Birdy', status: 'approved', performanceCount: 1 }),
+  ],
+};
+
+/** Two songs marked as different, in one group all the same: the third resembles both. */
+const GYAKKO: SimilarityGroup<HarmonizeSongEntry> = {
+  id: 'gya-1',
+  normalizedKey: '逆光',
+  matchType: 'fuzzy',
+  items: [
+    song('gya-1', { workId: 'work-ado', title: '逆光', originalArtist: 'Ado', status: 'approved', performanceCount: 3 }),
+    song('gya-2', { workId: 'work-sun', title: '逆光', originalArtist: '孫燕姿', status: 'approved', performanceCount: 2 }),
+    song('gya-3', { workId: 'work-ado-2', title: '逆光(ado)', originalArtist: 'Ado', status: 'approved', performanceCount: 1 }),
+  ],
+};
+const GYAKKO_MARK = markOn(GYAKKO.items[0]!, GYAKKO.items[1]!, '2026-12-22 03:00:00');
 
 const SCAN: HarmonizeSongsResponse = {
   groups: [FLY, SING, KOI, BLUE],
@@ -261,9 +293,9 @@ function callsTo(route: Route): Call[] {
   return server.calls.filter((call) => call.route === route);
 }
 
-/** A scan that found `groups`; without them, the four groups most blocks use. */
-function scanReply(groups: SimilarityGroup<HarmonizeSongEntry>[] = SCAN.groups): Reply {
-  return { status: 200, body: { ...SCAN, groups } };
+/** A scan that found `groups` in a channel with these marks; without them, the four groups most blocks use. */
+function scanReply(groups = SCAN.groups, distinctPairs = SCAN.distinctPairs): Reply {
+  return { status: 200, body: { ...SCAN, groups, distinctPairs } };
 }
 
 function artistScanReply(): Reply {
@@ -469,6 +501,20 @@ function radioOf(root: ParentNode, songId: string): HTMLInputElement {
   return radio;
 }
 
+/** The heads of the variants table. */
+function headsOf(root: ParentNode): string[] {
+  return [...detailOf(root).querySelectorAll('thead th')].map((head) => textOf(head));
+}
+
+/** The box that ticks a song as another song than the rest of its group. */
+function tickOf(root: ParentNode, songId: string): HTMLInputElement {
+  const tick = [...detailOf(root).querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].find((box) =>
+    box.getAttribute('aria-label')?.endsWith(`(record ${songId})`),
+  );
+  assert(tick !== undefined, `the variants table offers to tick ${songId}`);
+  return tick;
+}
+
 /** The detail's "Not the same song", which a group that is one work does not have. */
 function markButtonOf(root: ParentNode): HTMLButtonElement | undefined {
   return buttonNamed(detailOf(root), 'Not the same song');
@@ -477,6 +523,11 @@ function markButtonOf(root: ParentNode): HTMLButtonElement | undefined {
 /** A button that a press works on. */
 function isReady(button: HTMLButtonElement | undefined): boolean {
   return button !== undefined && !button.disabled && button.getAttribute('aria-disabled') === null;
+}
+
+/** A button that ignores a press for now. It is not `disabled`, which would drop the focus it may hold. */
+function isWaiting(button: HTMLButtonElement | undefined): boolean {
+  return button?.getAttribute('aria-disabled') === 'true' && button.getAttribute('aria-busy') === null && !button.disabled;
 }
 
 function openDialog(root: ParentNode): HTMLDialogElement | null {
@@ -1226,6 +1277,157 @@ async function main(): Promise<void> {
   }
   console.log(
     '✓ harmonizer: "Not the same song" marks a pair at once and moves on, once per press; rows of one work stay a group; a refused mark changes nothing',
+  );
+
+  {
+    // --- From three works on, the curator ticks the rows that are another song, and the mark splits the group in place ---
+    resetServer();
+    const app = await openPage();
+    const { container } = app;
+    const mergeButton = () => buttonNamed(detailOf(container), 'Merge Songs + Global Works');
+    const ticks = () => ['uo-1', 'uo-2', 'uo-3', 'uo-4', 'uo-5'].filter((songId) => tickOf(container, songId).checked);
+    const heads = ['Use', 'Title', 'Artist', 'Work ID', 'Status', 'Perf.'];
+    server.replies.songs.push(scanReply([UO, DEAR]));
+    await click(buttonNamed(sectionOf(container, 'Similar songs'), 'Scan now'), 'Scan now');
+    same(headsOf(container), [...heads, 'Other song'], 'four works get a column to tick');
+    same(tickOf(container, 'uo-2').getAttribute('aria-label'), 'Other song: 魚 / 怕胖團 (record uo-2)', 'a box names its song');
+    assert(
+      isWaiting(markButtonOf(container))
+        && markButtonOf(container)?.getAttribute('title') === 'Tick the rows that are another song first',
+      'the button waits for a tick',
+    );
+    await click(markButtonOf(container), 'the waiting button');
+    assert(callsTo('distinct').length === 0, 'and marks nothing until then');
+    assert(isReady(mergeButton()), 'the merge does not wait');
+
+    await click(tickOf(container, 'uo-1'), 'the uo-1 tick');
+    same(ticks(), ['uo-1', 'uo-5'], 'rows of one work are ticked together');
+    assert(isReady(markButtonOf(container)), 'now the button is ready');
+    assert(
+      isWaiting(mergeButton()) && mergeButton()?.getAttribute('title') === 'Mark the ticked rows first, or untick them',
+      'and a ticked row blocks the merge',
+    );
+    await click(tickOf(container, 'uo-2'), 'the uo-2 tick');
+    await click(tickOf(container, 'uo-3'), 'the uo-3 tick');
+    assert(tickOf(container, 'uo-4').disabled && !tickOf(container, 'uo-1').disabled, 'one song has to stay');
+
+    await click(rowFor(container, 'dear'), 'the dear row');
+    same(headsOf(container), heads, 'two works need no ticks');
+    assert(
+      isReady(markButtonOf(container)) && isReady(mergeButton()),
+      "their buttons are ready at once, whatever another group's ticks",
+    );
+    await click(rowFor(container, '魚'), 'the 魚 row');
+    same(ticks(), ['uo-1', 'uo-2', 'uo-3', 'uo-5'], 'a group keeps its ticks while another one is shown');
+    await click(tickOf(container, 'uo-2'), 'the uo-2 tick again');
+    await click(tickOf(container, 'uo-3'), 'the uo-3 tick again');
+
+    server.replies.distinct.push(STALE);
+    await click(markButtonOf(container), 'Not the same song');
+    same(rowKeys(container), ['魚', 'dear'], 'a refused mark leaves the group whole');
+    same(ticks(), ['uo-1', 'uo-5'], 'with its ticks');
+
+    const running = held();
+    server.replies.distinct.push(running.reply);
+    await click(markButtonOf(container), 'Not the same song');
+    assert(
+      UO.items.every(({ id }) => tickOf(container, id).disabled),
+      'no tick changes while a mark runs',
+    );
+    await running.release(markReply([UO_PANG, UO_PAPUN, UO_XIGUA].map((other) => markOn(UO_CHEN, other)), 8));
+    same(
+      callsTo('distinct')[1]?.body,
+      { workIds: ['work-chen'], otherWorkIds: ['work-pang', 'work-papun', 'work-xigua'], revision: 7 },
+      'the ticked work is marked against every other one',
+    );
+    same(rowKeys(container), ['魚', 'work:work-chen', 'dear'], 'the group splits in place');
+    assert(textOf(viewButton(container, 'Similar songs')) === 'Similar songs3', 'the tab counts both parts');
+    assert(selectedKey(container) === '魚' && variantRows(container).length === 3, 'the songs that stay are selected');
+    assert(!tickOf(container, 'uo-2').checked && isReady(mergeButton()), 'unticked, so they can be merged');
+    assert(isWaiting(markButtonOf(container)), 'and the button that marked waits for the next tick with its focus');
+
+    await click(tickOf(container, 'uo-2'), 'the uo-2 tick');
+    server.replies.songs.push(scanReply([{ ...UO, id: 'uo-2', items: [UO_PANG, UO_PAPUN, UO_XIGUA] }]));
+    await click(buttonNamed(headerOf(container), 'Scan again'), 'Scan again');
+    assert(!tickOf(container, 'uo-2').checked && isReady(mergeButton()), 'a scan clears the ticks');
+    assertNoStrayRequests();
+    await app.unmount();
+  }
+  {
+    // --- A mark takes as many works on a side as the server does; a low threshold can put more in one group ---
+    resetServer();
+    const app = await openPage();
+    const { container } = app;
+    const many = Array.from({ length: 52 }, (_, index) =>
+      song(`many-${index}`, { workId: `work-many-${index}`, title: `Love ${index}`, originalArtist: 'Act', status: 'approved', performanceCount: 1 }));
+    server.replies.songs.push(scanReply([{ id: 'many-0', normalizedKey: 'love', matchType: 'fuzzy', items: many }]));
+    await click(buttonNamed(sectionOf(container, 'Similar songs'), 'Scan now'), 'Scan now');
+    await click(tickOf(container, 'many-1'), 'the many-1 tick');
+    assert(isWaiting(markButtonOf(container)), 'one song against 51 waits');
+    same(
+      markButtonOf(container)?.getAttribute('title'),
+      'A mark takes at most 50 works on each side; a higher threshold gives smaller groups',
+      'and the button says why',
+    );
+    await click(tickOf(container, 'many-2'), 'the many-2 tick');
+    assert(isReady(markButtonOf(container)), 'two against 50 can be marked');
+    same(markButtonOf(container)?.getAttribute('title'), null, 'and the button has nothing to explain');
+    assertNoStrayRequests();
+    await app.unmount();
+  }
+  {
+    // --- What a mark leaves is grouped as the scan on screen was, not as the header says by now ---
+    resetServer();
+    const app = await openPage();
+    const { container } = app;
+    await click(modeButton(container, 'Fuzzy'), 'Fuzzy');
+    server.replies.songs.push(scanReply([BIRDS]));
+    await click(buttonNamed(sectionOf(container, 'Similar songs'), 'Scan now'), 'Scan now');
+    await click(modeButton(container, 'Exact'), 'Exact');
+    await click(tickOf(container, 'bird-3'), 'the bird-3 tick');
+    server.replies.distinct.push(markReply([0, 1].map((index) => markOn(BIRDS.items[2]!, BIRDS.items[index]!)), 8));
+    await click(markButtonOf(container), 'Not the same song');
+    same(rowKeys(container), ['blue birds'], 'the two titles that only Fuzzy finds alike stay a group');
+    same(variantRows(container).length, 2, 'without the third');
+    assertNoStrayRequests();
+    await app.unmount();
+  }
+  {
+    // --- Two marked songs that a third one brings together: a note names them, and the merge waits until one is out ---
+    resetServer();
+    const app = await openPage();
+    const { container } = app;
+    const note = '逆光 / Ado and 逆光 / 孫燕姿 are marked as different songs. Tick one of them as another song to merge the rest.';
+    const mergeButton = () => buttonNamed(detailOf(container), 'Merge Songs + Global Works');
+    await click(modeButton(container, 'Fuzzy'), 'Fuzzy');
+    server.replies.songs.push(scanReply([GYAKKO], [GYAKKO_MARK]));
+    await click(buttonNamed(sectionOf(container, 'Similar songs'), 'Scan now'), 'Scan now');
+    assert(textOf(detailOf(container)).includes(note), `a note names the marked pair (got ${textOf(detailOf(container))})`);
+    assert(
+      isWaiting(mergeButton()) && mergeButton()?.getAttribute('title') === 'Two of these songs are marked as different',
+      'and the merge is blocked',
+    );
+    await click(mergeButton(), 'the blocked merge');
+    assert(openDialog(container) === null, 'so it does not even ask');
+    await click(tickOf(container, 'gya-2'), 'the gya-2 tick');
+    server.replies.distinct.push(markReply([markOn(GYAKKO.items[2]!, GYAKKO.items[1]!), GYAKKO_MARK], 8));
+    await click(markButtonOf(container), 'Not the same song');
+    same(
+      callsTo('distinct')[0]?.body,
+      { workIds: ['work-sun'], otherWorkIds: ['work-ado', 'work-ado-2'], revision: 7 },
+      'the song taken out is marked against both others',
+    );
+    assert(
+      variantRows(container).length === 2 && radioOf(container, 'gya-1').checked && !radioOf(container, 'gya-3').checked,
+      'the rest stays, with its canonical pick',
+    );
+    assert(!textOf(detailOf(container)).includes('are marked as different songs'), 'without the note');
+    assert(isReady(mergeButton()), 'and can be merged');
+    assertNoStrayRequests();
+    await app.unmount();
+  }
+  console.log(
+    '✓ harmonizer: in a group of three works or more, "Not the same song" takes out the ticked rows; a ticked row or a marked pair blocks the merge',
   );
 
   {
