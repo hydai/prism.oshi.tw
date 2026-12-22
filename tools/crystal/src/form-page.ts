@@ -1,8 +1,8 @@
 import { DRAFTS_JS } from '../../shared/web/client/drafts';
 import { escapeHtml } from '../../shared/web/html';
 import { studioShell } from '../../shared/web/studio-shell';
+import { svgIcon } from '../../shared/web/theme';
 import type { ToolOrigins } from '../../shared/web/tool-nav';
-import { svgIcon } from './theme';
 import { TICKET_FIELD_LIMITS } from './validate';
 
 // Discord brand mark — lucide ships no Discord icon. Path from Discord's official

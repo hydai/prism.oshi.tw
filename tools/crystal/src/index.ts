@@ -141,7 +141,7 @@ app.get('/qa', async (c) => {
   const { tickets, total } = q
     ? await searchTickets(c.env.DB, { q, scope: 'public_replied', typeFilter, page, limit })
     : await listPublicReplied(c.env.DB, typeFilter, page, limit);
-  return c.html(renderQaPage(tickets, total, page, limit, typeFilter, q, requireNonce(c)));
+  return c.html(renderQaPage(tickets, total, page, limit, typeFilter, q, requireNonce(c), toolOriginsFrom(c.env)));
 });
 
 // --- Q&A data (JSON) ---
