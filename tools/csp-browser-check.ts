@@ -52,25 +52,43 @@ interface PageSpec {
   channelCheck: boolean;
 }
 
-function parseArgs(argv: string[]): { nova: string; crystal: string } {
+function parseArgs(argv: string[]): { nova: string; crystal: string; channel?: string } {
   let nova: string | undefined;
   let crystal: string | undefined;
+  let channel: string | undefined;
+  let bareChannel = false;
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--nova') nova = argv[i + 1];
     if (argv[i] === '--crystal') crystal = argv[i + 1];
+    if (argv[i] === '--channel') {
+      channel = argv[i + 1];
+      bareChannel = channel === undefined || channel.startsWith('--');
+    }
   }
-  if (!nova || !crystal) {
-    console.error('Usage: npm run check:csp-browser -- --nova <origin> --crystal <origin>');
-    console.error('  e.g. npm run check:csp-browser -- --nova http://localhost:18787 --crystal http://localhost:18788');
+  if (!nova || !crystal || bareChannel) {
+    console.error('Usage: npm run check:csp-browser -- --nova <origin> --crystal <origin> [--channel <name>]');
+    console.error('  e.g. npm run check:csp-browser -- --nova http://localhost:18787 --crystal http://localhost:18788 --channel chrome');
     process.exit(2);
   }
-  return { nova: nova.replace(/\/+$/, ''), crystal: crystal.replace(/\/+$/, '') };
+  return { nova: nova.replace(/\/+$/, ''), crystal: crystal.replace(/\/+$/, ''), channel };
+}
+
+/** The browser's own favicon request, which logs a console error when it 404s: not the page's doing. */
+function isFaviconRequest(url: string): boolean {
+  try {
+    return new URL(url).pathname === '/favicon.ico';
+  } catch {
+    return false;
+  }
 }
 
 async function checkPage(browser: Browser, spec: PageSpec): Promise<string[]> {
   const failures: string[] = [];
   const page = await browser.newPage();
 
+  // `cspProblems` in tools/public-tools-check.ts is a copy of this CSP reading (violations, console errors, the
+  // favicon exception, the nonces): keep the two in step.
+  //
   // Registered before navigation (page.addInitScript runs before any of the
   // page's own scripts) so it is listening for the very first violation, if any.
   await page.addInitScript(() => {
@@ -86,7 +104,7 @@ async function checkPage(browser: Browser, spec: PageSpec): Promise<string[]> {
 
   const consoleErrors: string[] = [];
   page.on('console', (msg) => {
-    if (msg.type() === 'error') consoleErrors.push(msg.text());
+    if (msg.type() === 'error' && !isFaviconRequest(msg.location().url)) consoleErrors.push(msg.text());
   });
   page.on('pageerror', (err) => consoleErrors.push(String(err)));
 
@@ -208,7 +226,7 @@ async function checkPage(browser: Browser, spec: PageSpec): Promise<string[]> {
 }
 
 async function main(): Promise<void> {
-  const { nova, crystal } = parseArgs(process.argv.slice(2));
+  const { nova, crystal, channel } = parseArgs(process.argv.slice(2));
   const specs: PageSpec[] = [
     { name: 'Nova /', url: `${nova}/`, turnstile: true, channelCheck: true },
     { name: 'Nova /vod', url: `${nova}/vod`, turnstile: true, channelCheck: false },
@@ -217,7 +235,9 @@ async function main(): Promise<void> {
     { name: 'Crystal /qa', url: `${crystal}/qa`, turnstile: false, channelCheck: false },
   ];
 
-  const browser = await chromium.launch();
+  // `--channel chrome` launches the installed Google Chrome; without it, Playwright's own Chromium, which has to
+  // be downloaded first (`npx playwright install chromium`).
+  const browser = await chromium.launch(channel ? { channel } : {});
   let anyFailed = false;
   try {
     for (const spec of specs) {
