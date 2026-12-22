@@ -43,8 +43,11 @@
  *     back at its starting state is not a draft, whatever its defaults are.
  *   - A save that is still waiting when the page goes (`pagehide`, or `visibilitychange` with
  *     `document.visibilityState === 'hidden'`) runs at once, down the same path, so a refusal still arms
- *     the leave prompt. With nothing waiting nothing happens, and there is no `unload` listener and no
- *     unconditional `beforeunload` one: both can keep the page out of the back/forward cache.
+ *     the leave prompt. With nothing waiting nothing happens.
+ *   - `pagehide` comes after `beforeunload`, too late to ask. So while a save is waiting there is also a
+ *     `beforeunload` listener: it saves at once and, when that save is refused, calls `preventDefault()`
+ *     and sets `returnValue = ''`. It is detached as soon as no save waits. There is no `unload` listener:
+ *     like a `beforeunload` one that stays, it can keep the page out of the back/forward cache.
  *   - 清除草稿 runs `clear()`: `form.reset()`, `setExtra(null)`, what `deleteDraft()` does, `onRestore()`,
  *     then focus on the first field that takes input. `input` and `change` events that `onRestore()`
  *     itself fires (a page re-running its handlers) are not edits, so they cannot save the draft again.
@@ -53,8 +56,9 @@
  *     flag. A page calls it after a successful send.
  *   - `hasDraft()` is whether a draft is stored right now.
  *   - Leave prompt: when storage is unusable, or once a save returns `false`, one `beforeunload`
- *     listener is added. While the form has had input since load (or since the last `deleteDraft()`),
- *     it calls `preventDefault()` and sets `returnValue = ''`. With saving working there is none.
+ *     listener is added and stays. While the form has had input since load (or since the last
+ *     `deleteDraft()`), it calls `preventDefault()` and sets `returnValue = ''`. With saving working it
+ *     is never added.
  *
  * Helpers carry the `draft` prefix. Callbacks are anonymous function expressions, so every named
  * function is a top-level one.
@@ -246,6 +250,7 @@ function initFormDraft(options) {
     if (waiting === null) return;
     win.clearTimeout(waiting);
     waiting = null;
+    win.removeEventListener('beforeunload', saveBeforeLeaving);
   };
   var saveNow = function () {
     cancelWaiting();
@@ -262,6 +267,12 @@ function initFormDraft(options) {
   };
   var flush = function () {
     if (waiting !== null) saveNow();
+  };
+  // The beforeunload listener of a waiting save: save there and then, and ask only if that is refused.
+  var saveBeforeLeaving = function (event) {
+    if (saveNow()) return;
+    event.preventDefault();
+    event.returnValue = '';
   };
   var removeNote = function () {
     if (note && note.parentNode) note.parentNode.removeChild(note);
@@ -290,10 +301,8 @@ function initFormDraft(options) {
     dirty = true;
     if (!store) return;
     cancelWaiting();
-    waiting = win.setTimeout(function () {
-      waiting = null;
-      saveNow();
-    }, 400);
+    win.addEventListener('beforeunload', saveBeforeLeaving);
+    waiting = win.setTimeout(saveNow, 400);
   };
 
   var stored = store ? store.load() : null;

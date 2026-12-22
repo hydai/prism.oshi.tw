@@ -95,6 +95,26 @@ const INIT_HOSTED =
   "var draft = initFormDraft({ win: window, doc: document, form: document.getElementById('f'), key: 't:draft', " +
   "noteHost: document.getElementById('host') });";
 
+/**
+ * The plain form on a page that keeps track of its own `beforeunload` listeners: `leaveListeners` holds
+ * what has been attached and not removed, each listener once, as a browser keeps them. It wraps the two
+ * methods before `initFormDraft` runs, so a listener attached at load counts too.
+ */
+const INIT_COUNTING_LEAVE_LISTENERS = `
+var leaveListeners = [];
+var nativeAdd = window.addEventListener.bind(window);
+var nativeRemove = window.removeEventListener.bind(window);
+window.addEventListener = function (type, listener, options) {
+  if (type === 'beforeunload' && leaveListeners.indexOf(listener) === -1) leaveListeners.push(listener);
+  nativeAdd(type, listener, options);
+};
+window.removeEventListener = function (type, listener, options) {
+  var at = type === 'beforeunload' ? leaveListeners.indexOf(listener) : -1;
+  if (at !== -1) leaveListeners.splice(at, 1);
+  nativeRemove(type, listener, options);
+};
+${INIT}`;
+
 function pageOf(body: string, init: string): string {
   return studioShell({
     title: 'Prism Crystal — 回報 / 建議',
@@ -117,6 +137,7 @@ const withHostedPage = pageRunner(pageOf(HOSTED_FORM, INIT_HOSTED), PAGE_URL);
 const withDefaultsPage = pageRunner(pageOf(DEFAULTS_FORM, INIT), PAGE_URL);
 const withDefaultsCallbacksPage = pageRunner(pageOf(DEFAULTS_FORM, INIT_WITH_CALLBACKS), PAGE_URL);
 const withNoisyRestorePage = pageRunner(pageOf(DEFAULTS_FORM, INIT_NOISY_RESTORE), PAGE_URL);
+const withLeaveListenersPage = pageRunner(pageOf(SIMPLE_FORM, INIT_COUNTING_LEAVE_LISTENERS), PAGE_URL);
 
 const NOTE_TEXT = /^已還原你上次沒送出的內容（\d{1,2}\/\d{1,2} \d\d:\d\d 存在這個瀏覽器，不會上傳）清除草稿$/;
 
@@ -345,23 +366,19 @@ async function testLeavingWithNothingWaitingWritesNothing(): Promise<void> {
   console.log('leaving with no save waiting writes nothing');
 }
 
-async function testUnloadAndBeforeUnloadAreNotListenedTo(): Promise<void> {
+async function testUnloadIsNotListenedTo(): Promise<void> {
   await withPage({}, ({ win, doc }) => {
     type(win, byId(doc, 'a'), 'typed');
     win.dispatchEvent(new win.Event('unload'));
     assert(win.localStorage.getItem(KEY) === null, 'unload flushes nothing: a page with an unload listener cannot enter the back/forward cache');
-    const leave = leaving(win);
-    assert(win.localStorage.getItem(KEY) === null, 'nor does beforeunload');
-    assert(leave.prevented === false, 'and with saving working it is not interrupted either');
   });
-  console.log('neither unload nor beforeunload is listened to while saving works');
+  console.log('unload is not listened to');
 }
 
 async function testARefusedFlushArmsTheLeavePrompt(): Promise<void> {
   await withPage({}, ({ win, doc }) => {
     refuseWrites(win);
     type(win, byId(doc, 'a'), 'unsent');
-    assert(leaving(win).prevented === false, 'before the flush nothing has been refused');
     pagehide(win);
     assert(win.localStorage.getItem(KEY) === null, 'the refused write stored nothing');
     const leave = leaving(win);
@@ -694,6 +711,64 @@ async function testQuotaOnTheFirstSave(): Promise<void> {
   console.log('a store that refuses the very first save leads to the leave prompt too');
 }
 
+async function testLeavingAtOnceAsksWhenTheSaveIsRefused(): Promise<void> {
+  await withPage({}, ({ win, doc }) => {
+    refuseWrites(win);
+    type(win, byId(doc, 'a'), 'unsent');
+    // No wait: the visitor leaves before the 400 ms are up, and `beforeunload` comes before any `pagehide`.
+    const leave = leaving(win);
+    assert(leave.prevented === true && leave.returnValue === '', 'the save that leaving forces is refused, so the page asks');
+    assert(win.localStorage.getItem(KEY) === null, 'nothing was stored');
+    assert(leaving(win).prevented === true, 'and a visitor who stays is asked again on the next way out');
+  });
+  console.log('leaving before the save has run asks when that save is refused');
+}
+
+async function testLeavingAtOnceSavesQuietly(): Promise<void> {
+  await withPage({}, ({ win, doc }) => {
+    type(win, byId(doc, 'a'), 'typed just before leaving');
+    const leave = leaving(win);
+    assert(leave.prevented === false && leave.preventCalls === 0, 'a save that goes through asks nothing');
+    assert(storedDraft(win)?.fields.a === 'typed just before leaving', 'and the edit is stored there and then');
+  });
+  console.log('leaving before the save has run saves at once and lets the page go');
+}
+
+async function testNoLeaveListenerAtRest(): Promise<void> {
+  await withLeaveListenersPage({}, async ({ win, doc }) => {
+    assert(win.leaveListeners.length === 0, 'a page nobody has typed in listens to no beforeunload');
+    type(win, byId(doc, 'a'), 'one');
+    type(win, byId(doc, 'a'), 'one two');
+    assert(win.leaveListeners.length === 1, 'one listener while an edit waits, however often the wait restarts');
+    await win.happyDOM.waitUntilComplete();
+    assert(storedDraft(win)?.fields.a === 'one two', 'the save goes through');
+    assert(win.leaveListeners.length === 0, 'and the listener goes with it');
+
+    // Every other way a wait can end takes it off too.
+    const ends: Array<[how: string, end: () => void]> = [
+      ['saveNow', () => win.draft.saveNow()],
+      ['deleteDraft', () => win.draft.deleteDraft()],
+      ['clear', () => win.draft.clear()],
+      ['pagehide', () => pagehide(win)],
+      ['the tab going hidden', () => hideTab(win, doc)],
+      ['beforeunload', () => leaving(win)],
+    ];
+    for (const [how, end] of ends) {
+      type(win, byId(doc, 'a'), `before ${how}`);
+      assert(win.leaveListeners.length === 1, `an edit waits before ${how}`);
+      end();
+      assert(win.leaveListeners.length === 0, `${how} ends the wait and takes the listener off`);
+    }
+
+    // A refused save arms the leave prompt, which stays; the listener for the wait still goes.
+    refuseWrites(win);
+    type(win, byId(doc, 'a'), 'refused');
+    await win.happyDOM.waitUntilComplete();
+    assert(win.leaveListeners.length === 1, 'after a refused save only the leave prompt is listening');
+  });
+  console.log('a beforeunload listener is there only while an edit waits');
+}
+
 const TESTS: Array<() => Promise<void>> = [
   testTypingSavesAfterTheDelay,
   testSavingWaitsForTheLastEdit,
@@ -701,7 +776,7 @@ const TESTS: Array<() => Promise<void>> = [
   testLeavingFlushesAWaitingSave,
   testHidingTheTabFlushesAWaitingSave,
   testLeavingWithNothingWaitingWritesNothing,
-  testUnloadAndBeforeUnloadAreNotListenedTo,
+  testUnloadIsNotListenedTo,
   testARefusedFlushArmsTheLeavePrompt,
   testAFormAtItsStartingStateIsNotADraft,
   testAnExtraMakesTheStartingStateADraft,
@@ -719,6 +794,9 @@ const TESTS: Array<() => Promise<void>> = [
   testLeavePromptOnlyWithoutStorage,
   testQuotaMidTypingFallsBackToLeavePrompt,
   testQuotaOnTheFirstSave,
+  testLeavingAtOnceAsksWhenTheSaveIsRefused,
+  testLeavingAtOnceSavesQuietly,
+  testNoLeaveListenerAtRest,
 ];
 
 runTests('drafts.dom.test', TESTS);
