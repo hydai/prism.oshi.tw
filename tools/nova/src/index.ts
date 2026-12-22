@@ -17,7 +17,7 @@ import {
 import { extractChannelMeta } from './channel-meta';
 import { verifyTurnstile } from './turnstile';
 import { generateId, findByChannelUrl, insertSubmission, resetRejectedSubmission, listAllSubmissions } from './db';
-import { generateVodId, generateVodSongId, listApprovedStreamers, countVodsByVideoId, insertVodSubmission, listAllVodSubmissions, listAdminStreams, checkAdminStreamExists, listPublicStreamSongs, publicListRevision, publicVodKind } from './vod-db';
+import { generateVodId, generateVodSongId, listApprovedStreamers, listPickerStreamers, countVodsByVideoId, insertVodSubmission, listAllVodSubmissions, listAdminStreams, checkAdminStreamExists, listPublicStreamSongs, publicListRevision, publicVodKind } from './vod-db';
 import { formatSongsForPaste, isSameAsPublicList, restoreArchivedEnds, restoreArchivedIdentities, restoreBlankArtists } from './song-text';
 import { renderPage } from './page';
 import { renderVodPage } from './vod-page';
@@ -364,8 +364,8 @@ app.post('/api/submit', async (c) => {
 
 // GET /vod — Serve the VOD submission form
 app.get('/vod', async (c) => {
-  const streamers = await listApprovedStreamers(c.env.DB);
-  return c.html(renderVodPage(c.env.TURNSTILE_SITE_KEY, streamers, requireNonce(c)));
+  const streamers = await listPickerStreamers(c.env.DB);
+  return c.html(renderVodPage(c.env.TURNSTILE_SITE_KEY, streamers, requireNonce(c), toolOriginsFrom(c.env)));
 });
 
 // GET /vod/api/streamers — Return approved streamers as JSON (for Aurora cross-origin)

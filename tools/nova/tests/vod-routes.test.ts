@@ -250,6 +250,23 @@ async function testPickerStreamersAreTheApiListWithGroups() {
   close(f);
 }
 
+/** GET /vod is the form for those VTubers, and its links follow the origins the worker is set up with. */
+async function testVodPageOffersThePickerStreamers() {
+  const f = fixture();
+  addStreamer(f, 'gone', { group: 'G', enabled: 0 });
+  const res = await app.request('/vod', {}, { ...f.env, PUBLIC_AURORA_ORIGIN: 'http://localhost:5173' });
+  assert.equal(res.status, 200);
+  const page = await res.text();
+  assert.deepEqual(
+    [...page.matchAll(/data-slug="([^"]*)"[\s\S]*?<span class="picker-group">([^<]*)</g)].map(([, slug, group]) => [slug, group]),
+    [['mizuki', '子午計畫'], ['gabu', '個人勢']],
+    'the listed VTubers, each with its group',
+  );
+  assert.ok(page.includes('<a class="text-link" href="http://localhost:5173/">'), 'Aurora is the one next to this worker');
+  assert.ok(!page.includes('https://aurora.oshi.tw'), 'and not the public one');
+  close(f);
+}
+
 // --- POST /vod/api/submit ---
 
 async function testNewVideoIsNew() {
@@ -1558,6 +1575,7 @@ const tests = [
   testTrackAndViewShareTheCachedCopy,
   testStreamersApiKeepsItsFields,
   testPickerStreamersAreTheApiListWithGroups,
+  testVodPageOffersThePickerStreamers,
 ];
 
 async function main() {

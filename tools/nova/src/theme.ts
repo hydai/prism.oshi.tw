@@ -10,8 +10,8 @@ export * from '../../shared/web/theme';
 
 /**
  * CSS overrides for html.dark: the shared variables plus the light/dark pairs
- * for Nova's own widgets — the submit result banner (page.ts, vod-page.ts) and
- * the duplicate-check status line (page.ts, vod-page.ts).
+ * for Nova's own widgets — the submit result banner and the duplicate-check
+ * status line of page.ts.
  */
 export const DARK_MODE_CSS = `${DARK_MODE_VARS_CSS}
     .result-msg { display: block; text-align: center; font-size: 13px; padding: 12px 16px; border-radius: var(--radius-lg); }

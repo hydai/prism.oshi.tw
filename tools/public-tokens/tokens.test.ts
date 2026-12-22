@@ -195,6 +195,16 @@ const PICKER_STACKS = [
   'glass-pop+glass-pop+glass-pop+tone-neutral-bg',
 ] as const;
 
+/**
+ * The VOD form's songs table (tools/nova/src/vod-page.ts) is a --field box on a card, and a row that needs a look
+ * is tinted. On the tint lie the row's number, in the tint's own text colour, its other text and its pills.
+ */
+const SONG_ROW_TINTS = ['warn', 'danger'] as const;
+const SONG_ROW_TEXT = ['--fg', '--fg-muted'] as const;
+
+/** The Notes of the VOD form that can hold a question, a popover of its own on the Note's tint. */
+const ASKING_NOTE_TONES = ['info', 'warn', 'neutral'] as const;
+
 /*
  * Not checked: white text on --accent-gradient (the primary button's label, studio-css.ts's
  * .btn-primary), exempt by design decision, as admin's design-tokens test leaves it out. WCAG 2
@@ -314,6 +324,17 @@ function testTextContrast(): void {
         const stack = `${base}tone-${tone}-bg`;
         check(`--tone-${tone}-fg`, stack, lay(stack));
         check('--fg', `${stack}+glass-pop`, lay(`${stack}+glass-pop`));
+      }
+    }
+    for (const card of ['glass-card', 'glass-pop']) {
+      for (const tint of SONG_ROW_TINTS) {
+        const row = `${card}+field+tone-${tint}-bg`;
+        for (const textName of [...SONG_ROW_TEXT, `--tone-${tint}-fg`]) check(textName, row, lay(row));
+        for (const pill of SONG_ROW_TINTS) check(`--tone-${pill}-fg`, `${row}+tone-${pill}-bg`, lay(`${row}+tone-${pill}-bg`));
+      }
+      for (const tone of ASKING_NOTE_TONES) {
+        const question = `${card}+tone-${tone}-bg+glass-pop`;
+        for (const textName of TEXT) check(textName, question, lay(question));
       }
     }
 
