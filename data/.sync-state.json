@@ -258,12 +258,12 @@
       "streamsCount": 0
     },
     "mizuki": {
-      "exportRevision": 1694,
-      "lastSyncedAt": "2026-11-28T04:00:54.532Z",
-      "maxSongUpdatedAt": "2026-11-27 04:29:14.967",
-      "maxPerfUpdatedAt": "2026-10-10 17:49:22",
+      "exportRevision": 1709,
+      "lastSyncedAt": "2026-12-22T11:01:26.533Z",
+      "maxSongUpdatedAt": "2026-12-22 10:52:55.209",
+      "maxPerfUpdatedAt": "2026-12-22 10:52:55",
       "maxStreamUpdatedAt": "2026-10-10 17:34:48",
-      "songsCount": 2333,
+      "songsCount": 2334,
       "performancesCount": 5504,
       "streamsCount": 309
     },
