@@ -6,9 +6,9 @@ import type { PublicTicketRow } from './types';
 
 /**
  * What the shell's stylesheet (tools/shared/web/studio-css.ts) has no class for: the sticky toolbar, the
- * ticket card and its inset reply, the page numbers and the empty state. Colours are tokens only. Text
- * outside a `.card` (the empty state, the page numbers) is `--fg` or `--fg-muted`, never `--fg-subtle` or
- * `--accent-fg`, which are for glass.
+ * ticket card and its inset reply, the page numbers and the empty state. Colours are tokens, save the system
+ * colour `Canvas` in forced colors. Text outside a `.card` (the empty state, the page numbers) is `--fg` or
+ * `--fg-muted`, never `--fg-subtle` or `--accent-fg`, which are for glass.
  *
  * The toolbar rests below the top bar, whose height follows the shell's breakpoints: 65 px in one row (the
  * theme control is 48 px tall), 115 px in two where the nav and the controls no longer fit, then 61 px (57 px
@@ -18,7 +18,8 @@ import type { PublicTicketRow } from './types';
  *
  * The toolbar floats over the cards as they scroll. Where the glass has no blur (a phone, reduced transparency,
  * a browser without backdrop-filter) a card's 90% fill would show their text through it, so it takes
- * `--glass-pop` twice (99%), as the shell's top bar does there.
+ * `--glass-pop` twice (99%), as the shell's top bar does there. Forced colors keep a fill's alpha and drop its
+ * gradient, so there it takes the opaque `Canvas`, by a rule after the phone's block, whose fill is as specific.
  *
  * Forced colors repaint the border colour and the tint that mark the pager's current page. It takes a 2 px border
  * there and 1 px less padding on each side, so it keeps its size and the other links their places.
@@ -103,9 +104,6 @@ const PAGE_CSS = `
 @media (prefers-reduced-transparency: reduce) {
   .toolbar { background: linear-gradient(var(--glass-pop), var(--glass-pop)), var(--glass-pop); }
 }
-@media (forced-colors: active) {
-  .pager a[aria-current="page"] { border: 2px solid; padding: 0 11px; }
-}
 @media (max-width: 1099px) {
   .toolbar { top: 124px; }
 }
@@ -117,6 +115,10 @@ const PAGE_CSS = `
   .tickets { gap: 12px; }
   .toolbar > .seg { width: 100%; }
   .toolbar > .seg a { flex: 1 1 auto; padding: 0 8px; }
+}
+@media (forced-colors: active) {
+  .toolbar { background: Canvas; }
+  .pager a[aria-current="page"] { border: 2px solid; padding: 0 11px; }
 }
 `;
 

@@ -417,6 +417,21 @@ function testSelectedStateInForcedColors(): void {
   console.log('STUDIO_CSS marks the current nav link and the selected segment with a border in forced colors');
 }
 
+/** Forced colors keep a fill's alpha and drop its gradient, so what floats over the page needs an opaque fill there. */
+function testFloatingSurfacesAreOpaqueInForcedColors(): void {
+  const forced = '@media (forced-colors: active)';
+  const lastPhoneRule = RULES.map((rule) => rule.at.includes('@media (max-width: 639px)')).lastIndexOf(true);
+  for (const surface of ['.topbar', '.sheet', '.toast', '.mobile-bar']) {
+    const at = RULES.findIndex(
+      (rule) => rule.at.includes(forced) && rule.selectors.includes(surface) && rule.declarations.includes('background: Canvas'),
+    );
+    assert(at !== -1, `${surface} is opaque in forced colors`);
+    // It is as specific as the fills the media blocks give these surfaces, so it has to follow them.
+    assert(at > lastPhoneRule, `${surface} gets that fill after the ≤639 px block`);
+  }
+  console.log('STUDIO_CSS keeps the top bar, the sheet, toasts and the phone bar opaque in forced colors');
+}
+
 function testTargetsAreAtLeast44px(): void {
   for (const selector of ['.btn', '.menu-btn', '.nav a', '.seg button', '.footer a', '.wordmark', '.page-action']) {
     assert(hasRule(selector, 'min-height: 44px'), `${selector} is at least 44 px tall`);
@@ -455,6 +470,7 @@ try {
   testAsideKeepsTurnstileWidthAndThePhoneBarIsScrolledClear();
   testFormRulesAreShared();
   testSelectedStateInForcedColors();
+  testFloatingSurfacesAreOpaqueInForcedColors();
   testTargetsAreAtLeast44px();
   testStylesheetUsesOnlyTokenColours();
   console.log('studio-shell.test: all passed');

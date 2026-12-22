@@ -500,6 +500,18 @@ test('the toolbar goes solid where the glass has no blur: no backdrop-filter, re
   }
 });
 
+// Forced colors keep a fill's alpha and drop its gradient, so the cards' text would show through the toolbar.
+// The rule is as specific as the fill the phone's block gives the toolbar, so it has to follow that block.
+test('in forced colors the toolbar is opaque, by a rule after the ≤639 px block so that it wins there too', () => {
+  const css = pageCssOf(render([makeTicket()]));
+  const phone = css.indexOf('@media (max-width: 639px)');
+  assert.ok(phone >= 0, 'the page has a phone block');
+  const at = css.indexOf('@media (forced-colors: active)', css.indexOf('\n}\n', phone));
+  assert.ok(at >= 0, 'a forced-colors block follows it');
+  const block = css.slice(at, css.indexOf('\n}\n', at));
+  assert.ok(/\.toolbar\s*\{\s*background:\s*Canvas;\s*\}/.test(block), 'where the toolbar takes the opaque Canvas');
+});
+
 // ---- the worker route ----
 
 /** A D1 that answers the Q&A list's two queries (count, rows) with `rows`. */

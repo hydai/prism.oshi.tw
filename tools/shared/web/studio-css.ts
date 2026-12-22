@@ -5,8 +5,8 @@
  * Sizes, spacing, radii and weights follow the A artboards
  * (docs/superpowers/specs/2026-12-22-nova-public-tools-redesign-artboards); every colour is a token
  * (`var(--…)`), save `#fff` on the accent gradient, which the contrast check exempts by design
- * decision, as admin's does. The class names are the vocabulary the pages build on; the descendant
- * rules are what the shell's own markup needs.
+ * decision, as admin's does, and the system colour `Canvas` in forced colors. The class names are the
+ * vocabulary the pages build on; the descendant rules are what the shell's own markup needs.
  *
  * Text colours keep to the pairs tools/public-tokens/tokens.test.ts checks: `--fg-subtle` and
  * `--accent-fg` only on a glass surface, never on the bare canvas, where text is `--fg` or
@@ -684,10 +684,14 @@ const FOCUS_CSS = `
  * Glass falls back to the solid `--glass-pop` where the blur is missing, under reduced transparency
  * and below 640 px. The top bar and the sheet float over text, which would show through 90% crisply
  * once the blur is gone, so they take `--glass-pop` twice (99%); a card has only the canvas under it.
- * Then motion stops under reduced motion, and forced colors, which drop the backgrounds and shadows
- * that mark the current nav link and the selected segment, give those a border. The breakpoints
- * follow, widest first. On a phone the sticky bottom bar covers 73 px (more by the safe-area inset),
- * so the page scrolls to what it focuses or announces with that room at the bottom.
+ * Then motion stops under reduced motion, and the breakpoints follow, widest first. On a phone the
+ * sticky bottom bar covers 73 px (more by the safe-area inset), so the page scrolls to what it focuses
+ * or announces with that room at the bottom.
+ *
+ * Forced colors come last. They drop the backgrounds and shadows that mark the current nav link and
+ * the selected segment, so those get a border. They also keep a fill's alpha and drop its gradient,
+ * which leaves what floats over the page see-through, so that takes the opaque `Canvas`: with the
+ * specificity of the fills above, which is why it has to follow them.
  */
 const MEDIA_CSS = `
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -707,10 +711,6 @@ const MEDIA_CSS = `
     scroll-behavior: auto !important;
   }
   .flash { animation: none; background-color: var(--selected-bg); }
-}
-@media (forced-colors: active) {
-  .nav a[aria-current="page"], .sheet nav a[aria-current="page"],
-  .seg button[aria-pressed="true"], .seg a[aria-current]:not([aria-current="false"]) { border: 2px solid; }
 }
 @media (min-width: 860px) {
   .sheet { display: none !important; }
@@ -764,6 +764,11 @@ const MEDIA_CSS = `
     background: linear-gradient(var(--glass-pop), var(--glass-pop)), var(--glass-pop);
   }
   .mobile-bar > :not(.btn) { flex: 1 1 auto; min-width: 0; }
+}
+@media (forced-colors: active) {
+  .nav a[aria-current="page"], .sheet nav a[aria-current="page"],
+  .seg button[aria-pressed="true"], .seg a[aria-current]:not([aria-current="false"]) { border: 2px solid; }
+  .topbar, .sheet, .toast, .mobile-bar { background: Canvas; }
 }
 `;
 
