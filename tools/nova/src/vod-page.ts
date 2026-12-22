@@ -3,6 +3,7 @@ import type { ApprovedStreamer } from './types';
 import { DARK_MODE_CSS, SPARKLE_SVG, svgIcon, themeToggleHTML } from './theme';
 import { VOD_FIELD_LIMITS, validateSlug } from './validate';
 import { escapeHtml } from '../../shared/web/html';
+import { VIDEO_URL_JS } from './client/video-url';
 import { pageShell } from '../../shared/web/page-shell';
 
 const PAGE_CSS = `    /* video fields left, fetched-video card right (one DOM card, re-flowed under the URL on mobile) */
@@ -173,29 +174,6 @@ const VOD_SCRIPT = String.raw`
         return readable.map(function(entry) { return entry.line; }).join('\n');
       }
       // --- end line order ---
-
-      // --- Inline URL parser (ported from validate.ts) ---
-      // Nova lists a video by the id its parseYoutubeVideoUrl (tools/nova/src/validate.ts) reads from a URL, so the form
-      // reads an id the same way, quirks included: the watch pattern is greedy, so it takes the last v= of the query
-      // (watch?v=AAA&rev=1 reads as video 1), and the patterns are tried in this order, watch, live, youtu.be. A URL it
-      // does not read gives null.
-      function parseYoutubeVideoUrl(raw) {
-        var trimmed = raw.trim();
-        var watchMatch = trimmed.match(/(?:https?:\/\/)?(?:www\.)?youtube\.com\/watch\?.*v=([a-zA-Z0-9_-]+)/);
-        if (watchMatch) return { videoId: watchMatch[1], canonical: 'https://www.youtube.com/watch?v=' + watchMatch[1] };
-        var liveMatch = trimmed.match(/(?:https?:\/\/)?(?:www\.)?youtube\.com\/live\/([a-zA-Z0-9_-]+)/);
-        if (liveMatch) return { videoId: liveMatch[1], canonical: 'https://www.youtube.com/watch?v=' + liveMatch[1] };
-        var shortMatch = trimmed.match(/(?:https?:\/\/)?youtu\.be\/([a-zA-Z0-9_-]+)/);
-        if (shortMatch) return { videoId: shortMatch[1], canonical: 'https://www.youtube.com/watch?v=' + shortMatch[1] };
-        return null;
-      }
-
-      // The id a loaded list's revision is kept under: the one Nova reads from the URL, or null for a URL it does not read.
-      function videoIdOf(url) {
-        var parsed = parseYoutubeVideoUrl(url);
-        return parsed ? parsed.videoId : null;
-      }
-      // --- end URL parser ---
 
       // Every node is built with createElement/textContent: song names and artists are user text.
       function el(tag, className, text) {
@@ -652,7 +630,7 @@ export function renderVodPage(siteKey: string, streamers: ApprovedStreamer[], no
     hero,
     body,
     footer,
-    script: VOD_SCRIPT,
+    script: `${VIDEO_URL_JS}${VOD_SCRIPT}`,
     nonce,
   }));
 }

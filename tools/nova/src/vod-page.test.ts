@@ -1,4 +1,5 @@
 import { parseTextToSongs as sharedParseTextToSongs, splitArtist as sharedSplitArtist } from '../../../lib/parse';
+import { VIDEO_URL_JS } from './client/video-url';
 import { formatSongsForPaste } from './song-text';
 import { renderVodPage } from './vod-page';
 import type { ApprovedStreamer } from './types';
@@ -436,22 +437,29 @@ interface InlineParser {
   splitArtist(info: string): [string, string];
   parseTextToSongs(text: string): Array<{ songName: string; artist: string; startSeconds: number; endSeconds: number | null }>;
   sortSongLines(text: string): string;
-  parseYoutubeVideoUrl(raw: string): { videoId: string; canonical: string } | null;
-  videoIdOf(url: string): string | null;
 }
 
 /**
  * The form's inline parsers as the page ships them, run on their own: the block between the first marker and the comment
- * that follows the last block, which holds the line-order block and the URL parser block after the ported functions.
+ * that follows the last block, which holds the line-order block after the ported functions.
  */
 function inlineParser(): InlineParser {
   const html = render([]);
   const start = html.indexOf('// --- Inline parser (ported from lib/parse.ts) ---');
   const end = html.indexOf('// Every node is built with createElement');
-  const urlParserAt = html.indexOf('// --- Inline URL parser (ported from validate.ts) ---');
   assert(start !== -1 && end > start, 'the inline parser block sits between its two markers');
-  assert(urlParserAt > start && urlParserAt < end, 'and holds the URL parser block');
-  return new Function(`${html.slice(start, end)}\nreturn { splitArtist: splitArtist, parseTextToSongs: parseTextToSongs, sortSongLines: sortSongLines, parseYoutubeVideoUrl: parseYoutubeVideoUrl, videoIdOf: videoIdOf };`)() as InlineParser;
+  return new Function(`${html.slice(start, end)}\nreturn { splitArtist: splitArtist, parseTextToSongs: parseTextToSongs, sortSongLines: sortSongLines };`)() as InlineParser;
+}
+
+interface UrlParser {
+  parseYoutubeVideoUrl(raw: string): { videoId: string; canonical: string } | null;
+  videoIdOf(url: string): string | null;
+}
+
+/** The URL parser the page's script starts with, run on its own. */
+function urlParser(): UrlParser {
+  assert(render([]).includes(VIDEO_URL_JS), 'the page ships the URL parser module');
+  return new Function(`${VIDEO_URL_JS}\nreturn { parseYoutubeVideoUrl: parseYoutubeVideoUrl, videoIdOf: videoIdOf };`)() as UrlParser;
 }
 
 function testParsesAsTheSharedParserDoes(): void {
@@ -504,11 +512,11 @@ function testParsesAsTheSharedParserDoes(): void {
 }
 
 // Nova lists a video by the id its parseYoutubeVideoUrl reads, and the form keeps a loaded list's revision under the id
-// its own port of that parser reads (#6), so the two must read every URL alike, quirks included: the watch pattern is
+// the browser's port of that parser reads (#6), so the two must read every URL alike, quirks included: the watch pattern is
 // greedy, so it takes the last v= of the query. Each URL is compared on the whole result, canonical link and all, and on
 // the id the form keys by. The ids are pinned too, so that an edit to Nova's parser alone fails here as well.
 function testParsesUrlsAsNovaDoes(): void {
-  const form = inlineParser();
+  const form = urlParser();
   const ID = 'abc-DEF_123';
   const read = (url: string): string | null => {
     const nova = parseYoutubeVideoUrl(url);
