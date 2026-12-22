@@ -517,7 +517,8 @@ const FEEDBACK_CSS = `
 
 /**
  * Tables; the progress strip (an `ol.steps` whose items are done, current, stopped or, with no class,
- * still to come: each draws its dot and the line from the step before); the receipt.
+ * still to come: each draws its dot and the line from the step before); the receipt, a card with its ok
+ * mark beside the heading, the ID in a box, a summary grid, the strip and a row of actions.
  */
 const TABLE_CSS = `
 .table-wrap { overflow-x: auto; }
@@ -604,9 +605,39 @@ const TABLE_CSS = `
   width: 100%;
   max-width: 760px;
   margin-inline: auto;
+  gap: 22px;
   padding: 28px 32px 26px;
 }
+.receipt-head { display: flex; align-items: flex-start; gap: 16px; }
+.receipt-head > div { min-width: 0; }
+.receipt-head p { margin-top: 4px; color: var(--fg-muted); }
+.receipt-mark {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--tone-ok-bg);
+  color: var(--tone-ok-fg);
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1;
+}
+.receipt-mark::before { content: '✓'; }
 .receipt h2 { font-size: 22px; font-weight: 800; line-height: 1.35; }
+.receipt-id {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 12px 12px 12px 18px;
+  border: 1px solid var(--field-line);
+  border-radius: 16px;
+  background: var(--field);
+}
+.receipt-id > div { flex: 1 1 auto; min-width: 0; }
+.receipt-id p { color: var(--fg-subtle); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; }
 .receipt code { font-size: 22px; font-weight: 600; letter-spacing: 0.02em; overflow-wrap: anywhere; }
 .receipt dl {
   display: grid;
@@ -629,6 +660,10 @@ const TABLE_CSS = `
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+.receipt dd > .pill { align-self: flex-start; }
+.receipt-warnings { min-width: 0; margin: 0; padding: 0; list-style: none; }
+.receipt h3 { margin-bottom: 12px; color: var(--fg-subtle); font-size: 13px; font-weight: 700; }
+.receipt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .receipt a.btn { min-height: 48px; }
 .receipt .steps > li { font-size: 13.5px; }
 .receipt .steps > li::before { width: 28px; height: 28px; font-size: 13px; }
@@ -745,7 +780,7 @@ const MEDIA_CSS = `
   .page-head h1 { margin-top: 2px; font-size: 22px; }
   .layout, .main, .aside { gap: 12px; }
   .card, .aside .card { padding: 14px; gap: 12px; }
-  .receipt { padding: 20px 16px; }
+  .receipt { padding: 20px 16px; gap: 18px; }
   .receipt dl { grid-template-columns: 96px minmax(0, 1fr); }
   .footer { padding: 0 16px 28px; }
   .toast-region { right: 16px; bottom: 96px; left: 16px; align-items: stretch; }

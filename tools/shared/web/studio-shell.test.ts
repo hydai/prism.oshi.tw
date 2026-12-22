@@ -397,6 +397,28 @@ function testFormRulesAreShared(): void {
   console.log("STUDIO_CSS carries the rules of a form's aside, its Turnstile widget and its phone bar");
 }
 
+/** The parts of a submission's receipt that the shell draws: its ok mark, the ID box, the warnings and the actions. */
+function testReceiptRules(): void {
+  assert(hasRule('.receipt-mark', 'background: var(--tone-ok-bg)') && hasRule('.receipt-mark', 'color: var(--tone-ok-fg)'), 'the ok mark wears the ok tone');
+  assert(hasRule('.receipt-mark::before', "content: '✓'"), 'and draws its own check, like a done step');
+  assert(hasRule('.receipt-head', 'display: flex'), 'beside the heading');
+  assert(hasRule('.receipt-id', 'background: var(--field)') && hasRule('.receipt-id', 'border: 1px solid var(--field-line)'), 'the ID sits in a box');
+  assert(hasRule('.receipt-id', 'flex-wrap: wrap'), 'which lets 複製 wrap under it');
+  assert(hasRule('.receipt-actions', 'display: flex') && hasRule('.receipt-actions', 'flex-wrap: wrap'), 'the actions are a row that wraps');
+  assert(hasRule('.receipt-warnings', 'list-style: none') && hasRule('.receipt-warnings', 'padding: 0'), 'the warnings are a plain list');
+  assert(hasRule('.receipt dd > .pill', 'align-self: flex-start'), 'and the 提醒 pill stays beside the first of them');
+  // `.card`'s tighter phone gap is as specific as the receipt's own, so the receipt's phone gap has to follow it.
+  const phone = '@media (max-width: 639px)';
+  const cardGap = RULES.findIndex(
+    (rule) => rule.at.includes(phone) && rule.selectors.includes('.card') && rule.declarations.some((declaration) => declaration.startsWith('gap: ')),
+  );
+  const receiptGap = RULES.findIndex(
+    (rule) => rule.at.includes(phone) && rule.selectors.includes('.receipt') && rule.declarations.includes('gap: 18px'),
+  );
+  assert(receiptGap > cardGap, "on phones the receipt's blocks stand 18px apart, by a rule that follows the card's gap");
+  console.log("STUDIO_CSS draws the receipt's ok mark, ID box, warnings and actions");
+}
+
 /** Forced colors drop backgrounds and shadows, which are all that mark the current nav link and the selected segment. */
 function testSelectedStateInForcedColors(): void {
   const forced = '@media (forced-colors: active)';
@@ -469,6 +491,7 @@ try {
   testStylesheetRules();
   testAsideKeepsTurnstileWidthAndThePhoneBarIsScrolledClear();
   testFormRulesAreShared();
+  testReceiptRules();
   testSelectedStateInForcedColors();
   testFloatingSurfacesAreOpaqueInForcedColors();
   testTargetsAreAtLeast44px();
