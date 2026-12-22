@@ -8,7 +8,8 @@ export * from '../../../../lib/parse';
  * would end before its own start. Sorted first, each end is filled from the next row in time. A line sorts by the
  * start parseSongLine reads and is read as typed; a line the parser cannot read is dropped, as parseTextToSongs drops
  * it. The sort lives here: lib/parse.ts, which admin and Nova import, stays as it is.
- * Nova's form sorts its lines the same way (sortSongLines in tools/nova/src/vod-page.ts): the two must behave alike.
+ * Nova's form sorts its lines the same way (sortSongLines in tools/nova/src/client/song-parse.ts): the two must
+ * behave alike.
  *
  * Given `existing`, the rows the editor holds that these lines are appended below (附加), a line that gives no end
  * ends where the next row starts in the list the two make together, in time order: one of the editor's rows or a

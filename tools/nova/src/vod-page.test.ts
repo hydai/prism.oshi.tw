@@ -1,4 +1,5 @@
 import { parseTextToSongs as sharedParseTextToSongs, splitArtist as sharedSplitArtist } from '../../../lib/parse';
+import { SONG_PARSE_JS } from './client/song-parse';
 import { VIDEO_URL_JS } from './client/video-url';
 import { formatSongsForPaste } from './song-text';
 import { renderVodPage } from './vod-page';
@@ -439,16 +440,10 @@ interface InlineParser {
   sortSongLines(text: string): string;
 }
 
-/**
- * The form's inline parsers as the page ships them, run on their own: the block between the first marker and the comment
- * that follows the last block, which holds the line-order block after the ported functions.
- */
+/** The song parser the page ships, run on its own. */
 function inlineParser(): InlineParser {
-  const html = render([]);
-  const start = html.indexOf('// --- Inline parser (ported from lib/parse.ts) ---');
-  const end = html.indexOf('// Every node is built with createElement');
-  assert(start !== -1 && end > start, 'the inline parser block sits between its two markers');
-  return new Function(`${html.slice(start, end)}\nreturn { splitArtist: splitArtist, parseTextToSongs: parseTextToSongs, sortSongLines: sortSongLines };`)() as InlineParser;
+  assert(render([]).includes(SONG_PARSE_JS), 'the page ships the song parser module');
+  return new Function(`${SONG_PARSE_JS}\nreturn { splitArtist: splitArtist, parseTextToSongs: parseTextToSongs, sortSongLines: sortSongLines };`)() as InlineParser;
 }
 
 interface UrlParser {
