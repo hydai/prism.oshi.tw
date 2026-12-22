@@ -33,7 +33,7 @@ assert.equal(auroraLiteral, DARK_MODE_DETECT_SCRIPT, 'tools/aurora/index.html in
  * so fail if the detector's text reappears in a module that can import it.
  */
 const inlinedCopy = "localStorage.getItem('theme');var d=window.matchMedia";
-for (const consumer of ['app/layout.tsx', 'tools/nova/src/theme.ts', 'tools/crystal/src/theme.ts']) {
+for (const consumer of ['app/layout.tsx', 'tools/nova/src/theme.ts', 'tools/shared/web/studio-shell.ts']) {
   assert.ok(!read(consumer).includes(inlinedCopy), `${consumer} imports the detect script instead of inlining it`);
 }
 assert.ok(
