@@ -75,7 +75,9 @@ pages for CSP violations from edge-injected scripts.
 For a local browser check, bootstrap and seed Nova's local D1, load
 `admin/schema.sql` into Nova's local bound Admin D1, and bootstrap Crystal's
 local D1. Run the workers with the Cloudflare test Turnstile site key on ports
-18787 and 18788 before running the check.
+18787 and 18788 before running the check. Both browser checks take
+`--channel chrome` to launch the installed Google Chrome instead of Playwright's
+own Chromium, which has to be downloaded first.
 
 ```sh
 npm run check:csp-browser -- --nova http://localhost:18787 --crystal http://localhost:18788
@@ -88,9 +90,7 @@ its neighbours' local origins (the header of `tools/public-tools-check.ts` has
 the exact `wrangler dev` commands), and keep network access to
 `challenges.cloudflare.com`: Turnstile has to complete. It mocks only on each
 page's own origin and writes no submission. It prints one `PASS` or `FAIL` line
-per scenario and exits 1 on any failure. Pass `--channel chrome` to launch the
-installed Google Chrome instead of Playwright's own Chromium, which has to be
-downloaded first.
+per scenario and exits 1 on any failure.
 
 ```sh
 npm run check:public-tools -- --nova http://localhost:18787 --crystal http://localhost:18788
