@@ -158,6 +158,39 @@ CREATE TABLE IF NOT EXISTS work_match_state (
 
 INSERT OR IGNORE INTO work_match_state (id, revision) VALUES (1, 0);
 
+-- Pairs of global works a curator marked as different songs in the Harmonizer.
+-- One row per unordered pair, the lower ID first: the scan does not suggest the
+-- pair, and both merges refuse it.
+CREATE TABLE IF NOT EXISTS distinct_work_pairs (
+  low_work_id TEXT NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+  high_work_id TEXT NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+  marked_by TEXT NOT NULL CHECK (length(marked_by) > 0),
+  marked_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (low_work_id, high_work_id),
+  CHECK (low_work_id < high_work_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_distinct_work_pairs_high
+  ON distinct_work_pairs(high_work_id);
+
+-- A merge records the retired work in work_aliases before it deletes it. Its
+-- marks move to the work that stays; the old rows go with the deleted work.
+CREATE TRIGGER IF NOT EXISTS distinct_work_pairs_follow_merge
+AFTER INSERT ON work_aliases
+FOR EACH ROW
+BEGIN
+  INSERT OR IGNORE INTO distinct_work_pairs (low_work_id, high_work_id, marked_by, marked_at)
+  SELECT min(NEW.canonical_work_id, other_id), max(NEW.canonical_work_id, other_id), marked_by, marked_at
+  FROM (
+    SELECT high_work_id AS other_id, marked_by, marked_at
+    FROM distinct_work_pairs WHERE low_work_id = NEW.source_work_id
+    UNION ALL
+    SELECT low_work_id, marked_by, marked_at
+    FROM distinct_work_pairs WHERE high_work_id = NEW.source_work_id
+  )
+  WHERE other_id <> NEW.canonical_work_id;
+END;
+
 -- Performances (linked to songs)
 CREATE TABLE IF NOT EXISTS performances (
   id TEXT PRIMARY KEY,
@@ -295,6 +328,20 @@ END;
 
 CREATE TRIGGER IF NOT EXISTS work_match_performances_update_revision
 AFTER UPDATE OF song_id ON performances
+FOR EACH ROW
+BEGIN
+  UPDATE work_match_state SET revision = revision + 1 WHERE id = 1;
+END;
+
+CREATE TRIGGER IF NOT EXISTS work_match_distinct_pairs_insert_revision
+AFTER INSERT ON distinct_work_pairs
+FOR EACH ROW
+BEGIN
+  UPDATE work_match_state SET revision = revision + 1 WHERE id = 1;
+END;
+
+CREATE TRIGGER IF NOT EXISTS work_match_distinct_pairs_delete_revision
+AFTER DELETE ON distinct_work_pairs
 FOR EACH ROW
 BEGIN
   UPDATE work_match_state SET revision = revision + 1 WHERE id = 1;
