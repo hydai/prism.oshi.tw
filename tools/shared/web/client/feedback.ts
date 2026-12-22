@@ -6,8 +6,11 @@
  * - `announce(doc, message, kind)`: writes `message` to the shell's `#live-alert` when `kind` is
  *   `'alert'` and to `#live-polite` otherwise. The region is emptied first, so the same message said
  *   twice is announced twice.
- * - `showToast(doc, message)`: appends a `.toast` (`role="status"`) to the shell's `.toast-region`,
- *   with a 44 px icon button labelled 關閉 that removes it. The toast removes itself after 4000 ms.
+ * - `showToast(doc, message)`: appends a `.toast` to the shell's `.toast-region`, with a 44 px icon
+ *   button labelled 關閉 that removes it, and says the message through `announce`. The toast removes
+ *   itself after 4000 ms. `announce` is what a screen reader hears: `.toast-region` is not a live
+ *   region, and a `role="status"` node that arrives with its text already in it is often not read out.
+ *   The toast has no `role`, so that a reader which does read such a node cannot say it twice.
  * - `confirmInPage(anchor, { message, confirmLabel, cancelLabel })`: asks in the page instead of the
  *   browser. It inserts a `.confirm-pop` (`role="alertdialog"`, labelled by its message) right after
  *   `anchor` and focuses the cancel button, the safe choice. Resolves `true` on confirm, `false` on
@@ -89,7 +92,6 @@ function showToast(doc, message) {
   if (!region) return;
   var toast = doc.createElement('div');
   toast.className = 'toast';
-  toast.setAttribute('role', 'status');
   var text = doc.createElement('span');
   text.textContent = message;
   var closeButton = doc.createElement('button');
@@ -100,6 +102,7 @@ function showToast(doc, message) {
   toast.appendChild(text);
   toast.appendChild(closeButton);
   region.appendChild(toast);
+  announce(doc, message);
   var timer = setTimeout(function () {
     feedbackRemove(toast);
   }, 4000);

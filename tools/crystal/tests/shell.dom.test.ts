@@ -347,7 +347,8 @@ async function testToast(): Promise<void> {
     win.showToast(doc, '已複製編號');
     const toast = must(doc.querySelector('.toast-region > .toast') as El | null, 'the toast');
     assert(toast.textContent === '已複製編號', 'the toast carries the message');
-    assert(toast.getAttribute('role') === 'status', 'as a status');
+    assert(byId(doc, 'live-polite').textContent === '已複製編號', 'which the polite live region says');
+    assert(!toast.hasAttribute('role'), 'and the toast has no role of its own, so it is not read twice');
     const close = must(toast.querySelector('button'), "the toast's close button");
     assert(close.getAttribute('aria-label') === '關閉', 'labelled 關閉');
     assert(close.getAttribute('type') === 'button' && close.classList.contains('icon-btn'), 'a 44 px icon button');
@@ -370,7 +371,7 @@ async function testToast(): Promise<void> {
       'toasts stack in the order they came',
     );
   });
-  console.log('showToast shows a status toast with a 關閉 button that goes after 4 s');
+  console.log('showToast shows a toast with a 關閉 button that goes after 4 s, and announces it politely');
 }
 
 async function testConfirmFocusesTheSafeChoice(): Promise<void> {
