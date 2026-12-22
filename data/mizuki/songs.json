@@ -1162,24 +1162,6 @@
     ],
     "performances": [
       {
-        "id": "p1407-1",
-        "streamId": "stream-2023-01-28",
-        "videoId": "9XiCpj_Wk5s",
-        "timestamp": 5031,
-        "endTimestamp": 5325
-      }
-    ]
-  },
-  {
-    "id": "song-346",
-    "workId": "work-song-346",
-    "title": "人生に拍手喝采を",
-    "originalArtist": "40㍍P",
-    "tags": [
-      "language:ja"
-    ],
-    "performances": [
-      {
         "id": "p346-1",
         "streamId": "stream-2026-01-03",
         "videoId": "Fg6HDoB3OfQ",
@@ -1227,6 +1209,13 @@
         "videoId": "dXaCTGVEvFk",
         "timestamp": 2972,
         "endTimestamp": 3266
+      },
+      {
+        "id": "p1407-1",
+        "streamId": "stream-2023-01-28",
+        "videoId": "9XiCpj_Wk5s",
+        "timestamp": 5031,
+        "endTimestamp": 5325
       }
     ]
   },
@@ -1530,11 +1519,18 @@
     "id": "song-390",
     "workId": "work-song-390",
     "title": "下一站,與你",
-    "originalArtist": "KSP-3R2-茶米",
+    "originalArtist": "KSP & 薛南",
     "tags": [
       "language:zh"
     ],
     "performances": [
+      {
+        "id": "p-56092a58-eae8-46e2-8e61-ceb0f8ddfd9d",
+        "streamId": "stream-809067fa-bf1a-4b48-891a-a26c9b8183c5",
+        "videoId": "KMUOeu6JgyY",
+        "timestamp": 8405,
+        "endTimestamp": 8604
+      },
       {
         "id": "p-6f6b6ce5",
         "streamId": "stream-2026-03-27",
@@ -1576,22 +1572,6 @@
         "videoId": "5wUqtsdV05U",
         "timestamp": 4535,
         "endTimestamp": 4769
-      }
-    ]
-  },
-  {
-    "id": "song-d4d7354b-8e84-4d2f-9118-6c756b045358",
-    "workId": "work-360f6724-0801-4950-be6e-69d5c5d4d358",
-    "title": "下一站，與你",
-    "originalArtist": "小穹(KSP)",
-    "tags": [],
-    "performances": [
-      {
-        "id": "p-56092a58-eae8-46e2-8e61-ceb0f8ddfd9d",
-        "streamId": "stream-809067fa-bf1a-4b48-891a-a26c9b8183c5",
-        "videoId": "KMUOeu6JgyY",
-        "timestamp": 8405,
-        "endTimestamp": 8604
       }
     ]
   },
@@ -3633,22 +3613,6 @@
     ]
   },
   {
-    "id": "song-1225",
-    "workId": "work-song-1225",
-    "title": "太陽",
-    "originalArtist": "邱振哲PikA",
-    "tags": [],
-    "performances": [
-      {
-        "id": "p1225-1",
-        "streamId": "stream-2022-06-04",
-        "videoId": "ox6njNtzGpA",
-        "timestamp": 4753,
-        "endTimestamp": 5015
-      }
-    ]
-  },
-  {
     "id": "song-1611",
     "workId": "work-song-1611",
     "title": "太陽",
@@ -3675,6 +3639,13 @@
         "videoId": "JQmpOIVpG2Q",
         "timestamp": 8004,
         "endTimestamp": 8270
+      },
+      {
+        "id": "p1225-1",
+        "streamId": "stream-2022-06-04",
+        "videoId": "ox6njNtzGpA",
+        "timestamp": 4753,
+        "endTimestamp": 5015
       }
     ]
   },
@@ -4619,7 +4590,7 @@
     "id": "song-1501",
     "workId": "work-song-1501",
     "title": "世界上的另一個我",
-    "originalArtist": "浠、汐",
+    "originalArtist": "阿肆 & 郭采潔",
     "tags": [],
     "performances": [
       {
@@ -5119,6 +5090,13 @@
     ],
     "performances": [
       {
+        "id": "p-f0692fa3-bb7f-44a4-bff9-310026678754",
+        "streamId": "stream-809067fa-bf1a-4b48-891a-a26c9b8183c5",
+        "videoId": "KMUOeu6JgyY",
+        "timestamp": 4223,
+        "endTimestamp": 4475
+      },
+      {
         "id": "p-194f4f9a",
         "streamId": "stream-2026-03-27",
         "videoId": "qu1STMF5dCA",
@@ -5145,22 +5123,6 @@
         "videoId": "4TVGbTca7e4",
         "timestamp": 573,
         "endTimestamp": 884
-      }
-    ]
-  },
-  {
-    "id": "song-c314bc74-7e49-461e-a908-2044806c169b",
-    "workId": "work-dcbadd9e-1853-47c6-b641-4e6097acc7cf",
-    "title": "可愛くなりたい",
-    "originalArtist": "HoneyWorks feat.成海聖奈（CV：雨宮天）",
-    "tags": [],
-    "performances": [
-      {
-        "id": "p-f0692fa3-bb7f-44a4-bff9-310026678754",
-        "streamId": "stream-809067fa-bf1a-4b48-891a-a26c9b8183c5",
-        "videoId": "KMUOeu6JgyY",
-        "timestamp": 4223,
-        "endTimestamp": 4475
       }
     ]
   },
@@ -5287,16 +5249,7 @@
         "videoId": "qjCdzeMpkQk",
         "timestamp": 5305,
         "endTimestamp": 5604
-      }
-    ]
-  },
-  {
-    "id": "song-940",
-    "workId": "work-song-f0222499",
-    "title": "失落沙洲",
-    "originalArtist": "徐佳瑩LaLa",
-    "tags": [],
-    "performances": [
+      },
       {
         "id": "p940-1",
         "streamId": "stream-2022-09-24",
@@ -6644,6 +6597,13 @@
         "endTimestamp": 569
       },
       {
+        "id": "p913-1",
+        "streamId": "stream-2022-09-10",
+        "videoId": "MvG1HMtHAIQ",
+        "timestamp": 3542,
+        "endTimestamp": 3777
+      },
+      {
         "id": "p422-2",
         "streamId": "stream-2021-11-27",
         "videoId": "MOtaGIoaOJw",
@@ -6656,22 +6616,6 @@
         "videoId": "8pCadOAdMzY",
         "timestamp": 3132,
         "endTimestamp": 3366
-      }
-    ]
-  },
-  {
-    "id": "song-913",
-    "workId": "work-song-89bd956b",
-    "title": "光年之外",
-    "originalArtist": "G.E.M. 鄧紫棋",
-    "tags": [],
-    "performances": [
-      {
-        "id": "p913-1",
-        "streamId": "stream-2022-09-10",
-        "videoId": "MvG1HMtHAIQ",
-        "timestamp": 3542,
-        "endTimestamp": 3777
       }
     ]
   },
@@ -7845,16 +7789,7 @@
         "videoId": "NbytGDRvuWI",
         "timestamp": 3727,
         "endTimestamp": 4006
-      }
-    ]
-  },
-  {
-    "id": "song-563",
-    "workId": "work-song-563",
-    "title": "如果雨之後",
-    "originalArtist": "周興哲Eric",
-    "tags": [],
-    "performances": [
+      },
       {
         "id": "p563-1",
         "streamId": "stream-2021-12-11",
@@ -8936,6 +8871,13 @@
     ],
     "performances": [
       {
+        "id": "p-1c9f9638",
+        "streamId": "stream-2026-07-25",
+        "videoId": "qgMiX4lw2TQ",
+        "timestamp": 6348,
+        "endTimestamp": 6581
+      },
+      {
         "id": "p1895-2",
         "streamId": "stream-2025-06-25",
         "videoId": "oZ5n9vnk7Ac",
@@ -8997,22 +8939,6 @@
         "videoId": "Tod4HT6ekig",
         "timestamp": 4922,
         "endTimestamp": 5202
-      }
-    ]
-  },
-  {
-    "id": "song-569cc5ef",
-    "workId": "work-song-6271c269",
-    "title": "你的行李",
-    "originalArtist": "謝震廷 feat. 徐靖玟",
-    "tags": [],
-    "performances": [
-      {
-        "id": "p-1c9f9638",
-        "streamId": "stream-2026-07-25",
-        "videoId": "qgMiX4lw2TQ",
-        "timestamp": 6348,
-        "endTimestamp": 6581
       }
     ]
   },
@@ -10030,31 +9956,6 @@
         "endTimestamp": 2859
       },
       {
-        "id": "p1866-2",
-        "streamId": "stream-2024-01-29",
-        "videoId": "yras0jL0VwA",
-        "timestamp": 1812,
-        "endTimestamp": 2050
-      },
-      {
-        "id": "p1866-1",
-        "streamId": "stream-2023-09-26",
-        "videoId": "pYewfGl9SZU",
-        "timestamp": 4534,
-        "endTimestamp": 4772
-      }
-    ]
-  },
-  {
-    "id": "song-307",
-    "workId": "work-song-307",
-    "title": "忘れじの言の葉",
-    "originalArtist": "未来古代楽団 ft. 安次嶺希和子",
-    "tags": [
-      "language:ja"
-    ],
-    "performances": [
-      {
         "id": "p307-1",
         "streamId": "stream-2025-02-08",
         "videoId": "bQ7FjAtHE1k",
@@ -10067,6 +9968,20 @@
         "videoId": "f4xsZHgV3lo",
         "timestamp": 7411,
         "endTimestamp": 7649
+      },
+      {
+        "id": "p1866-2",
+        "streamId": "stream-2024-01-29",
+        "videoId": "yras0jL0VwA",
+        "timestamp": 1812,
+        "endTimestamp": 2050
+      },
+      {
+        "id": "p1866-1",
+        "streamId": "stream-2023-09-26",
+        "videoId": "pYewfGl9SZU",
+        "timestamp": 4534,
+        "endTimestamp": 4772
       },
       {
         "id": "p1637-1",
@@ -10327,16 +10242,7 @@
         "videoId": "BGpCCNolMAA",
         "timestamp": 9545,
         "endTimestamp": 9788
-      }
-    ]
-  },
-  {
-    "id": "song-549",
-    "workId": "work-song-d180613f",
-    "title": "我把我的青春給你",
-    "originalArtist": "好樂團GoodBand",
-    "tags": [],
-    "performances": [
+      },
       {
         "id": "p549-1",
         "streamId": "stream-2021-12-04",
@@ -11480,16 +11386,7 @@
         "videoId": "MowyEc_hDoM",
         "timestamp": 6517,
         "endTimestamp": 6783
-      }
-    ]
-  },
-  {
-    "id": "song-671",
-    "workId": "work-song-671",
-    "title": "身後",
-    "originalArtist": "aMEI張惠妹",
-    "tags": [],
-    "performances": [
+      },
       {
         "id": "p671-1",
         "streamId": "stream-2022-01-29",
@@ -11619,10 +11516,10 @@
     ]
   },
   {
-    "id": "song-193",
-    "workId": "work-song-193",
+    "id": "song-861",
+    "workId": "work-song-861",
     "title": "亞特蘭提斯",
-    "originalArtist": "飛兒樂團",
+    "originalArtist": "F.I.R.飛兒樂團",
     "tags": [],
     "performances": [
       {
@@ -11632,22 +11529,6 @@
         "timestamp": 4664,
         "endTimestamp": 4891
       },
-      {
-        "id": "p193-2",
-        "streamId": "stream-2021-12-04",
-        "videoId": "I-kdiUGA6ok",
-        "timestamp": 3069,
-        "endTimestamp": 3298
-      }
-    ]
-  },
-  {
-    "id": "song-861",
-    "workId": "work-song-861",
-    "title": "亞特蘭提斯",
-    "originalArtist": "F.I.R.飛兒樂團",
-    "tags": [],
-    "performances": [
       {
         "id": "p861-2",
         "streamId": "stream-2024-05-28",
@@ -11661,6 +11542,13 @@
         "videoId": "Tp6D3cEZyPg",
         "timestamp": 2085,
         "endTimestamp": 2314
+      },
+      {
+        "id": "p193-2",
+        "streamId": "stream-2021-12-04",
+        "videoId": "I-kdiUGA6ok",
+        "timestamp": 3069,
+        "endTimestamp": 3298
       }
     ]
   },
@@ -14139,16 +14027,7 @@
         "videoId": "K8V0M3vbKDs",
         "timestamp": 8690,
         "endTimestamp": 8929
-      }
-    ]
-  },
-  {
-    "id": "song-523",
-    "workId": "work-song-523",
-    "title": "青花瓷",
-    "originalArtist": "Jay Chou周杰倫",
-    "tags": [],
-    "performances": [
+      },
       {
         "id": "p523-1",
         "streamId": "stream-2021-11-20",
@@ -14716,7 +14595,7 @@
     "id": "song-2933",
     "workId": "work-song-2933",
     "title": "思念是一種病",
-    "originalArtist": "張震嶽 & 蔡健雅",
+    "originalArtist": "張震嶽",
     "tags": [],
     "performances": [
       {
@@ -14725,16 +14604,7 @@
         "videoId": "989peXGhB7I",
         "timestamp": 11775,
         "endTimestamp": 12030
-      }
-    ]
-  },
-  {
-    "id": "song-928",
-    "workId": "work-song-928",
-    "title": "思念是一種病",
-    "originalArtist": "張震嶽 A-Yue",
-    "tags": [],
-    "performances": [
+      },
       {
         "id": "p928-1",
         "streamId": "stream-2022-09-17",
@@ -14922,18 +14792,7 @@
         "videoId": "Z_TnTJTpHSI",
         "timestamp": 4063,
         "endTimestamp": 4345
-      }
-    ]
-  },
-  {
-    "id": "song-908",
-    "workId": "work-song-908",
-    "title": "星空",
-    "originalArtist": "五月天Mayday",
-    "tags": [
-      "language:zh"
-    ],
-    "performances": [
+      },
       {
         "id": "p908-1",
         "streamId": "stream-2022-09-03",
@@ -16024,6 +15883,13 @@
     ],
     "performances": [
       {
+        "id": "p-e6961058-328f-4c28-ba3f-b1f8590d409c",
+        "streamId": "stream-2026-10-10",
+        "videoId": "GfERh_UNSao",
+        "timestamp": 1572,
+        "endTimestamp": 1826
+      },
+      {
         "id": "p-784e77a7",
         "streamId": "stream-2026-05-16",
         "videoId": "ZQ4stmDjsL8",
@@ -16078,22 +15944,6 @@
         "videoId": "vuX-rY_Jds0",
         "timestamp": 10585,
         "endTimestamp": 10845
-      }
-    ]
-  },
-  {
-    "id": "song-a5db7953-e4b9-4acc-816a-f6cdf5ff5f28",
-    "workId": "work-97ec09c0-3892-4f99-b587-f8d928ac26e7",
-    "title": "秒針を噛む",
-    "originalArtist": "ZUTOMAYO",
-    "tags": [],
-    "performances": [
-      {
-        "id": "p-e6961058-328f-4c28-ba3f-b1f8590d409c",
-        "streamId": "stream-2026-10-10",
-        "videoId": "GfERh_UNSao",
-        "timestamp": 1572,
-        "endTimestamp": 1826
       }
     ]
   },
@@ -16244,10 +16094,10 @@
     ]
   },
   {
-    "id": "song-276",
-    "workId": "work-song-276",
+    "id": "song-711",
+    "workId": "work-song-711",
     "title": "紅昭願",
-    "originalArtist": "王梓鈺 & 音闕詩聽",
+    "originalArtist": "音闕詩聽",
     "tags": [],
     "performances": [
       {
@@ -16256,16 +16106,7 @@
         "videoId": "X0aDZwv-Pw0",
         "timestamp": 4835,
         "endTimestamp": 5006
-      }
-    ]
-  },
-  {
-    "id": "song-711",
-    "workId": "work-song-711",
-    "title": "紅昭願",
-    "originalArtist": "音闕詩聽",
-    "tags": [],
-    "performances": [
+      },
       {
         "id": "p711-1",
         "streamId": "stream-2022-03-19",
@@ -17918,29 +17759,6 @@
     ]
   },
   {
-    "id": "song-143",
-    "workId": "work-song-143",
-    "title": "浪人琵琶",
-    "originalArtist": "單色凌，胡66",
-    "tags": [],
-    "performances": [
-      {
-        "id": "p143-2",
-        "streamId": "stream-2022-06-18",
-        "videoId": "hUvTYMCmllo",
-        "timestamp": 5944,
-        "endTimestamp": 6168
-      },
-      {
-        "id": "p143-1",
-        "streamId": "stream-2021-09-18",
-        "videoId": "6XIS0eXxV5M",
-        "timestamp": 4157,
-        "endTimestamp": 4378
-      }
-    ]
-  },
-  {
     "id": "song-1980",
     "workId": "work-song-1980",
     "title": "浪人琵琶",
@@ -17974,6 +17792,20 @@
         "videoId": "K8V0M3vbKDs",
         "timestamp": 9040,
         "endTimestamp": 9264
+      },
+      {
+        "id": "p143-2",
+        "streamId": "stream-2022-06-18",
+        "videoId": "hUvTYMCmllo",
+        "timestamp": 5944,
+        "endTimestamp": 6168
+      },
+      {
+        "id": "p143-1",
+        "streamId": "stream-2021-09-18",
+        "videoId": "6XIS0eXxV5M",
+        "timestamp": 4157,
+        "endTimestamp": 4378
       }
     ]
   },
@@ -18620,38 +18452,13 @@
     ]
   },
   {
-    "id": "song-1657",
-    "workId": "work-song-1657",
-    "title": "神のまにまに",
-    "originalArtist": "れるりりfeat.ミク&リン&GUMI",
-    "tags": [
-      "language:ja",
-      "source:vocaloid"
-    ],
-    "performances": [
-      {
-        "id": "p2673-1",
-        "streamId": "stream-2024-12-31-a",
-        "videoId": "rjmBnedZCWE",
-        "timestamp": 11108,
-        "endTimestamp": 11363
-      },
-      {
-        "id": "p1657-1",
-        "streamId": "stream-2023-05-01",
-        "videoId": "4IxOSvqwds4",
-        "timestamp": 1140,
-        "endTimestamp": 1395
-      }
-    ]
-  },
-  {
     "id": "song-863",
     "workId": "work-song-863",
     "title": "神のまにまに",
     "originalArtist": "れるりり",
     "tags": [
-      "language:ja"
+      "language:ja",
+      "source:vocaloid"
     ],
     "performances": [
       {
@@ -18662,11 +18469,25 @@
         "endTimestamp": 8162
       },
       {
+        "id": "p2673-1",
+        "streamId": "stream-2024-12-31-a",
+        "videoId": "rjmBnedZCWE",
+        "timestamp": 11108,
+        "endTimestamp": 11363
+      },
+      {
         "id": "p2635-1",
         "streamId": "stream-2024-12-30",
         "videoId": "IlVqfzn1AJE",
         "timestamp": 14819,
         "endTimestamp": 15074
+      },
+      {
+        "id": "p1657-1",
+        "streamId": "stream-2023-05-01",
+        "videoId": "4IxOSvqwds4",
+        "timestamp": 1140,
+        "endTimestamp": 1395
       },
       {
         "id": "p863-3",
@@ -18808,22 +18629,6 @@
     ]
   },
   {
-    "id": "song-2755",
-    "workId": "work-song-2755",
-    "title": "純白",
-    "originalArtist": "V.K克",
-    "tags": [],
-    "performances": [
-      {
-        "id": "p2755-1",
-        "streamId": "stream-2025-03-15",
-        "videoId": "eyKuIrkkxtQ",
-        "timestamp": 1725,
-        "endTimestamp": 2064
-      }
-    ]
-  },
-  {
     "id": "song-3050",
     "workId": "work-song-3050",
     "title": "純白",
@@ -18836,16 +18641,14 @@
         "videoId": "iBnuPWRIj44",
         "timestamp": 4424,
         "endTimestamp": 4616
-      }
-    ]
-  },
-  {
-    "id": "song-632",
-    "workId": "work-song-632",
-    "title": "純白",
-    "originalArtist": "代岳東-V.K克",
-    "tags": [],
-    "performances": [
+      },
+      {
+        "id": "p2755-1",
+        "streamId": "stream-2025-03-15",
+        "videoId": "eyKuIrkkxtQ",
+        "timestamp": 1725,
+        "endTimestamp": 2064
+      },
       {
         "id": "p632-3",
         "streamId": "stream-2023-12-11",
@@ -19159,22 +18962,6 @@
     ]
   },
   {
-    "id": "song-1180",
-    "workId": "work-song-1180",
-    "title": "追光者",
-    "originalArtist": "唐恬-馬敬-岑寧兒",
-    "tags": [],
-    "performances": [
-      {
-        "id": "p1180-1",
-        "streamId": "stream-2022-04-02",
-        "videoId": "A0rGG5yQqsQ",
-        "timestamp": 3146,
-        "endTimestamp": 3381
-      }
-    ]
-  },
-  {
     "id": "song-2142",
     "workId": "work-song-2142",
     "title": "追光者",
@@ -19201,6 +18988,13 @@
         "videoId": "_xRWJON7Ndk",
         "timestamp": 1184,
         "endTimestamp": 1408
+      },
+      {
+        "id": "p1180-1",
+        "streamId": "stream-2022-04-02",
+        "videoId": "A0rGG5yQqsQ",
+        "timestamp": 3146,
+        "endTimestamp": 3381
       }
     ]
   },
@@ -19646,6 +19440,13 @@
         "endTimestamp": 4885
       },
       {
+        "id": "p1499-1",
+        "streamId": "stream-2023-02-26-a",
+        "videoId": "7WG0eq2hgwE",
+        "timestamp": 2365,
+        "endTimestamp": 2596
+      },
+      {
         "id": "p1398-1",
         "streamId": "stream-2023-01-21",
         "videoId": "DqjD1x642Iw",
@@ -19672,24 +19473,6 @@
         "videoId": "qDJf6NMvvZM",
         "timestamp": 5803,
         "endTimestamp": 6023
-      }
-    ]
-  },
-  {
-    "id": "song-1499",
-    "workId": "work-song-1499",
-    "title": "寄り醉い",
-    "originalArtist": "浠、汐",
-    "tags": [
-      "language:ja"
-    ],
-    "performances": [
-      {
-        "id": "p1499-1",
-        "streamId": "stream-2023-02-26-a",
-        "videoId": "7WG0eq2hgwE",
-        "timestamp": 2365,
-        "endTimestamp": 2596
       }
     ]
   },
@@ -20268,6 +20051,13 @@
     "tags": [],
     "performances": [
       {
+        "id": "p-c7d72e55",
+        "streamId": "stream-2026-02-08",
+        "videoId": "AtLiCOa2hVI",
+        "timestamp": 5788,
+        "endTimestamp": 6002
+      },
+      {
         "id": "p1432-2",
         "streamId": "stream-2025-03-05",
         "videoId": "r60FFCeUL0k",
@@ -20287,22 +20077,6 @@
         "videoId": "zS1guGA1P00",
         "timestamp": 6866,
         "endTimestamp": 7086
-      }
-    ]
-  },
-  {
-    "id": "song-570",
-    "workId": "work-song-570",
-    "title": "晚安歌",
-    "originalArtist": "陳嘉樺Ella",
-    "tags": [],
-    "performances": [
-      {
-        "id": "p-c7d72e55",
-        "streamId": "stream-2026-02-08",
-        "videoId": "AtLiCOa2hVI",
-        "timestamp": 5788,
-        "endTimestamp": 6002
       },
       {
         "id": "p570-1",
@@ -21189,24 +20963,6 @@
     ]
   },
   {
-    "id": "song-1487",
-    "workId": "work-song-1487",
-    "title": "透明な心臓が泣いていた",
-    "originalArtist": "堀江晶太-甲斐田晴",
-    "tags": [
-      "language:ja"
-    ],
-    "performances": [
-      {
-        "id": "p1487-1",
-        "streamId": "stream-2023-02-25",
-        "videoId": "Go3rTJX5TF8",
-        "timestamp": 7871,
-        "endTimestamp": 8112
-      }
-    ]
-  },
-  {
     "id": "song-1936",
     "workId": "work-song-1936",
     "title": "透明な心臓が泣いていた",
@@ -21235,6 +20991,13 @@
         "videoId": "BGpCCNolMAA",
         "timestamp": 7444,
         "endTimestamp": 7631
+      },
+      {
+        "id": "p1487-1",
+        "streamId": "stream-2023-02-25",
+        "videoId": "Go3rTJX5TF8",
+        "timestamp": 7871,
+        "endTimestamp": 8112
       }
     ]
   },
@@ -21332,22 +21095,6 @@
     ]
   },
   {
-    "id": "song-1314",
-    "workId": "work-song-1314",
-    "title": "連名帶姓",
-    "originalArtist": "aMEI張惠妹",
-    "tags": [],
-    "performances": [
-      {
-        "id": "p1314-1",
-        "streamId": "stream-2022-10-21",
-        "videoId": "I5yyse6Pw9g",
-        "timestamp": 1610,
-        "endTimestamp": 1943
-      }
-    ]
-  },
-  {
     "id": "song-383",
     "workId": "work-song-383",
     "title": "連名帶姓",
@@ -21383,6 +21130,13 @@
         "videoId": "ryC4wh9bEpk",
         "timestamp": 2231,
         "endTimestamp": 2564
+      },
+      {
+        "id": "p1314-1",
+        "streamId": "stream-2022-10-21",
+        "videoId": "I5yyse6Pw9g",
+        "timestamp": 1610,
+        "endTimestamp": 1943
       },
       {
         "id": "p383-1",
@@ -21451,22 +21205,6 @@
     ]
   },
   {
-    "id": "song-1981",
-    "workId": "work-song-1981",
-    "title": "野子",
-    "originalArtist": "田馥甄 & 蘇運瑩",
-    "tags": [],
-    "performances": [
-      {
-        "id": "p1981-1",
-        "streamId": "stream-2023-12-30",
-        "videoId": "K8V0M3vbKDs",
-        "timestamp": 9375,
-        "endTimestamp": 9611
-      }
-    ]
-  },
-  {
     "id": "song-622",
     "workId": "work-song-622",
     "title": "野子",
@@ -21479,6 +21217,13 @@
         "videoId": "w6ZL3hoFISg",
         "timestamp": 6195,
         "endTimestamp": 6370
+      },
+      {
+        "id": "p1981-1",
+        "streamId": "stream-2023-12-30",
+        "videoId": "K8V0M3vbKDs",
+        "timestamp": 9375,
+        "endTimestamp": 9611
       },
       {
         "id": "p622-1",
@@ -23176,22 +22921,6 @@
     ]
   },
   {
-    "id": "song-1266",
-    "workId": "work-song-1266",
-    "title": "傲嬌",
-    "originalArtist": "aMEI張惠妹-艾怡良-徐佳瑩",
-    "tags": [],
-    "performances": [
-      {
-        "id": "p1266-1",
-        "streamId": "stream-2022-06-18",
-        "videoId": "hUvTYMCmllo",
-        "timestamp": 34174,
-        "endTimestamp": 34424
-      }
-    ]
-  },
-  {
     "id": "song-2869",
     "workId": "work-song-2869",
     "title": "傲嬌",
@@ -23206,6 +22935,13 @@
         "videoId": "snOodjN8w-0",
         "timestamp": 8294,
         "endTimestamp": 8544
+      },
+      {
+        "id": "p1266-1",
+        "streamId": "stream-2022-06-18",
+        "videoId": "hUvTYMCmllo",
+        "timestamp": 34174,
+        "endTimestamp": 34424
       }
     ]
   },
@@ -25039,24 +24775,6 @@
     ]
   },
   {
-    "id": "song-601",
-    "workId": "work-song-601",
-    "title": "遇見",
-    "originalArtist": "孫燕姿 Sun Yan-Zi",
-    "tags": [
-      "language:zh"
-    ],
-    "performances": [
-      {
-        "id": "p601-1",
-        "streamId": "stream-2021-12-30",
-        "videoId": "dveEWsjg2HA",
-        "timestamp": 1272,
-        "endTimestamp": 1481
-      }
-    ]
-  },
-  {
     "id": "song-819",
     "workId": "work-song-0c430370",
     "title": "遇見",
@@ -25078,6 +24796,13 @@
         "videoId": "SUobUl7Am6Y",
         "timestamp": 6401,
         "endTimestamp": 6610
+      },
+      {
+        "id": "p601-1",
+        "streamId": "stream-2021-12-30",
+        "videoId": "dveEWsjg2HA",
+        "timestamp": 1272,
+        "endTimestamp": 1481
       }
     ]
   },
@@ -25971,31 +25696,6 @@
     ]
   },
   {
-    "id": "song-434",
-    "workId": "work-song-434",
-    "title": "歌よ",
-    "originalArtist": "Belle/中村佳穂",
-    "tags": [
-      "language:ja"
-    ],
-    "performances": [
-      {
-        "id": "p434-1",
-        "streamId": "stream-2021-10-19",
-        "videoId": "8pCadOAdMzY",
-        "timestamp": 4997,
-        "endTimestamp": 5236
-      },
-      {
-        "id": "p435-1",
-        "streamId": "stream-2021-10-19",
-        "videoId": "8pCadOAdMzY",
-        "timestamp": 5191,
-        "endTimestamp": 5448
-      }
-    ]
-  },
-  {
     "id": "song-470",
     "workId": "work-song-33e2f24d",
     "title": "歌よ",
@@ -26017,6 +25717,20 @@
         "videoId": "Wq-1seB815k",
         "timestamp": 333,
         "endTimestamp": 363
+      },
+      {
+        "id": "p434-1",
+        "streamId": "stream-2021-10-19",
+        "videoId": "8pCadOAdMzY",
+        "timestamp": 4997,
+        "endTimestamp": 5236
+      },
+      {
+        "id": "p435-1",
+        "streamId": "stream-2021-10-19",
+        "videoId": "8pCadOAdMzY",
+        "timestamp": 5191,
+        "endTimestamp": 5448
       }
     ]
   },
@@ -26135,38 +25849,6 @@
     ]
   },
   {
-    "id": "song-1177",
-    "workId": "work-song-1177",
-    "title": "瑠璃色の地球",
-    "originalArtist": "松本隆-平井夏美-松田聖子",
-    "tags": [
-      "language:ja"
-    ],
-    "performances": [
-      {
-        "id": "p2225-1",
-        "streamId": "stream-2024-06-01-a",
-        "videoId": "u9VU8a1-Yfc",
-        "timestamp": 5366,
-        "endTimestamp": 5632
-      },
-      {
-        "id": "p1177-2",
-        "streamId": "stream-2022-12-31",
-        "videoId": "XKtuAo1i7pI",
-        "timestamp": 14516,
-        "endTimestamp": 14842
-      },
-      {
-        "id": "p1177-1",
-        "streamId": "stream-2022-04-02",
-        "videoId": "A0rGG5yQqsQ",
-        "timestamp": 1676,
-        "endTimestamp": 2002
-      }
-    ]
-  },
-  {
     "id": "song-2030",
     "workId": "work-song-2030",
     "title": "瑠璃色の地球",
@@ -26197,6 +25879,13 @@
         "endTimestamp": 8159
       },
       {
+        "id": "p2225-1",
+        "streamId": "stream-2024-06-01-a",
+        "videoId": "u9VU8a1-Yfc",
+        "timestamp": 5366,
+        "endTimestamp": 5632
+      },
+      {
         "id": "p2030-2",
         "streamId": "stream-2024-05-07",
         "videoId": "Yr5NxU7zNQI",
@@ -26209,6 +25898,20 @@
         "videoId": "u_kHMeSZvmA",
         "timestamp": 3621,
         "endTimestamp": 3890
+      },
+      {
+        "id": "p1177-2",
+        "streamId": "stream-2022-12-31",
+        "videoId": "XKtuAo1i7pI",
+        "timestamp": 14516,
+        "endTimestamp": 14842
+      },
+      {
+        "id": "p1177-1",
+        "streamId": "stream-2022-04-02",
+        "videoId": "A0rGG5yQqsQ",
+        "timestamp": 1676,
+        "endTimestamp": 2002
       }
     ]
   },
@@ -27063,24 +26766,6 @@
     ],
     "performances": [
       {
-        "id": "p1732-1",
-        "streamId": "stream-2023-06-16",
-        "videoId": "eaZ7LLySC_0",
-        "timestamp": 4599,
-        "endTimestamp": 4822
-      }
-    ]
-  },
-  {
-    "id": "song-2455",
-    "workId": "work-song-2455",
-    "title": "輝く未来",
-    "originalArtist": "Mari Okonogi & Hiroshi Hatanaka",
-    "tags": [
-      "language:ja"
-    ],
-    "performances": [
-      {
         "id": "p-d8ae25c0",
         "streamId": "stream-2026-03-14",
         "videoId": "INPkn_yTziI",
@@ -27093,6 +26778,13 @@
         "videoId": "_Tz6DTS_dfU",
         "timestamp": 22098,
         "endTimestamp": 22321
+      },
+      {
+        "id": "p1732-1",
+        "streamId": "stream-2023-06-16",
+        "videoId": "eaZ7LLySC_0",
+        "timestamp": 4599,
+        "endTimestamp": 4822
       }
     ]
   },
@@ -27985,22 +27677,6 @@
     ]
   },
   {
-    "id": "song-1510",
-    "workId": "work-song-1510",
-    "title": "禮拜天情人",
-    "originalArtist": "Mary See the Future",
-    "tags": [],
-    "performances": [
-      {
-        "id": "p1510-1",
-        "streamId": "stream-2023-03-04",
-        "videoId": "wW3hWoWE0Go",
-        "timestamp": 7694,
-        "endTimestamp": 7969
-      }
-    ]
-  },
-  {
     "id": "song-2808",
     "workId": "work-song-2808",
     "title": "禮拜天情人",
@@ -28020,6 +27696,13 @@
         "videoId": "MowyEc_hDoM",
         "timestamp": 1805,
         "endTimestamp": 2074
+      },
+      {
+        "id": "p1510-1",
+        "streamId": "stream-2023-03-04",
+        "videoId": "wW3hWoWE0Go",
+        "timestamp": 7694,
+        "endTimestamp": 7969
       }
     ]
   },
@@ -28065,27 +27748,18 @@
     "tags": [],
     "performances": [
       {
-        "id": "p1978-1",
-        "streamId": "stream-2023-12-30",
-        "videoId": "K8V0M3vbKDs",
-        "timestamp": 7896,
-        "endTimestamp": 8086
-      }
-    ]
-  },
-  {
-    "id": "song-724",
-    "workId": "work-song-724",
-    "title": "簪花人間",
-    "originalArtist": "忘川風華錄",
-    "tags": [],
-    "performances": [
-      {
         "id": "p724-2",
         "streamId": "stream-2025-05-17",
         "videoId": "T-z1nWx6scU",
         "timestamp": 15354,
         "endTimestamp": 15543
+      },
+      {
+        "id": "p1978-1",
+        "streamId": "stream-2023-12-30",
+        "videoId": "K8V0M3vbKDs",
+        "timestamp": 7896,
+        "endTimestamp": 8086
       },
       {
         "id": "p724-1",
@@ -28179,36 +27853,6 @@
     "tags": [],
     "performances": [
       {
-        "id": "p1250-3",
-        "streamId": "stream-2025-05-10-a",
-        "videoId": "w6ZL3hoFISg",
-        "timestamp": 3487,
-        "endTimestamp": 3777
-      },
-      {
-        "id": "p1250-2",
-        "streamId": "stream-2024-01-29",
-        "videoId": "yras0jL0VwA",
-        "timestamp": 1441,
-        "endTimestamp": 1731
-      },
-      {
-        "id": "p1250-1",
-        "streamId": "stream-2022-06-18",
-        "videoId": "hUvTYMCmllo",
-        "timestamp": 22491,
-        "endTimestamp": 22781
-      }
-    ]
-  },
-  {
-    "id": "song-2680",
-    "workId": "work-song-2680",
-    "title": "離人",
-    "originalArtist": "林志炫",
-    "tags": [],
-    "performances": [
-      {
         "id": "p-55005fb4-f8e9-4726-83e1-506021a38759",
         "streamId": "stream-2026-10-10",
         "videoId": "GfERh_UNSao",
@@ -28223,11 +27867,32 @@
         "endTimestamp": 985
       },
       {
+        "id": "p1250-3",
+        "streamId": "stream-2025-05-10-a",
+        "videoId": "w6ZL3hoFISg",
+        "timestamp": 3487,
+        "endTimestamp": 3777
+      },
+      {
         "id": "p2680-1",
         "streamId": "stream-2025-01-10",
         "videoId": "CG8hOXatub8",
         "timestamp": 812,
         "endTimestamp": 1107
+      },
+      {
+        "id": "p1250-2",
+        "streamId": "stream-2024-01-29",
+        "videoId": "yras0jL0VwA",
+        "timestamp": 1441,
+        "endTimestamp": 1731
+      },
+      {
+        "id": "p1250-1",
+        "streamId": "stream-2022-06-18",
+        "videoId": "hUvTYMCmllo",
+        "timestamp": 22491,
+        "endTimestamp": 22781
       }
     ]
   },
@@ -29362,27 +29027,18 @@
     "tags": [],
     "performances": [
       {
-        "id": "p1327-1",
-        "streamId": "stream-2022-11-05",
-        "videoId": "evbVqyHZrxQ",
-        "timestamp": 903,
-        "endTimestamp": 1156
-      }
-    ]
-  },
-  {
-    "id": "song-1364",
-    "workId": "work-song-1364",
-    "title": "ALGTR(有嗎炒麵)",
-    "originalArtist": "Lexie Liu劉柏辛",
-    "tags": [],
-    "performances": [
-      {
         "id": "p1364-1",
         "streamId": "stream-2022-12-31",
         "videoId": "XKtuAo1i7pI",
         "timestamp": 3447,
         "endTimestamp": 3700
+      },
+      {
+        "id": "p1327-1",
+        "streamId": "stream-2022-11-05",
+        "videoId": "evbVqyHZrxQ",
+        "timestamp": 903,
+        "endTimestamp": 1156
       }
     ]
   },
@@ -29567,16 +29223,7 @@
         "videoId": "ezWGtT5qNAQ",
         "timestamp": 2270,
         "endTimestamp": 2620
-      }
-    ]
-  },
-  {
-    "id": "song-583",
-    "workId": "work-song-583",
-    "title": "All Alone With You",
-    "originalArtist": "ryo-EGOIST",
-    "tags": [],
-    "performances": [
+      },
       {
         "id": "p583-1",
         "streamId": "stream-2021-12-18",
@@ -30533,27 +30180,18 @@
     ],
     "performances": [
       {
-        "id": "p3135-1",
-        "streamId": "stream-2025-11-23",
-        "videoId": "wa_0oftTtE8",
-        "timestamp": 756,
-        "endTimestamp": 983
-      }
-    ]
-  },
-  {
-    "id": "song-6fc95587",
-    "workId": "work-dd0dee2e-7ed5-4532-91b8-cb82f765394f",
-    "title": "Beauty and the Beast",
-    "originalArtist": "John Legend & Ariana Grande",
-    "tags": [],
-    "performances": [
-      {
         "id": "p-9f211703",
         "streamId": "stream-2026-07-25",
         "videoId": "qgMiX4lw2TQ",
         "timestamp": 1196,
         "endTimestamp": 1425
+      },
+      {
+        "id": "p3135-1",
+        "streamId": "stream-2025-11-23",
+        "videoId": "wa_0oftTtE8",
+        "timestamp": 756,
+        "endTimestamp": 983
       }
     ]
   },
@@ -30681,6 +30319,13 @@
     "tags": [],
     "performances": [
       {
+        "id": "p-6c80760a",
+        "streamId": "stream-a41df1a3",
+        "videoId": "yFVkkCocO_8",
+        "timestamp": 5639,
+        "endTimestamp": 5848
+      },
+      {
         "id": "p2974-1",
         "streamId": "stream-2025-05-31",
         "videoId": "m9AseRmJpzU",
@@ -30742,22 +30387,6 @@
         "videoId": "JhQBkeM3ifs",
         "timestamp": 5331,
         "endTimestamp": 5540
-      }
-    ]
-  },
-  {
-    "id": "song-5320be7e",
-    "workId": "work-song-5320be7e",
-    "title": "Best Part",
-    "originalArtist": "Daniel Caesar & H.E.R.",
-    "tags": [],
-    "performances": [
-      {
-        "id": "p-6c80760a",
-        "streamId": "stream-a41df1a3",
-        "videoId": "yFVkkCocO_8",
-        "timestamp": 5639,
-        "endTimestamp": 5848
       }
     ]
   },
@@ -31462,9 +31091,9 @@
     ]
   },
   {
-    "id": "song-162f2333-1e81-4f21-bd5d-843fda5037f5",
+    "id": "song-1c77d6fd",
     "workId": "work-3816dda7-96ba-42de-b7bf-16627a249818",
-    "title": "Call me by Your Name",
+    "title": "Call Me by Your Name",
     "originalArtist": "浠Mizuki",
     "tags": [
       "language:ja",
@@ -31477,19 +31106,7 @@
         "videoId": "GfERh_UNSao",
         "timestamp": 7486,
         "endTimestamp": 7647
-      }
-    ]
-  },
-  {
-    "id": "song-1c77d6fd",
-    "workId": "work-3816dda7-96ba-42de-b7bf-16627a249818",
-    "title": "Call Me by Your Name",
-    "originalArtist": "浠Mizuki",
-    "tags": [
-      "language:ja",
-      "source:original"
-    ],
-    "performances": [
+      },
       {
         "id": "p-077c2409",
         "streamId": "stream-2026-08-11",
@@ -31639,6 +31256,13 @@
     "tags": [],
     "performances": [
       {
+        "id": "p-951fc889",
+        "streamId": "stream-2026-04-15",
+        "videoId": "Opomy8LjoaQ",
+        "timestamp": 990,
+        "endTimestamp": 1172
+      },
+      {
         "id": "p246-1",
         "streamId": "stream-2026-01-24",
         "videoId": "o8cIH8GpeMA",
@@ -31686,22 +31310,6 @@
         "videoId": "JhQBkeM3ifs",
         "timestamp": 5590,
         "endTimestamp": 5769
-      }
-    ]
-  },
-  {
-    "id": "song-014eacd2",
-    "workId": "work-song-246",
-    "title": "Can't Help Falling In Love",
-    "originalArtist": "Elvis Presley",
-    "tags": [],
-    "performances": [
-      {
-        "id": "p-951fc889",
-        "streamId": "stream-2026-04-15",
-        "videoId": "Opomy8LjoaQ",
-        "timestamp": 990,
-        "endTimestamp": 1172
       }
     ]
   },
@@ -32020,22 +31628,6 @@
     "tags": [],
     "performances": [
       {
-        "id": "p484-1",
-        "streamId": "stream-2021-11-18",
-        "videoId": "vuX-rY_Jds0",
-        "timestamp": 5900,
-        "endTimestamp": 6053
-      }
-    ]
-  },
-  {
-    "id": "song-876",
-    "workId": "work-song-876",
-    "title": "Chicken Attack",
-    "originalArtist": "石井健雄",
-    "tags": [],
-    "performances": [
-      {
         "id": "p876-2",
         "streamId": "stream-2024-07-19",
         "videoId": "QNU0PLG_Xz8",
@@ -32048,6 +31640,13 @@
         "videoId": "HD7k358E1XY",
         "timestamp": 5654,
         "endTimestamp": 6550
+      },
+      {
+        "id": "p484-1",
+        "streamId": "stream-2021-11-18",
+        "videoId": "vuX-rY_Jds0",
+        "timestamp": 5900,
+        "endTimestamp": 6053
       }
     ]
   },
@@ -32301,6 +31900,13 @@
     "tags": [],
     "performances": [
       {
+        "id": "p-526e5e16",
+        "streamId": "stream-2026-07-25",
+        "videoId": "qgMiX4lw2TQ",
+        "timestamp": 435,
+        "endTimestamp": 680
+      },
+      {
         "id": "p2814-2",
         "streamId": "stream-2025-05-18",
         "videoId": "989peXGhB7I",
@@ -32327,22 +31933,6 @@
         "videoId": "_HyTBObEVI4",
         "timestamp": 5333,
         "endTimestamp": 5577
-      }
-    ]
-  },
-  {
-    "id": "song-fd80f42e",
-    "workId": "work-805b0428-3a31-40f4-92d7-952b7d0a1ebc",
-    "title": "Closer",
-    "originalArtist": "The Chainsmokers ft. Halsey",
-    "tags": [],
-    "performances": [
-      {
-        "id": "p-526e5e16",
-        "streamId": "stream-2026-07-25",
-        "videoId": "qgMiX4lw2TQ",
-        "timestamp": 435,
-        "endTimestamp": 680
       }
     ]
   },
@@ -34557,7 +34147,9 @@
     "workId": "work-song-1822",
     "title": "Femme Fatale",
     "originalArtist": "中王区",
-    "tags": [],
+    "tags": [
+      "language:ja"
+    ],
     "performances": [
       {
         "id": "p2440-1",
@@ -34566,24 +34158,6 @@
         "timestamp": 6006,
         "endTimestamp": 6221
       },
-      {
-        "id": "p1822-1",
-        "streamId": "stream-2023-08-11",
-        "videoId": "1IhCgioXlZQ",
-        "timestamp": 5138,
-        "endTimestamp": 5353
-      }
-    ]
-  },
-  {
-    "id": "song-257",
-    "workId": "work-song-257",
-    "title": "Femme Fatale",
-    "originalArtist": "ヒプノシスマイク",
-    "tags": [
-      "language:ja"
-    ],
-    "performances": [
       {
         "id": "p257-1",
         "streamId": "stream-2024-06-01",
@@ -34597,6 +34171,13 @@
         "videoId": "vYIG4m9q_mg",
         "timestamp": 3630,
         "endTimestamp": 3901
+      },
+      {
+        "id": "p1822-1",
+        "streamId": "stream-2023-08-11",
+        "videoId": "1IhCgioXlZQ",
+        "timestamp": 5138,
+        "endTimestamp": 5353
       }
     ]
   },
@@ -39351,22 +38932,6 @@
     ]
   },
   {
-    "id": "song-1729",
-    "workId": "work-song-1729",
-    "title": "Love is an open door",
-    "originalArtist": "Kristen Anderson-Lopez, Robert Lopez",
-    "tags": [],
-    "performances": [
-      {
-        "id": "p1729-1",
-        "streamId": "stream-2023-06-16",
-        "videoId": "eaZ7LLySC_0",
-        "timestamp": 2294,
-        "endTimestamp": 2419
-      }
-    ]
-  },
-  {
     "id": "song-755",
     "workId": "work-song-755",
     "title": "Love Is an Open Door",
@@ -39386,6 +38951,13 @@
         "videoId": "DC9r_aGs0jY",
         "timestamp": 3996,
         "endTimestamp": 4120
+      },
+      {
+        "id": "p1729-1",
+        "streamId": "stream-2023-06-16",
+        "videoId": "eaZ7LLySC_0",
+        "timestamp": 2294,
+        "endTimestamp": 2419
       },
       {
         "id": "p755-1",
@@ -39533,6 +39105,13 @@
     "tags": [],
     "performances": [
       {
+        "id": "p-05481ae8",
+        "streamId": "stream-533770ff",
+        "videoId": "IOxT48R2-00",
+        "timestamp": 1090,
+        "endTimestamp": 1380
+      },
+      {
         "id": "p509-2",
         "streamId": "stream-2022-03-12",
         "videoId": "4TVGbTca7e4",
@@ -39545,22 +39124,6 @@
         "videoId": "vuX-rY_Jds0",
         "timestamp": 9905,
         "endTimestamp": 10194
-      }
-    ]
-  },
-  {
-    "id": "song-e7a4220c",
-    "workId": "work-song-509",
-    "title": "Love So Sweet",
-    "originalArtist": "嵐",
-    "tags": [],
-    "performances": [
-      {
-        "id": "p-05481ae8",
-        "streamId": "stream-533770ff",
-        "videoId": "IOxT48R2-00",
-        "timestamp": 1090,
-        "endTimestamp": 1380
       }
     ]
   },
@@ -39939,27 +39502,18 @@
         "endTimestamp": 6253
       },
       {
-        "id": "p427-1",
-        "streamId": "stream-2021-10-19",
-        "videoId": "8pCadOAdMzY",
-        "timestamp": 4144,
-        "endTimestamp": 4382
-      }
-    ]
-  },
-  {
-    "id": "song-547",
-    "workId": "work-song-241de845",
-    "title": "Lydia",
-    "originalArtist": "飛兒樂團",
-    "tags": [],
-    "performances": [
-      {
         "id": "p547-1",
         "streamId": "stream-2021-12-04",
         "videoId": "I-kdiUGA6ok",
         "timestamp": 3028,
         "endTimestamp": 3286
+      },
+      {
+        "id": "p427-1",
+        "streamId": "stream-2021-10-19",
+        "videoId": "8pCadOAdMzY",
+        "timestamp": 4144,
+        "endTimestamp": 4382
       }
     ]
   },
@@ -40936,7 +40490,8 @@
     "title": "Mr.シャーデンフロイデ",
     "originalArtist": "ひとしずくP・やま△",
     "tags": [
-      "language:ja"
+      "language:ja",
+      "source:vocaloid"
     ],
     "performances": [
       {
@@ -40947,30 +40502,18 @@
         "endTimestamp": 4929
       },
       {
-        "id": "p2513-1",
-        "streamId": "stream-2024-10-29",
-        "videoId": "yfuHWkkuKf8",
-        "timestamp": 7472,
-        "endTimestamp": 7718
-      }
-    ]
-  },
-  {
-    "id": "song-274",
-    "workId": "work-song-274",
-    "title": "Mr.シャーデンフロイデ",
-    "originalArtist": "初音ミク・鏡音リン・鏡音レン・巡音ルカ・KAITO・MEIKO・GUMI・神威がくぽ",
-    "tags": [
-      "language:ja",
-      "source:vocaloid"
-    ],
-    "performances": [
-      {
         "id": "p274-1",
         "streamId": "stream-2025-02-01",
         "videoId": "X0aDZwv-Pw0",
         "timestamp": 4236,
         "endTimestamp": 4479
+      },
+      {
+        "id": "p2513-1",
+        "streamId": "stream-2024-10-29",
+        "videoId": "yfuHWkkuKf8",
+        "timestamp": 7472,
+        "endTimestamp": 7718
       }
     ]
   },
@@ -41121,9 +40664,9 @@
     ]
   },
   {
-    "id": "song-0b8b24f6",
+    "id": "song-501",
     "workId": "work-song-501",
-    "title": "My heart will go on",
+    "title": "My Heart Will Go On",
     "originalArtist": "Celine Dion",
     "tags": [],
     "performances": [
@@ -41133,16 +40676,7 @@
         "videoId": "yFVkkCocO_8",
         "timestamp": 3129,
         "endTimestamp": 3390
-      }
-    ]
-  },
-  {
-    "id": "song-501",
-    "workId": "work-song-501",
-    "title": "My Heart Will Go On",
-    "originalArtist": "Celine Dion",
-    "tags": [],
-    "performances": [
+      },
       {
         "id": "p2137-1",
         "streamId": "stream-2024-04-20",
@@ -41795,18 +41329,7 @@
         "videoId": "plWvl_gw8v8",
         "timestamp": 6439,
         "endTimestamp": 6704
-      }
-    ]
-  },
-  {
-    "id": "song-558",
-    "workId": "work-song-558",
-    "title": "OAOA(現在就是永遠)",
-    "originalArtist": "五月天Mayday",
-    "tags": [
-      "language:zh"
-    ],
-    "performances": [
+      },
       {
         "id": "p558-1",
         "streamId": "stream-2021-12-09",
@@ -42175,22 +41698,6 @@
     ]
   },
   {
-    "id": "song-1378",
-    "workId": "work-song-1378",
-    "title": "Ophelia",
-    "originalArtist": "魏如萱waa wei",
-    "tags": [],
-    "performances": [
-      {
-        "id": "p1378-1",
-        "streamId": "stream-2023-01-14",
-        "videoId": "PpRSAo5PPLg",
-        "timestamp": 5977,
-        "endTimestamp": 6292
-      }
-    ]
-  },
-  {
     "id": "song-1545",
     "workId": "work-song-1545",
     "title": "Ophelia",
@@ -42205,6 +41712,13 @@
         "videoId": "rkXbigfzCck",
         "timestamp": 12220,
         "endTimestamp": 12535
+      },
+      {
+        "id": "p1378-1",
+        "streamId": "stream-2023-01-14",
+        "videoId": "PpRSAo5PPLg",
+        "timestamp": 5977,
+        "endTimestamp": 6292
       }
     ]
   },
@@ -43553,16 +43067,7 @@
         "videoId": "5hZaVmxNN1Q",
         "timestamp": 1972,
         "endTimestamp": 2259
-      }
-    ]
-  },
-  {
-    "id": "song-377",
-    "workId": "work-song-377",
-    "title": "R-18",
-    "originalArtist": "奏音69 feat.luz",
-    "tags": [],
-    "performances": [
+      },
       {
         "id": "p377-1",
         "streamId": "stream-2021-10-02",
@@ -45294,22 +44799,6 @@
     ]
   },
   {
-    "id": "song-1500",
-    "workId": "work-song-1500",
-    "title": "Shallow",
-    "originalArtist": "浠、汐",
-    "tags": [],
-    "performances": [
-      {
-        "id": "p1500-1",
-        "streamId": "stream-2023-02-26-a",
-        "videoId": "7WG0eq2hgwE",
-        "timestamp": 2831,
-        "endTimestamp": 3046
-      }
-    ]
-  },
-  {
     "id": "song-94",
     "workId": "work-song-0b7e62b4",
     "title": "Shallow",
@@ -45373,6 +44862,13 @@
         "videoId": "BGpCCNolMAA",
         "timestamp": 1827,
         "endTimestamp": 2042
+      },
+      {
+        "id": "p1500-1",
+        "streamId": "stream-2023-02-26-a",
+        "videoId": "7WG0eq2hgwE",
+        "timestamp": 2831,
+        "endTimestamp": 3046
       },
       {
         "id": "p52-1",
@@ -46490,18 +45986,7 @@
         "videoId": "FGnCPX6llQg",
         "timestamp": 7340,
         "endTimestamp": 7559
-      }
-    ]
-  },
-  {
-    "id": "song-538",
-    "workId": "work-song-538",
-    "title": "SPiCa",
-    "originalArtist": "kentax-とくP",
-    "tags": [
-      "language:ja"
-    ],
-    "performances": [
+      },
       {
         "id": "p538-2",
         "streamId": "stream-2023-09-02",
@@ -47336,6 +46821,13 @@
         "endTimestamp": 2128
       },
       {
+        "id": "p1655-1",
+        "streamId": "stream-2023-04-30",
+        "videoId": "R1EXOygBK-0",
+        "timestamp": 5915,
+        "endTimestamp": 6166
+      },
+      {
         "id": "p1281-1",
         "streamId": "stream-2022-07-31",
         "videoId": "3vyvJLbaAEk",
@@ -47348,22 +46840,6 @@
         "videoId": "hUvTYMCmllo",
         "timestamp": 2795,
         "endTimestamp": 3046
-      }
-    ]
-  },
-  {
-    "id": "song-1655",
-    "workId": "work-song-1655",
-    "title": "Summertime",
-    "originalArtist": "麦吉_Maggie",
-    "tags": [],
-    "performances": [
-      {
-        "id": "p1655-1",
-        "streamId": "stream-2023-04-30",
-        "videoId": "R1EXOygBK-0",
-        "timestamp": 5915,
-        "endTimestamp": 6166
       }
     ]
   },
@@ -48402,16 +47878,7 @@
         "videoId": "PQHmiPa43PA",
         "timestamp": 6907,
         "endTimestamp": 7113
-      }
-    ]
-  },
-  {
-    "id": "song-514",
-    "workId": "work-song-514",
-    "title": "Theme of King J.J.",
-    "originalArtist": "梅林太郎&Sugar Me",
-    "tags": [],
-    "performances": [
+      },
       {
         "id": "p514-1",
         "streamId": "stream-2021-11-20",
@@ -49266,16 +48733,7 @@
         "videoId": "lASSTrM46ms",
         "timestamp": 859,
         "endTimestamp": 1050
-      }
-    ]
-  },
-  {
-    "id": "song-448",
-    "workId": "work-song-448",
-    "title": "Under the sea",
-    "originalArtist": "The Little Mermaid",
-    "tags": [],
-    "performances": [
+      },
       {
         "id": "p448-2",
         "streamId": "stream-2023-03-23",
@@ -52952,10 +52410,10 @@
     ]
   },
   {
-    "id": "song-275",
-    "workId": "work-song-275",
+    "id": "song-397",
+    "workId": "work-song-397",
     "title": "お気に召すまま",
-    "originalArtist": "初音ミク＆Eve",
+    "originalArtist": "Eve",
     "tags": [
       "language:ja",
       "source:vocaloid"
@@ -52967,18 +52425,7 @@
         "videoId": "X0aDZwv-Pw0",
         "timestamp": 4584,
         "endTimestamp": 4829
-      }
-    ]
-  },
-  {
-    "id": "song-397",
-    "workId": "work-song-397",
-    "title": "お気に召すまま",
-    "originalArtist": "Eve",
-    "tags": [
-      "language:ja"
-    ],
-    "performances": [
+      },
       {
         "id": "p397-4",
         "streamId": "stream-2024-05-28",
@@ -54544,18 +53991,7 @@
         "videoId": "989peXGhB7I",
         "timestamp": 8623,
         "endTimestamp": 8845
-      }
-    ]
-  },
-  {
-    "id": "song-926",
-    "workId": "work-song-926",
-    "title": "クリームソーダとシャンデリア",
-    "originalArtist": "Henri-mei",
-    "tags": [
-      "language:ja"
-    ],
-    "performances": [
+      },
       {
         "id": "p2099-1",
         "streamId": "stream-2024-04-12",
@@ -54706,24 +54142,6 @@
     ]
   },
   {
-    "id": "song-1211",
-    "workId": "work-song-1211",
-    "title": "こちら、幸福安心委員会です。",
-    "originalArtist": "鳥居羊-うたたP",
-    "tags": [
-      "language:ja"
-    ],
-    "performances": [
-      {
-        "id": "p1211-1",
-        "streamId": "stream-2022-05-07",
-        "videoId": "HBxzx3dvVms",
-        "timestamp": 528,
-        "endTimestamp": 799
-      }
-    ]
-  },
-  {
     "id": "song-1533",
     "workId": "work-song-1533",
     "title": "こちら、幸福安心委員会です。",
@@ -54738,6 +54156,13 @@
         "videoId": "rkXbigfzCck",
         "timestamp": 5210,
         "endTimestamp": 5481
+      },
+      {
+        "id": "p1211-1",
+        "streamId": "stream-2022-05-07",
+        "videoId": "HBxzx3dvVms",
+        "timestamp": 528,
+        "endTimestamp": 799
       }
     ]
   },
@@ -59576,24 +59001,6 @@
     ],
     "performances": [
       {
-        "id": "p2276-1",
-        "streamId": "stream-2024-06-27",
-        "videoId": "TwQtDxdn5j8",
-        "timestamp": 1763,
-        "endTimestamp": 2130
-      }
-    ]
-  },
-  {
-    "id": "song-2574",
-    "workId": "work-song-2574",
-    "title": "フラレガイガール",
-    "originalArtist": "酸欠少女さユり",
-    "tags": [
-      "language:ja"
-    ],
-    "performances": [
-      {
         "id": "p2874-1",
         "streamId": "stream-2025-05-01",
         "videoId": "ftS6xxHYW2Q",
@@ -59606,6 +59013,13 @@
         "videoId": "rmb7un8T1z8",
         "timestamp": 4060,
         "endTimestamp": 4427
+      },
+      {
+        "id": "p2276-1",
+        "streamId": "stream-2024-06-27",
+        "videoId": "TwQtDxdn5j8",
+        "timestamp": 1763,
+        "endTimestamp": 2130
       }
     ]
   },
