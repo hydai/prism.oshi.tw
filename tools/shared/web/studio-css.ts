@@ -268,7 +268,7 @@ const PAGE_CSS = `
 .footer a:hover { color: var(--fg); }
 `;
 
-/** Glass cards and their heads; form fields, hints and field errors. */
+/** Glass cards and their heads; form fields, hints, field errors and the Turnstile widget. */
 const CARD_CSS = `
 .card {
   display: flex;
@@ -285,6 +285,7 @@ const CARD_CSS = `
 }
 .aside .card { padding: 20px; }
 .card > :where(.btn, .pill, .seg) { align-self: flex-start; }
+.aside .btn-primary { align-self: stretch; }
 .card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .card-head > svg:first-child {
   width: 30px;
@@ -322,6 +323,7 @@ fieldset.field { margin: 0; padding: 0; border: 0; }
 .hint { color: var(--fg-muted); font-size: 12.5px; }
 :where(.card, .sheet, .confirm-pop, .toast, .mobile-bar) .hint { color: var(--fg-subtle); }
 .field-error { color: var(--tone-danger-fg); font-size: 12.5px; font-weight: 600; }
+.cf-turnstile { min-height: 65px; }
 `;
 
 /** Buttons and the Segmented group (which also styles the theme control). */
@@ -656,6 +658,7 @@ html.dark .avatar { color: var(--canvas); }
 .avatar-4 { background: var(--avatar-4); }
 .avatar-5 { background: var(--avatar-5); }
 .mobile-bar { display: none; }
+.mobile-bar > .btn:only-child { flex: 1 1 auto; }
 `;
 
 /**
@@ -741,6 +744,8 @@ const MEDIA_CSS = `
   .receipt dl { grid-template-columns: 96px minmax(0, 1fr); }
   .footer { padding: 0 16px 28px; }
   .toast-region { right: 16px; bottom: 96px; left: 16px; align-items: stretch; }
+  /* The phone's bar carries the submit button, so the aside's own would be a second one. */
+  .aside #submit-btn { display: none; }
   .mobile-bar {
     position: sticky;
     bottom: 0;

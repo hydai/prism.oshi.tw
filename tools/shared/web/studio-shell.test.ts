@@ -384,6 +384,19 @@ function testAsideKeepsTurnstileWidthAndThePhoneBarIsScrolledClear(): void {
   console.log("STUDIO_CSS keeps the 300 px aside down to the 959 px stack and scrolls the phone page clear of the bar");
 }
 
+/**
+ * Every form page has an aside with a Turnstile widget and, on a phone, a bar that carries the submit
+ * button, so their rules are the shell's and not each page's own.
+ */
+function testFormRulesAreShared(): void {
+  const phone = '@media (max-width: 639px)';
+  assert(hasRule('.aside .btn-primary', 'align-self: stretch'), "the aside's primary button fills its card");
+  assert(hasRule('.cf-turnstile', 'min-height: 65px'), 'the Turnstile widget holds its room while it loads');
+  assert(hasRule('.mobile-bar > .btn:only-child', 'flex: 1 1 auto'), 'a button alone in the phone bar fills it');
+  assert(hasRule('.aside #submit-btn', 'display: none', phone), "on a phone the aside's submit button gives way to the bar's");
+  console.log("STUDIO_CSS carries the rules of a form's aside, its Turnstile widget and its phone bar");
+}
+
 function testTargetsAreAtLeast44px(): void {
   for (const selector of ['.btn', '.menu-btn', '.nav a', '.seg button', '.footer a', '.wordmark', '.page-action']) {
     assert(hasRule(selector, 'min-height: 44px'), `${selector} is at least 44 px tall`);
@@ -420,6 +433,7 @@ try {
   testFooterAndFonts();
   testStylesheetRules();
   testAsideKeepsTurnstileWidthAndThePhoneBarIsScrolledClear();
+  testFormRulesAreShared();
   testTargetsAreAtLeast44px();
   testStylesheetUsesOnlyTokenColours();
   console.log('studio-shell.test: all passed');

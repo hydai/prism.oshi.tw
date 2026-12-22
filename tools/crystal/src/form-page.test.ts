@@ -213,6 +213,15 @@ test('the similar-report rows and links are 44 px targets at every width', () =>
   }
 });
 
+test('the aside and phone-bar rules of the form reach the page from the shell alone, once each', () => {
+  const rules = [...html.matchAll(/<style(?:\s[^>]*)?>([\s\S]*?)<\/style>/g)].flatMap((style) => cssRules(style[1] ?? ''));
+  for (const selector of ['.aside .btn-primary', '.cf-turnstile', '.mobile-bar > .btn:only-child', '.aside #submit-btn']) {
+    const declared = rules.filter((rule) => rule.selectors.includes(selector)).length;
+    assert.equal(declared, 1, `${selector} is declared once`);
+  }
+  assert.ok(!rules.some((rule) => rule.selectors.includes('.mobile-bar .btn-primary')), 'and the page no longer widens the bar button itself');
+});
+
 test('the focused type tile keeps an outline for forced colors, which drop its box-shadow ring', () => {
   const rules = [...html.matchAll(/<style(?:\s[^>]*)?>([\s\S]*?)<\/style>/g)].flatMap((style) => cssRules(style[1] ?? ''));
   for (const selector of ['.type-tile > input:focus-visible + .type-face', '.type-tile > input:checked:focus-visible + .type-face']) {

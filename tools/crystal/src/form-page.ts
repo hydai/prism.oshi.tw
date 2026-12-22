@@ -94,9 +94,6 @@ const PAGE_CSS = `
 #similar-panel .note-actions { align-self: flex-start; }
 .discord-tip { display: flex; align-items: flex-start; gap: 12px; color: var(--fg-muted); font-size: 13px; }
 .discord-mark { flex-shrink: 0; margin-top: 4px; }
-.aside .btn-primary { align-self: stretch; }
-.cf-turnstile { min-height: 65px; }
-.mobile-bar .btn-primary { flex: 1 1 auto; }
 .confirmation { width: 100%; max-width: 640px; margin-inline: auto; padding: 28px 32px; }
 .confirmation h2 { font-size: 22px; font-weight: 800; line-height: 1.35; }
 .confirmation-id { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
@@ -104,8 +101,6 @@ const PAGE_CSS = `
 .confirmation code { font-size: 20px; font-weight: 600; letter-spacing: 0.02em; overflow-wrap: anywhere; }
 @media (max-width: 639px) {
   .type-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  /* The phone's bar carries the submit button, so the aside's own would be a second one. */
-  .aside #submit-btn { display: none; }
   .confirmation { padding: 20px 16px; }
 }
 `;
