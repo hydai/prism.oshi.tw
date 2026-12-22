@@ -192,7 +192,7 @@ app.use(
 
 // GET / — Serve the submission form
 app.get('/', (c) => {
-  return c.html(renderPage(c.env.TURNSTILE_SITE_KEY, requireNonce(c)));
+  return c.html(renderPage(c.env.TURNSTILE_SITE_KEY, requireNonce(c), toolOriginsFrom(c.env)));
 });
 
 // GET /api/check — Duplicate check by YouTube channel URL
