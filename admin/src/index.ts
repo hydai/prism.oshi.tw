@@ -117,6 +117,7 @@ import {
   replyToTicket,
   updateTicketStatus,
 } from './crystal-db';
+import { markDistinctWorks, undoDistinctWorks } from './distinct-works';
 import { NOVA_STATUSES, CRYSTAL_TICKET_STATUSES } from '../shared/types';
 import {
   parseCreateSongBody,
@@ -133,6 +134,8 @@ import {
   parseExtractImportBody,
   parsePasteImportBody,
   parseHarmonizeApplyBody,
+  parseHarmonizeDistinctBody,
+  parseHarmonizeDistinctUndoBody,
   parsePipelineExtractBody,
   parseCreateStampPerformanceBody,
   parseNovaSubmissionUpdateBody,
@@ -168,6 +171,8 @@ import type {
   HarmonizeApplyBody,
   HarmonizeMergeBody,
   HarmonizeMergeResponse,
+  HarmonizeDistinctResponse,
+  HarmonizeDistinctUndoResponse,
   HarmonizeMatchType,
   NovaSubmission,
   NovaStatus,
@@ -1517,7 +1522,7 @@ app.get('/api/harmonize/songs', requireCurator, async (c) => {
   const mode = (c.req.query('mode') || 'exact') as HarmonizeMatchType;
   const threshold = parseFloat(c.req.query('threshold') || '0.85');
 
-  const { groups, revision } = await getSongSimilarityGroups(c.env.DB, streamerId, mode, threshold);
+  const { groups, revision, distinctPairs } = await getSongSimilarityGroups(c.env.DB, streamerId, mode, threshold);
   const affectedSongs = groups.reduce((sum, g) => sum + g.items.length, 0);
 
   return c.json<HarmonizeSongsResponse>({
@@ -1528,6 +1533,7 @@ app.get('/api/harmonize/songs', requireCurator, async (c) => {
       affectedSongs,
     },
     revision,
+    distinctPairs,
   });
 });
 
@@ -1581,6 +1587,29 @@ app.post('/api/harmonize/merge', requireCurator, async (c) => {
     }
     throw error;
   }
+});
+
+const DISTINCT_WORKS_STALE = {
+  error: 'The catalog changed after this scan; scan again first',
+  code: 'distinct_works_stale',
+};
+
+app.post('/api/harmonize/distinct-works', requireCurator, async (c) => {
+  const body = parseHarmonizeDistinctBody(await readJsonBody<unknown>(c));
+  if ('error' in body) return c.json({ error: body.error }, 400);
+
+  const marked = await markDistinctWorks(c.env.DB, getStreamerId(c), body, c.get('user').email);
+  if (marked === null) return c.json(DISTINCT_WORKS_STALE, 409);
+  return c.json<HarmonizeDistinctResponse>({ ok: true, ...marked });
+});
+
+app.post('/api/harmonize/distinct-works/undo', requireCurator, async (c) => {
+  const body = parseHarmonizeDistinctUndoBody(await readJsonBody<unknown>(c));
+  if ('error' in body) return c.json({ error: body.error }, 400);
+
+  const undone = await undoDistinctWorks(c.env.DB, body);
+  if (undone === null) return c.json(DISTINCT_WORKS_STALE, 409);
+  return c.json<HarmonizeDistinctUndoResponse>({ ok: true, ...undone });
 });
 
 app.post('/api/harmonize/apply', requireCurator, async (c) => {
