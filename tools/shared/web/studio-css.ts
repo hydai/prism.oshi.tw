@@ -520,6 +520,12 @@ const FEEDBACK_CSS = `
  * still to come: each draws its dot and the line from the step before); the receipt, a card with its ok
  * mark beside the heading, the ID in a box, a summary grid, the strip and a row of actions.
  *
+ * `.table-stack` on a `.table` stacks it on a phone (the rules are in the media blocks): the table, its
+ * rows and cells become blocks with no minimum width, and the head is hidden from sight but not from a
+ * screen reader. The markup must name the roles (`role="table"`, `rowgroup`, `row`, `columnheader`,
+ * `cell`), since a browser drops table semantics when `display` changes, and the page places the cells
+ * within a row. A `hidden` row stays hidden.
+ *
  * A strip's line runs from the centre of one dot to the centre of the next, behind both, and a dot's
  * own fill can be see-through (a tone's background is, in the dark theme, and --glass-pop always is).
  * So every dot lies on one opaque base, --glass-pop over the page's --canvas (--glass-pop twice would
@@ -805,6 +811,21 @@ const MEDIA_CSS = `
     background: linear-gradient(var(--glass-pop), var(--glass-pop)), var(--glass-pop);
   }
   .mobile-bar > :not(.btn) { flex: 1 1 auto; min-width: 0; }
+  .table-stack, .table-stack > caption, .table-stack > thead, .table-stack > tbody, .table-stack > tfoot,
+  .table-stack tr, .table-stack th, .table-stack td { display: block; }
+  .table-wrap > .table.table-stack { min-width: 0; }
+  .table-stack > thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+  .table-stack tr { padding: 12px 14px; border-bottom: 1px solid var(--line-soft); }
+  .table-stack > tbody > tr:last-child { border-bottom: 0; }
+  .table-stack th, .table-stack td { padding: 0; border-bottom: 0; }
 }
 @media (forced-colors: active) {
   .nav a[aria-current="page"], .sheet nav a[aria-current="page"],

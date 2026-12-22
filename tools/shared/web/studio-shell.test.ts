@@ -488,6 +488,35 @@ function testImageAvatarsFillTheirTile(): void {
   console.log('STUDIO_CSS crops a picture avatar to its tile');
 }
 
+/**
+ * `.table-stack` turns a table into blocks on a phone, so that nothing has to scroll sideways. The
+ * head goes out of sight but stays for a screen reader, and a row hidden by its attribute stays hidden.
+ */
+function testStackedTables(): void {
+  const phone = '@media (max-width: 639px)';
+  const parts = ['', ' > caption', ' > thead', ' > tbody', ' > tfoot', ' tr', ' th', ' td'].map((part) => `.table-stack${part}`);
+  for (const selector of parts) {
+    assert(hasRule(selector, 'display: block', phone), `${selector} is a block on a phone`);
+  }
+  // More specific than the 760 px minimum of a scrolling table, which holds up to 759 px.
+  assert(hasRule('.table-wrap > .table.table-stack', 'min-width: 0', phone), 'with no minimum width');
+  for (const declaration of ['position: absolute', 'width: 1px', 'height: 1px', 'overflow: hidden', 'clip: rect(0, 0, 0, 0)']) {
+    assert(hasRule('.table-stack > thead', declaration, phone), `the head is out of sight: ${declaration}`);
+  }
+  assert(hasRule('.table-stack tr', 'padding: 12px 14px', phone), 'a row pads itself');
+  assert(hasRule('.table-stack tr', 'border-bottom: 1px solid var(--line-soft)', phone), 'and draws the line under itself');
+  assert(hasRule('.table-stack > tbody > tr:last-child', 'border-bottom: 0', phone), 'but for the last one');
+  for (const cell of ['.table-stack th', '.table-stack td']) {
+    assert(hasRule(cell, 'padding: 0', phone) && hasRule(cell, 'border-bottom: 0', phone), `${cell} has no padding or line of its own`);
+  }
+
+  const stacking = RULES.filter((rule) => rule.selectors.some((selector) => selector.includes('.table-stack')));
+  assert(stacking.every((rule) => rule.at.includes(phone)), 'wider than a phone, the table is a table');
+  assert(!stacking.some((rule) => rule.declarations.some((declaration) => declaration === 'display: none' || declaration.endsWith('!important'))), 'nothing drops a part or outranks [hidden]');
+  assert(hasRule('[hidden]', 'display: none !important'), 'so a hidden row stays hidden');
+  console.log('STUDIO_CSS stacks a .table-stack into blocks on a phone');
+}
+
 function testTargetsAreAtLeast44px(): void {
   for (const selector of ['.btn', '.menu-btn', '.nav a', '.seg button', '.footer a', '.wordmark', '.page-action']) {
     assert(hasRule(selector, 'min-height: 44px'), `${selector} is at least 44 px tall`);
@@ -530,6 +559,7 @@ try {
   testSelectedStateInForcedColors();
   testFloatingSurfacesAreOpaqueInForcedColors();
   testImageAvatarsFillTheirTile();
+  testStackedTables();
   testTargetsAreAtLeast44px();
   testStylesheetUsesOnlyTokenColours();
   console.log('studio-shell.test: all passed');
