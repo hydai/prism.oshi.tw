@@ -25,6 +25,13 @@ function assert(condition: boolean, message: string): asserts condition {
   if (!condition) throw new Error(message);
 }
 
+/** Two values equal as JSON; the message shows both when they are not. */
+function same(actual: unknown, expected: unknown, message: string): void {
+  const got = JSON.stringify(actual);
+  const wanted = JSON.stringify(expected);
+  assert(got === wanted, `${message} (expected ${wanted}, got ${got})`);
+}
+
 function installLocalStorage(): void {
   const storage = new Map<string, string>([['prism_admin_streamer', 'mizuki']]);
   const stub: Storage = {
@@ -58,6 +65,7 @@ function song(id: string, fields: Omit<HarmonizeSongEntry, 'id' | 'createdAt'>):
 
 /** Two approved spellings on two work IDs, and an extracted copy: a global work merge (8 performances). */
 const FLY: SimilarityGroup<HarmonizeSongEntry> = {
+  id: 'fly-1',
   normalizedKey: 'fly me to the moon',
   matchType: 'exact',
   items: [
@@ -69,6 +77,7 @@ const FLY: SimilarityGroup<HarmonizeSongEntry> = {
 
 /** Both songs on one work ID: a local merge (3 performances). */
 const SING: SimilarityGroup<HarmonizeSongEntry> = {
+  id: 'sing-1',
   normalizedKey: 'sing my pleasure',
   matchType: 'exact',
   items: [
@@ -79,6 +88,7 @@ const SING: SimilarityGroup<HarmonizeSongEntry> = {
 
 /** Matched by work ID; the canonical is the song with more performances (3 in all). */
 const KOI: SimilarityGroup<HarmonizeSongEntry> = {
+  id: 'koi-1',
   normalizedKey: '錦鯉抄',
   matchType: 'work_id',
   items: [
@@ -89,6 +99,7 @@ const KOI: SimilarityGroup<HarmonizeSongEntry> = {
 
 /** A fuzzy match with an unlinked song: its merge is blocked. */
 const BLUE: SimilarityGroup<HarmonizeSongEntry> = {
+  id: 'blue-1',
   normalizedKey: 'blue',
   matchType: 'fuzzy',
   items: [
@@ -96,6 +107,12 @@ const BLUE: SimilarityGroup<HarmonizeSongEntry> = {
     song('blue-2', { workId: null, title: 'Blue', originalArtist: 'Vaundy', status: 'pending', performanceCount: 1 }),
   ],
 };
+
+/** Four songs called 魚, each by another act and on a work of its own. */
+const UO_CHEN = song('uo-1', { workId: 'work-chen', title: '魚', originalArtist: '陳綺貞', status: 'approved', performanceCount: 2 });
+const UO_PANG = song('uo-2', { workId: 'work-pang', title: '魚', originalArtist: '怕胖團', status: 'approved', performanceCount: 1 });
+const UO_PAPUN = song('uo-3', { workId: 'work-papun', title: '魚', originalArtist: '怕胖團PAPUN BAND', status: 'approved', performanceCount: 2 });
+const UO_XIGUA = song('uo-4', { workId: 'work-xigua', title: '魚', originalArtist: '西瓜JUN', status: 'approved', performanceCount: 1 });
 
 const SCAN: HarmonizeSongsResponse = {
   groups: [FLY, SING, KOI, BLUE],
@@ -111,6 +128,7 @@ function artist(originalArtist: string, songIds: string[]): HarmonizeArtistEntry
 
 /** Three spellings; Vaundy (3 songs) is suggested, so vaundy and VAUNDY (3 songs between them) change. */
 const VAUNDY: SimilarityGroup<HarmonizeArtistEntry> = {
+  id: 'vaundy',
   normalizedKey: 'vaundy',
   matchType: 'exact',
   items: [artist('vaundy', ['s-1']), artist('Vaundy', ['s-2', 's-3', 's-4']), artist('VAUNDY', ['s-5', 's-6'])],
@@ -118,6 +136,7 @@ const VAUNDY: SimilarityGroup<HarmonizeArtistEntry> = {
 
 /** A fuzzy match: Yoasobi (1 song) becomes YOASOBI. */
 const YOASOBI: SimilarityGroup<HarmonizeArtistEntry> = {
+  id: 'YOASOBI',
   normalizedKey: 'yoasobi',
   matchType: 'fuzzy',
   items: [artist('YOASOBI', ['y-1', 'y-2']), artist('Yoasobi', ['y-3'])],
@@ -125,6 +144,7 @@ const YOASOBI: SimilarityGroup<HarmonizeArtistEntry> = {
 
 /** aimer (1 song) becomes Aimer. */
 const AIMER: SimilarityGroup<HarmonizeArtistEntry> = {
+  id: 'Aimer',
   normalizedKey: 'aimer',
   matchType: 'exact',
   items: [artist('Aimer', ['a-1', 'a-2']), artist('aimer', ['a-3'])],
@@ -132,6 +152,7 @@ const AIMER: SimilarityGroup<HarmonizeArtistEntry> = {
 
 /** 米津 玄師 (1 song) becomes 米津玄師. */
 const KENSHI: SimilarityGroup<HarmonizeArtistEntry> = {
+  id: '米津玄師',
   normalizedKey: '米津玄師',
   matchType: 'exact',
   items: [artist('米津玄師', ['k-1', 'k-2', 'k-3']), artist('米津 玄師', ['k-4'])],
@@ -974,6 +995,44 @@ async function main(): Promise<void> {
   console.log(
     "✓ harmonizer: a refused merge is an error toast with no Retry; the group stays selected, the count unchanged, and the next merge sends the scan's revision",
   );
+
+  {
+    // --- Two groups under one label, as a split leaves them: each has its own selection and canonical pick ---
+    resetServer();
+    const app = await openPage();
+    const { container } = app;
+    const selectedRows = () => rowButtons(container).filter((row) => row.getAttribute('aria-current') === 'true');
+    server.replies.songs.push({
+      status: 200,
+      body: {
+        ...SCAN,
+        groups: [
+          { id: 'uo-1', normalizedKey: '魚', matchType: 'exact', items: [UO_CHEN, UO_PANG] },
+          { id: 'uo-3', normalizedKey: '魚', matchType: 'exact', items: [UO_PAPUN, UO_XIGUA] },
+        ],
+      },
+    });
+    await click(buttonNamed(sectionOf(container, 'Similar songs'), 'Scan now'), 'Scan now');
+    same(rowKeys(container), ['魚', '魚'], 'the queue lists both groups');
+    assert(selectedRows().length === 1, `of two groups with one label, one is selected (got ${selectedRows().length})`);
+    await click(rowButtons(container)[1], 'the second 魚 row');
+    await click(radioOf(container, 'uo-4'), 'the uo-4 radio');
+    await click(rowButtons(container)[0], 'the first 魚 row');
+    assert(radioOf(container, 'uo-1').checked, 'the first group keeps its own canonical pick');
+
+    server.replies.merge.push(mergeReply(1, 8));
+    await click(buttonNamed(detailOf(container), 'Merge Songs + Global Works'), 'Merge Songs + Global Works');
+    const dialog = openDialog(container);
+    assert(dialog !== null, 'the merge asks first');
+    await click(buttonNamed(dialog, 'Merge Songs + Global Works'), 'the confirm Merge Songs + Global Works button');
+    assert(
+      rowButtons(container).length === 1 && radioOf(container, 'uo-4').checked,
+      'only the merged group leaves, and the other keeps its pick',
+    );
+    assertNoStrayRequests();
+    await app.unmount();
+  }
+  console.log('✓ harmonizer: two groups under one label are two rows, each with its own selection and canonical pick');
 
   {
     // --- The songs tab runs one request at a time, like the artists tab: no scan during a merge, no merge during a scan ---

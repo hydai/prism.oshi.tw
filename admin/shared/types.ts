@@ -505,9 +505,23 @@ export type HarmonizeMatchType = 'exact' | 'fuzzy';
 export type HarmonizeGroupMatchType = HarmonizeMatchType | 'work_id';
 
 export interface SimilarityGroup<T> {
+  /** Unique within one scan. `normalizedKey` is only a label: two groups can share it. */
+  id: string;
   normalizedKey: string;
   matchType: HarmonizeGroupMatchType;
   items: T[];
+}
+
+export interface DistinctWork {
+  id: string;
+  title: string;
+  originalArtist: string;
+}
+
+/** Two global works a curator marked as different songs. */
+export interface DistinctWorkPair {
+  works: [DistinctWork, DistinctWork];
+  markedAt: string;
 }
 
 export interface HarmonizeSongsResponse {

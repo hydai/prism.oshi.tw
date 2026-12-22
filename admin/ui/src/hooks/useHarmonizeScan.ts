@@ -24,9 +24,9 @@ export interface HarmonizeScan<Entry, Stats> {
   loading: boolean;
   error: string | null;
   setError: (error: string | null) => void;
-  /** Canonical entry per group, keyed by the group's normalizedKey. */
+  /** Canonical entry per group, keyed by the group's ID. */
   canonicals: Map<string, string>;
-  setCanonical: (groupKey: string, canonical: string) => void;
+  setCanonical: (groupId: string, canonical: string) => void;
   /**
    * Runs a scan and resolves with the response it applied, or `null` when it did not run (a fuzzy
    * threshold out of range) or failed (`error` says why) — so a tab acts on the result in its own
@@ -34,7 +34,7 @@ export interface HarmonizeScan<Entry, Stats> {
    */
   scan: () => Promise<HarmonizeScanResponse<Entry, Stats> | null>;
   /** Drop one group once its merge or apply has landed. */
-  dropGroup: (groupKey: string) => void;
+  dropGroup: (groupId: string) => void;
 }
 
 /**
@@ -72,7 +72,7 @@ export function useHarmonizeScan<Entry, Stats>(
       // A fresh scan pre-selects a canonical per group.
       const nextCanonicals = new Map<string, string>();
       for (const group of res.groups) {
-        nextCanonicals.set(group.normalizedKey, pickCanonical(group.items));
+        nextCanonicals.set(group.id, pickCanonical(group.items));
       }
       setCanonicals(nextCanonicals);
       return res;
@@ -84,12 +84,12 @@ export function useHarmonizeScan<Entry, Stats>(
     }
   };
 
-  const setCanonical = (groupKey: string, canonical: string) => {
-    setCanonicals((prev) => new Map(prev).set(groupKey, canonical));
+  const setCanonical = (groupId: string, canonical: string) => {
+    setCanonicals((prev) => new Map(prev).set(groupId, canonical));
   };
 
-  const dropGroup = (groupKey: string) => {
-    setGroups((prev) => prev.filter((group) => group.normalizedKey !== groupKey));
+  const dropGroup = (groupId: string) => {
+    setGroups((prev) => prev.filter((group) => group.id !== groupId));
   };
 
   return {

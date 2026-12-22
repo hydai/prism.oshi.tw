@@ -89,6 +89,7 @@ type ProbeStats = { groupCount: number };
 const FOUND: HarmonizeScanResponse<HarmonizeSongEntry, ProbeStats> = {
   groups: [
     {
+      id: 'song-1',
       normalizedKey: 'song',
       matchType: 'exact',
       items: [
