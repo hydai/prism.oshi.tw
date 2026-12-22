@@ -1,4 +1,4 @@
-import { groupSimilarSongs } from './song-groups';
+import { groupSimilarSongs, songName } from './song-groups';
 import type { DistinctWorkPair, HarmonizeSongEntry, SimilarityGroup } from './types';
 
 declare const process: { exitCode?: number };
@@ -100,10 +100,16 @@ function testSplitGroups(): void {
   );
 }
 
+function testSongName(): void {
+  same(songName({ title: 'Dear', originalArtist: '19-iku-' }), 'Dear / 19-iku-', 'a song is named by title and artist');
+  same(songName({ title: 'Dear', originalArtist: '' }), 'Dear / unknown artist', 'and says so when the artist is missing');
+}
+
 function main(): void {
   testWithoutMarks();
   testMarkedPairs();
   testSplitGroups();
+  testSongName();
   console.log('✓ song groups: equal and similar titles, shared works, marked pairs kept apart, split groups with IDs of their own');
 }
 

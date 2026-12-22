@@ -655,7 +655,7 @@ app.post('/api/work-matches/merge', requireCurator, async (c) => {
     return c.json(result);
   } catch (error) {
     if (error instanceof WorkMatchError) {
-      const status = error.code === 'work_match_stale' ? 409 : 400;
+      const status = error.code === 'invalid_request' ? 400 : 409;
       return c.json({ error: error.message, code: error.code }, status);
     }
     throw error;
@@ -1580,6 +1580,7 @@ app.post('/api/harmonize/merge', requireCurator, async (c) => {
         error.code === 'work_not_linked'
         || error.code === 'work_merge_required'
         || error.code === 'work_merge_stale'
+        || error.code === 'works_marked_different'
       ) {
         return c.json(body, 409);
       }

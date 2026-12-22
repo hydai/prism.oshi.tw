@@ -13,6 +13,7 @@ import type {
 import { normalizeForMatching } from '../shared/normalize';
 import { UnionFind } from '../shared/union-find';
 import { TAG_WRITE_STAMP } from './db';
+import { findMarkedPair, markedDifferentMessage } from './distinct-works';
 import {
   guardedStatement,
   prepareMergeGuardCleanup,
@@ -66,7 +67,7 @@ interface WorkMatchScan {
   candidates: InternalCandidate[];
 }
 
-export type WorkMatchErrorCode = 'invalid_request' | 'work_match_stale';
+export type WorkMatchErrorCode = 'invalid_request' | 'work_match_stale' | 'works_marked_different';
 
 export class WorkMatchError extends Error {
   constructor(
@@ -668,6 +669,14 @@ export async function mergeWorkMatchCandidate(
     canonical,
     ...sourceWorkIds.map((workId) => workById.get(workId)!),
   ];
+  const markedPair = await findMarkedPair(db, mergeSnapshots.map((work) => work.id));
+  if (markedPair) {
+    const [low, high] = markedPair;
+    throw new WorkMatchError(
+      'works_marked_different',
+      markedDifferentMessage(workById.get(low)!, workById.get(high)!),
+    );
+  }
   const sourcePlaceholders = sourceWorkIds.map(() => '?').join(', ');
   const expectedWorkState = JSON.stringify(Object.fromEntries(
     mergeSnapshots.map((work) => [work.id, {
