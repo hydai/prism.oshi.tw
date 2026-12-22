@@ -138,7 +138,7 @@ assert_sql "$bootstrap_db" \
   'fresh schema includes global work review state'
 assert_sql "$bootstrap_db" \
   "SELECT COUNT(*) FROM sqlite_schema WHERE type = 'trigger' AND name GLOB 'work_match_*_revision';" \
-  '12' \
+  '14' \
   'fresh schema includes every catalog revision trigger'
 assert_sql "$bootstrap_db" \
   'PRAGMA integrity_check;' \
