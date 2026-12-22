@@ -81,6 +81,21 @@ local D1. Run the workers with the Cloudflare test Turnstile site key on ports
 npm run check:csp-browser -- --nova http://localhost:18787 --crystal http://localhost:18788
 ```
 
+`npm run check:public-tools` is the browser gate for the shared Prism Studio
+shell of the public tools, run against the same two servers. Start each with
+`PUBLIC_NOVA_ORIGIN`, `PUBLIC_CRYSTAL_ORIGIN` and `PUBLIC_AURORA_ORIGIN` set to
+its neighbours' local origins (the header of `tools/public-tools-check.ts` has
+the exact `wrangler dev` commands), and keep network access to
+`challenges.cloudflare.com`: Turnstile has to complete. It mocks only on each
+page's own origin and writes no submission. It prints one `PASS` or `FAIL` line
+per scenario and exits 1 on any failure. Pass `--channel chrome` to launch the
+installed Google Chrome instead of Playwright's own Chromium, which has to be
+downloaded first.
+
+```sh
+npm run check:public-tools -- --nova http://localhost:18787 --crystal http://localhost:18788
+```
+
 ## License
 
 Prism is [MIT licensed](LICENSE). The bundled DM Sans font is distributed under
