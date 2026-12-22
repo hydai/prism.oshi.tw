@@ -1,9 +1,11 @@
 import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { groupSimilarSongs } from '../../../../shared/song-groups';
 import type { HarmonizeSongEntry, SimilarityGroup } from '../../../../shared/types';
 import { api } from '../../api/client';
-import { useHarmonizeScan } from '../../hooks/useHarmonizeScan';
+import { useHarmonizeScan, type HarmonizeScanRequest } from '../../hooks/useHarmonizeScan';
 import { errorMessage } from '../../lib/apiResource';
+import { distinctMarkFor } from '../../lib/harmonizer-distinct-works';
 import {
   buildWorkAwareMergeRequest,
   getWorkAwareMergeBatch,
@@ -43,11 +45,12 @@ function needsGlobalMerge(group: SongGroup, canonicalId: string | undefined): bo
  * the groups in a list beside the selected group's `SimilarSongGroupCard`. While `active` the tab
  * portals its scan controls into the page header's `controlsSlot` and listens to J / K; hidden, it
  * keeps its scan and its selection. Skip moves on and keeps the group; a confirmed merge drops the
- * group and selects the one after it, and a failed one is an error toast that changes nothing. One
- * request runs at a time, as on the artists tab — no scan during a merge, no merge during a scan — so
- * a count or a selection never lands on the wrong list. Its handlers — scan and merge, never an
- * effect — report the group count through `onGroupCountChange`; the header's summary counts the
- * groups still listed.
+ * group and selects the one after it; "Not the same song" marks the group's works as different songs
+ * and leaves in its place what is still one song. A failed write is an error toast that changes
+ * nothing. One request runs at a time, as on the artists tab — no scan during a write, no write during
+ * a scan — so a count or a selection never lands on the wrong list. Its handlers — scan, merge and
+ * mark, never an effect — report the group count through `onGroupCountChange`; the header's summary
+ * counts the groups still listed.
  */
 export default function SimilarSongsTab({
   active,
@@ -58,19 +61,22 @@ export default function SimilarSongsTab({
   controlsSlot: HTMLElement | null;
   onGroupCountChange: (count: number | null) => void;
 }) {
-  // Catalog revision of the displayed scan, sent with every merge. Read only
-  // by the merge handler, so a ref rather than render-triggering state.
+  // Catalog revision of the displayed scan, sent with every write, and the request that scan was
+  // made with, by which a mark groups again. Read only by the handlers, so refs rather than
+  // render-triggering state.
   const scannedRevision = useRef<number | null>(null);
+  const scannedRequest = useRef<HarmonizeScanRequest | null>(null);
   const scanState = useHarmonizeScan<HarmonizeSongEntry, SongScanStats>(
     async (request) => {
       const res = await api.harmonizeSongs(request);
       scannedRevision.current = res.revision;
+      scannedRequest.current = request;
       return res;
     },
     (items) => pickBestCanonical(items).id,
   );
-  const { groups, stats, mode, thresholdIsValid, loading, error, setError, canonicals, setCanonical, scan, dropGroup } = scanState;
-  // Track applying state per group
+  const { groups, stats, mode, thresholdIsValid, loading, error, setError, canonicals, setCanonical, scan, replaceGroup } = scanState;
+  /** The write in flight, `merge:` or `mark:` and the group's ID; empty while none is. */
   const [applying, setApplying] = useState<Set<string>>(new Set());
   /** The group the curator moved to; `null` follows the list's first group. */
   const [picked, setPicked] = useState<string | null>(null);
@@ -95,12 +101,47 @@ export default function SimilarSongsTab({
     onGroupCountChange(res.groups.length);
   };
 
+  /**
+   * Puts `parts`, what a write left of `group`, where the group was in the queue. The first part, or
+   * else the group after it in the list as it stood before, takes the selection — unless the curator
+   * has moved to another group while the write ran. `keys` is that list as it stood at the click,
+   * still the one on screen: no scan can run while a write does (handleScan and Scan wait for it), so
+   * none has replaced it.
+   */
+  const replaceInQueue = (group: SongGroup, parts: SongGroup[]) => {
+    const following = parts[0]?.id ?? nextQueueKey(keys, group.id, () => false);
+    setPicked((current) => (current === null || current === group.id ? following : current));
+    replaceGroup(group.id, parts);
+    onGroupCountChange(keys.length - 1 + parts.length);
+  };
+
+  /**
+   * Runs one write, shown as running under `key`. A failure is a toast, not the note above the queue,
+   * which is out of sight once the curator has scrolled down to the button. No Retry: a merge is not
+   * idempotent. The groups, the selection and the scanned revision all stay as they were.
+   */
+  const write = async (key: string, failure: string, run: () => Promise<void>) => {
+    setError(null);
+    setApplying((prev) => new Set(prev).add(key));
+    try {
+      await run();
+    } catch (err) {
+      toast.error(errorMessage(err, failure));
+    } finally {
+      setApplying((prev) => {
+        const next = new Set(prev);
+        next.delete(key);
+        return next;
+      });
+    }
+  };
+
   const handleApplyGroup = async (group: SongGroup) => {
     const canonicalId = canonicals.get(group.id);
     const revision = scannedRevision.current;
     if (!canonicalId || revision === null) return;
-    // Merges are serialized: each request must carry the revision the previous
-    // merge returned, so a second group confirmed while one is in flight would
+    // Writes are serialized: each request must carry the revision the previous
+    // one returned, so a second group confirmed while one is in flight would
     // send a revision the server has already advanced past (a needless 409).
     // Nor does one start during a scan, whose list is about to replace this one.
     if (applying.size > 0 || loading) return;
@@ -132,36 +173,32 @@ export default function SimilarSongsTab({
     if (!confirmed) return;
 
     const performanceCount = mergeBatch.items.reduce((sum, item) => sum + item.performanceCount, 0);
-    setError(null);
-    setApplying((prev) => new Set(prev).add(group.id));
-    try {
+    await write(`merge:${group.id}`, 'Failed to merge', async () => {
       const merged = await api.harmonizeMerge(mergeRequest);
       // Adopt the revision this merge left behind so the remaining groups of
       // the same scan stay mergeable; anyone else's edit still fails closed.
       scannedRevision.current = merged.revision;
-      // The group leaves the queue, and the one after it in the list as it stood before the drop
-      // takes the selection — unless the curator has moved to another group while the merge ran.
-      // `keys` is that list as it stood at the click, still the one on screen: no scan can run
-      // while this merge does (handleScan and Scan wait for it), so none has replaced it.
-      const following = nextQueueKey(keys, group.id, () => false);
-      setPicked((current) => (current === null || current === group.id ? following : current));
-      dropGroup(group.id);
-      onGroupCountChange(keys.length - 1);
+      replaceInQueue(group, []);
       toast.success(
         `Merged ${counted(merged.mergedSongs, 'song record', 'song records')}; all ${counted(performanceCount, 'performance', 'performances')} kept.`,
       );
-    } catch (err) {
-      // A toast, not the note above the queue, which is out of sight once the curator has scrolled
-      // down to Merge. No Retry: a merge is not idempotent. The group, the selection and the
-      // scanned revision all stay as they were.
-      toast.error(errorMessage(err, 'Failed to merge'));
-    } finally {
-      setApplying((prev) => {
-        const next = new Set(prev);
-        next.delete(group.id);
-        return next;
-      });
-    }
+    });
+  };
+
+  const handleMarkDistinct = async (group: SongGroup) => {
+    const mark = distinctMarkFor(group.items, new Set());
+    const revision = scannedRevision.current;
+    const request = scannedRequest.current;
+    if (mark === null || revision === null || request === null) return;
+    if (applying.size > 0 || loading) return;
+
+    await write(`mark:${group.id}`, 'Failed to mark the songs as different', async () => {
+      const marked = await api.harmonizeMarkDistinct({ ...mark, revision });
+      scannedRevision.current = marked.revision;
+      // Grouped as the scan on screen was, not by what the header's controls say by now.
+      replaceInQueue(group, groupSimilarSongs(group.items, marked.distinctPairs, request));
+      toast.success('Marked as different songs. Undo it under Kept apart.');
+    });
   };
 
   const scanned = stats !== null;
@@ -212,11 +249,13 @@ export default function SimilarSongsTab({
               <SimilarSongGroupCard
                 group={selected}
                 canonicalId={canonicals.get(selected.id)}
-                isApplying={applying.has(selected.id)}
-                mergePending={applying.size > 0}
+                isApplying={applying.has(`merge:${selected.id}`)}
+                isMarking={applying.has(`mark:${selected.id}`)}
+                writePending={applying.size > 0}
                 scanPending={loading}
                 onSelectCanonical={(songId) => setCanonical(selected.id, songId)}
                 onMerge={() => void handleApplyGroup(selected)}
+                onMarkDistinct={() => void handleMarkDistinct(selected)}
                 onSkip={() => setPicked(nextQueueKey(keys, selectedKey, () => false))}
                 onPrevious={previousKey === undefined ? undefined : () => setPicked(previousKey)}
                 onNext={nextKey === undefined ? undefined : () => setPicked(nextKey)}

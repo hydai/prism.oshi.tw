@@ -1,8 +1,10 @@
 import { act } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type {
+  DistinctWorkPair,
   HarmonizeArtistEntry,
   HarmonizeArtistsResponse,
+  HarmonizeDistinctResponse,
   HarmonizeMergeResponse,
   HarmonizeSongEntry,
   HarmonizeSongsResponse,
@@ -108,6 +110,34 @@ const BLUE: SimilarityGroup<HarmonizeSongEntry> = {
   ],
 };
 
+/** One title, two songs: the case "Not the same song" is for. */
+const DEAR: SimilarityGroup<HarmonizeSongEntry> = {
+  id: 'dear-1',
+  normalizedKey: 'dear',
+  matchType: 'exact',
+  items: [
+    song('dear-1', { workId: 'work-dear-mga', title: 'Dear', originalArtist: 'Mrs. GREEN APPLE', status: 'approved', performanceCount: 4 }),
+    song('dear-2', { workId: 'work-dear-19', title: 'Dear', originalArtist: '19-iku-', status: 'approved', performanceCount: 3 }),
+  ],
+};
+
+const DEAR_MARK: DistinctWorkPair = {
+  works: [
+    { id: 'work-dear-19', title: 'Dear', originalArtist: '19-iku-' },
+    { id: 'work-dear-mga', title: 'Dear', originalArtist: 'Mrs. GREEN APPLE' },
+  ],
+  markedAt: '2026-12-22 04:00:00',
+};
+
+/** The two works of FLY, of which work-fly has two of its three songs. */
+const FLY_MARK: DistinctWorkPair = {
+  works: [
+    { id: 'work-fly', title: 'Fly Me To The Moon', originalArtist: 'Bart Howard' },
+    { id: 'work-fly-2', title: 'fly me to the moon', originalArtist: 'Frank Sinatra' },
+  ],
+  markedAt: '2026-12-22 04:00:00',
+};
+
 /** Four songs called 魚, each by another act and on a work of its own. */
 const UO_CHEN = song('uo-1', { workId: 'work-chen', title: '魚', originalArtist: '陳綺貞', status: 'approved', performanceCount: 2 });
 const UO_PANG = song('uo-2', { workId: 'work-pang', title: '魚', originalArtist: '怕胖團', status: 'approved', performanceCount: 1 });
@@ -171,7 +201,7 @@ interface Reply {
   body: unknown;
 }
 
-type Route = 'songs' | 'merge' | 'artists' | 'apply';
+type Route = 'songs' | 'merge' | 'distinct' | 'artists' | 'apply';
 
 interface Call {
   route: Route;
@@ -182,18 +212,19 @@ interface Call {
 const server = {
   calls: [] as Call[],
   unexpected: [] as string[],
-  replies: { songs: [], merge: [], artists: [], apply: [] } as Record<Route, Array<Reply | Promise<Reply>>>,
+  replies: { songs: [], merge: [], distinct: [], artists: [], apply: [] } as Record<Route, Array<Reply | Promise<Reply>>>,
 };
 
 function resetServer(): void {
   server.calls = [];
   server.unexpected = [];
-  server.replies = { songs: [], merge: [], artists: [], apply: [] };
+  server.replies = { songs: [], merge: [], distinct: [], artists: [], apply: [] };
 }
 
 function routeOf(method: string, path: string): Route | null {
   if (method === 'GET' && path === '/api/harmonize/songs') return 'songs';
   if (method === 'POST' && path === '/api/harmonize/merge') return 'merge';
+  if (method === 'POST' && path === '/api/harmonize/distinct-works') return 'distinct';
   if (method === 'GET' && path === '/api/harmonize/artists') return 'artists';
   if (method === 'POST' && path === '/api/harmonize/apply') return 'apply';
   return null;
@@ -230,8 +261,9 @@ function callsTo(route: Route): Call[] {
   return server.calls.filter((call) => call.route === route);
 }
 
-function scanReply(): Reply {
-  return { status: 200, body: SCAN };
+/** A scan that found `groups`; without them, the four groups most blocks use. */
+function scanReply(groups: SimilarityGroup<HarmonizeSongEntry>[] = SCAN.groups): Reply {
+  return { status: 200, body: { ...SCAN, groups } };
 }
 
 function artistScanReply(): Reply {
@@ -256,6 +288,17 @@ function mergeReply(mergedSongs: number, revision: number): Reply {
   };
   return { status: 200, body };
 }
+
+function markReply(distinctPairs: DistinctWorkPair[], revision: number): Reply {
+  const body: HarmonizeDistinctResponse = { ok: true, distinctPairs, revision };
+  return { status: 200, body };
+}
+
+/** What the server answers to a mark or an undo once the catalog has changed after the scan. */
+const STALE: Reply = {
+  status: 409,
+  body: { error: 'The catalog changed after this scan; scan again first', code: 'distinct_works_stale' },
+};
 
 /** A reply the test sends when it chooses: the request waits for `release`. */
 function held(): { reply: Promise<Reply>; release: (reply: Reply) => Promise<void> } {
@@ -424,6 +467,16 @@ function radioOf(root: ParentNode, songId: string): HTMLInputElement {
   const radio = detailOf(root).querySelector<HTMLInputElement>(`input[type="radio"][aria-label^="Use record ${songId}:"]`);
   assert(radio !== null, `the variants table offers ${songId} as the canonical`);
   return radio;
+}
+
+/** The detail's "Not the same song", which a group that is one work does not have. */
+function markButtonOf(root: ParentNode): HTMLButtonElement | undefined {
+  return buttonNamed(detailOf(root), 'Not the same song');
+}
+
+/** A button that a press works on. */
+function isReady(button: HTMLButtonElement | undefined): boolean {
+  return button !== undefined && !button.disabled && button.getAttribute('aria-disabled') === null;
 }
 
 function openDialog(root: ParentNode): HTMLDialogElement | null {
@@ -816,9 +869,12 @@ async function main(): Promise<void> {
     const waiting = buttonNamed(detailOf(container), 'Merge Songs + Global Works');
     assert(waiting !== undefined && waiting.disabled, "another group's merge waits for the running one");
     assert(
-      waiting.getAttribute('title') === 'Wait for the in-flight merge to finish; the next merge needs the revision it returns',
+      waiting.getAttribute('title') === 'Wait for the change in flight to finish; the next one needs the revision it returns',
       'and says why',
     );
+    const waitingMark = markButtonOf(container);
+    assert(waitingMark?.disabled === true, 'and so does its "Not the same song"');
+    same(waitingMark.getAttribute('title'), waiting.getAttribute('title'), 'for the same reason');
     await inFlight.release(mergeReply(1, 9));
     assert(
       JSON.stringify(rowKeys(container)) === JSON.stringify(['fly me to the moon', 'blue']),
@@ -1004,16 +1060,10 @@ async function main(): Promise<void> {
     const app = await openPage();
     const { container } = app;
     const selectedRows = () => rowButtons(container).filter((row) => row.getAttribute('aria-current') === 'true');
-    server.replies.songs.push({
-      status: 200,
-      body: {
-        ...SCAN,
-        groups: [
-          { id: 'uo-1', normalizedKey: '魚', matchType: 'exact', items: [UO_CHEN, UO_PANG] },
-          { id: 'uo-3', normalizedKey: '魚', matchType: 'exact', items: [UO_PAPUN, UO_XIGUA] },
-        ],
-      },
-    });
+    server.replies.songs.push(scanReply([
+      { id: 'uo-1', normalizedKey: '魚', matchType: 'exact', items: [UO_CHEN, UO_PANG] },
+      { id: 'uo-3', normalizedKey: '魚', matchType: 'exact', items: [UO_PAPUN, UO_XIGUA] },
+    ]));
     await click(buttonNamed(sectionOf(container, 'Similar songs'), 'Scan now'), 'Scan now');
     same(rowKeys(container), ['魚', '魚'], 'the queue lists both groups');
     assert(selectedRows().length === 1, `of two groups with one label, one is selected (got ${selectedRows().length})`);
@@ -1037,7 +1087,149 @@ async function main(): Promise<void> {
   console.log('✓ harmonizer: two groups under one label are two rows, each with its own selection and canonical pick');
 
   {
-    // --- The songs tab runs one request at a time, like the artists tab: no scan during a merge, no merge during a scan ---
+    // --- Not the same song: a pair is marked at once, leaves the queue, and the next merge sends the revision the mark returned ---
+    resetServer();
+    const app = await openPage();
+    const { container } = app;
+    server.replies.songs.push(scanReply([SING, DEAR, KOI]));
+    await click(buttonNamed(sectionOf(container, 'Similar songs'), 'Scan now'), 'Scan now');
+    assert(markButtonOf(container) === undefined, 'a group that is one work already has no such button');
+    await click(rowFor(container, 'dear'), 'the dear row');
+    const footer = [...detailOf(container).querySelectorAll('button')].map((button) => textOf(button).trim());
+    same(footer.slice(-3), ['Skip', 'Not the same song', 'Merge Songs + Global Works'], 'the button stands between Skip and Merge');
+
+    const running = held();
+    server.replies.distinct.push(running.reply);
+    await click(markButtonOf(container), 'Not the same song');
+    assert(openDialog(container) === null, 'a mark asks for no confirmation');
+    same(
+      callsTo('distinct').map((call) => call.body),
+      [{ workIds: ['work-dear-mga'], otherWorkIds: ['work-dear-19'], revision: 7 }],
+      'the mark names the two works and the scanned revision',
+    );
+    const marking = buttonNamed(detailOf(container), 'Marking...');
+    assert(
+      marking?.getAttribute('aria-busy') === 'true' && !marking.disabled,
+      'the running mark reads Marking... and is busy, so it keeps its focus',
+    );
+    assert(buttonNamed(headerOf(container), 'Scan again')?.disabled === true, 'a scan waits for it');
+    const waitingMerge = buttonNamed(detailOf(container), 'Merge Songs + Global Works');
+    assert(waitingMerge?.disabled === true, 'and so does a merge');
+    assert(
+      waitingMerge.getAttribute('title') === 'Wait for the change in flight to finish; the next one needs the revision it returns',
+      'which says why',
+    );
+    await click(marking, 'the running mark');
+    assert(callsTo('distinct').length === 1, 'a second press sends nothing');
+
+    await running.release(markReply([DEAR_MARK], 8));
+    same(rowKeys(container), ['sing my pleasure', '錦鯉抄'], 'the pair leaves the queue');
+    assert(selectedKey(container) === '錦鯉抄', 'the group after it is selected');
+    assert(textOf(viewButton(container, 'Similar songs')) === 'Similar songs2', 'the tab count follows');
+    assert(
+      toastText(container).includes('Marked as different songs. Undo it under Kept apart.'),
+      `a toast says so (got ${toastText(container)})`,
+    );
+    server.replies.merge.push(mergeReply(1, 9));
+    await click(buttonNamed(detailOf(container), 'Merge Local Duplicates'), 'Merge Local Duplicates');
+    const dialog = openDialog(container);
+    assert(dialog !== null, 'the merge asks first');
+    await click(buttonNamed(dialog, 'Merge Local Duplicates'), 'the confirm Merge Local Duplicates button');
+    same(callsTo('merge').map((call) => call.body?.revision), [8], 'the next merge sends the revision the mark returned');
+    assert(callsTo('songs').length === 1, 'nothing rescanned');
+    assertNoStrayRequests();
+    await app.unmount();
+  }
+  {
+    // --- Not the same song: a double click, or Enter held down, marks one group and not the next one too ---
+    resetServer();
+    const app = await openPage();
+    const { container } = app;
+    server.replies.songs.push(scanReply([DEAR, FLY, KOI]));
+    await click(buttonNamed(sectionOf(container, 'Similar songs'), 'Scan now'), 'Scan now');
+    server.replies.distinct.push(markReply([DEAR_MARK], 8));
+    await click(markButtonOf(container), 'Not the same song');
+    assert(selectedKey(container) === 'fly me to the moon', 'the next group takes its place, with the same button under the pointer');
+    const button = markButtonOf(container);
+    assert(button !== undefined && isReady(button), 'which could be pressed');
+    await act(async () => {
+      button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 2 }));
+    });
+    assert(callsTo('distinct').length === 1, 'the second click of a double click marks nothing');
+    assert((await press(button, 'Enter', { repeat: true })).defaultPrevented, 'an Enter held down does not become more clicks');
+    assert(!(await press(button, 'Enter')).defaultPrevented, 'while a fresh one still presses the button');
+    for (const key of ['Tab', 'j']) {
+      assert(!(await press(button, key, { repeat: true })).defaultPrevented, `and any other key held down works as ever (${key})`);
+    }
+    assert(selectedKey(container) === '錦鯉抄', 'a held J goes on through the queue');
+    assertNoStrayRequests();
+    await app.unmount();
+  }
+  {
+    // --- Not the same song: two rows of one work beside another song stay a group, with their canonical pick ---
+    resetServer();
+    const app = await openPage();
+    const { container } = app;
+    server.replies.songs.push(scanReply([FLY, SING]));
+    await click(buttonNamed(sectionOf(container, 'Similar songs'), 'Scan now'), 'Scan now');
+    await click(radioOf(container, 'fly-3'), 'the fly-3 radio');
+    server.replies.distinct.push(markReply([FLY_MARK], 8));
+    await click(markButtonOf(container), 'Not the same song');
+    same(rowKeys(container), ['work:work-fly', 'sing my pleasure'], 'what is left keeps its place');
+    assert(selectedKey(container) === 'work:work-fly', 'and is selected');
+    same(variantRows(container).length, 2, 'without the other song');
+    assert(radioOf(container, 'fly-3').checked, 'it keeps the canonical pick');
+    assert(markButtonOf(container) === undefined, 'and is one work now');
+    assert(buttonNamed(detailOf(container), 'Merge Local Duplicates')?.disabled === false, 'so it can be merged');
+    assert(textOf(viewButton(container, 'Similar songs')) === 'Similar songs2', 'the tab still counts two groups');
+    assertNoStrayRequests();
+    await app.unmount();
+  }
+  {
+    // --- Not the same song: a song without a work blocks the mark, as it blocks the merge ---
+    resetServer();
+    const app = await openPage();
+    const { container } = app;
+    const unlinked = song('dear-3', { workId: null, title: 'Dear', originalArtist: '19', status: 'pending', performanceCount: 1 });
+    server.replies.songs.push(scanReply([{ ...DEAR, items: [...DEAR.items, unlinked] }]));
+    await click(buttonNamed(sectionOf(container, 'Similar songs'), 'Scan now'), 'Scan now');
+    await click(markButtonOf(container), 'Not the same song');
+    assert(callsTo('distinct').length === 0, 'a press sends nothing');
+    same(markButtonOf(container)?.getAttribute('title'), 'Link every selected song to a workId before marking', 'and the button says why');
+    assertNoStrayRequests();
+    await app.unmount();
+  }
+  {
+    // --- Not the same song, refused: an error toast; the groups, the selection, the count and the revision stay ---
+    resetServer();
+    const app = await openPage();
+    const { container } = app;
+    server.replies.songs.push(scanReply([SING, DEAR]));
+    await click(buttonNamed(sectionOf(container, 'Similar songs'), 'Scan now'), 'Scan now');
+    await click(rowFor(container, 'dear'), 'the dear row');
+    server.replies.distinct.push(STALE);
+    await click(markButtonOf(container), 'Not the same song');
+    const errors = container.querySelector('section[aria-label="Notifications"] ul[aria-live="assertive"]');
+    assert(
+      textOf(errors).includes('The catalog changed after this scan; scan again first'),
+      `the server's text is an error toast (got ${JSON.stringify(textOf(errors))})`,
+    );
+    same(rowKeys(container), ['sing my pleasure', 'dear'], 'the group stays in the list');
+    assert(selectedKey(container) === 'dear' && variantRows(container).length === 2, 'selected and whole');
+    assert(textOf(viewButton(container, 'Similar songs')) === 'Similar songs2', 'and counted');
+    server.replies.distinct.push(markReply([DEAR_MARK], 8));
+    await click(markButtonOf(container), 'Not the same song');
+    same(callsTo('distinct').map((call) => call.body?.revision), [7, 7], "the next mark still sends the scan's revision");
+    same(rowKeys(container), ['sing my pleasure'], 'and goes through');
+    assertNoStrayRequests();
+    await app.unmount();
+  }
+  console.log(
+    '✓ harmonizer: "Not the same song" marks a pair at once and moves on, once per press; rows of one work stay a group; a refused mark changes nothing',
+  );
+
+  {
+    // --- The songs tab runs one request at a time, like the artists tab: no scan during a merge, no merge or mark during a scan ---
     resetServer();
     const app = await openPage();
     const { container } = app;
@@ -1064,6 +1256,9 @@ async function main(): Promise<void> {
     assert(buttonNamed(headerOf(container), 'Scanning...') !== undefined, 'the scan runs');
     const waiting = buttonNamed(detailOf(container), 'Merge Local Duplicates');
     assert(waiting !== undefined && waiting.disabled, 'no merge starts while a scan runs');
+    await click(rowFor(container, 'fly me to the moon'), 'the fly me to the moon row');
+    assert(markButtonOf(container)?.disabled === true, 'and no mark');
+    await click(rowFor(container, '錦鯉抄'), 'the 錦鯉抄 row');
     await scanning.release(scanReply());
     assert(selectedKey(container) === 'fly me to the moon', 'the scan that landed starts the queue over');
     const ready = buttonNamed(detailOf(container), 'Merge Songs + Global Works');
@@ -1072,7 +1267,7 @@ async function main(): Promise<void> {
     assertNoStrayRequests();
     await app.unmount();
   }
-  console.log('✓ harmonizer: the songs tab runs one request at a time: Scan waits for a merge and Merge for a scan');
+  console.log('✓ harmonizer: the songs tab runs one request at a time: Scan waits for a merge, Merge and "Not the same song" for a scan');
 
   {
     // --- While a scan runs, the mode and the threshold wait with Scan, on both tabs ---

@@ -129,9 +129,11 @@ const card = renderToStaticMarkup(
     group={group}
     canonicalId="song-1"
     isApplying={false}
-    mergePending={false}
+    isMarking={false}
+    writePending={false}
     onSelectCanonical={() => undefined}
     onMerge={() => undefined}
+    onMarkDistinct={() => undefined}
     onSkip={() => undefined}
     onPrevious={() => undefined}
     onNext={() => undefined}
