@@ -146,6 +146,14 @@ function testDetectScriptRunsBeforeTheStylesheet(): void {
   console.log('studioShell runs the theme detector before any stylesheet');
 }
 
+function testHeadDeclaresCharsetAndViewport(): void {
+  const out = shell();
+  const opening = out.slice(out.indexOf('<head>'), out.indexOf('<title>'));
+  assert(opening.includes('<meta charset="UTF-8" />'), 'the charset is declared before the first text');
+  assert(opening.includes('<meta name="viewport" content="width=device-width, initial-scale=1.0" />'), 'and a phone lays the page out at its own width');
+  console.log('studioShell declares the charset and the viewport first');
+}
+
 function testTextIsEscaped(): void {
   const raw = '<b>x</b>';
   const escaped = '&lt;b&gt;x&lt;/b&gt;';
@@ -158,8 +166,8 @@ function testTextIsEscaped(): void {
 }
 
 function testTrustedSlotsAreRaw(): void {
-  const out = shell({ headerAction: '<a class="page-action" href="/status">ACTION</a>' });
-  assert(out.includes('<a class="page-action" href="/status">ACTION</a>'), 'headerAction is trusted markup');
+  const out = shell({ headerAction: '<a href="/status">ACTION</a>' });
+  assert(out.includes('<a href="/status">ACTION</a>'), 'headerAction is trusted markup');
   assert(out.includes('<form id="crystal-form">BODY</form>'), 'body is trusted markup');
   assert(out.indexOf('ACTION') < out.indexOf('BODY'), 'the header action sits in the page head, before the body');
   console.log('studioShell inserts headerAction and body as markup');
@@ -523,7 +531,7 @@ function testStackedTables(): void {
 }
 
 function testTargetsAreAtLeast44px(): void {
-  for (const selector of ['.btn', '.menu-btn', '.nav a', '.seg button', '.footer a', '.wordmark', '.page-action']) {
+  for (const selector of ['.btn', '.menu-btn', '.nav a', '.seg button', '.footer a', '.wordmark', '.page-head > a']) {
     assert(hasRule(selector, 'min-height: 44px'), `${selector} is at least 44 px tall`);
   }
   for (const selector of ['.icon-btn', '.theme-seg button']) {
@@ -547,6 +555,7 @@ try {
   testEveryInlineTagCarriesTheNonce();
   testEmptyNonceThrows();
   testDetectScriptRunsBeforeTheStylesheet();
+  testHeadDeclaresCharsetAndViewport();
   testTextIsEscaped();
   testTrustedSlotsAreRaw();
   testDocumentOrder();

@@ -77,8 +77,8 @@ function assertCsp(res: Response, label: string): void {
   // that script dies on every production page load — nothing local would notice.
   assert.ok(scriptSrc.includes("'self'"), `${label}: script-src allows this origin (${scriptSrc})`);
   assert.equal(cspDirective(csp, 'frame-src'), 'https://challenges.cloudflare.com', `${label}: frame-src`);
-  // Images: Crystal renders no remote images — 'self' plus the data: URI the
-  // shared .form-select chevron is drawn with.
+  // Images: Crystal renders no remote images — 'self' plus data:, which no page
+  // needs any more.
   assert.equal(cspDirective(csp, 'img-src'), "'self' data:", `${label}: img-src`);
 }
 

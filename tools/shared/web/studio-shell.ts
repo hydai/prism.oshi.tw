@@ -1,11 +1,11 @@
 /**
- * The Prism Studio page shell: the one HTML document a redesigned Nova or Crystal page is poured
+ * The Prism Studio page shell: the one HTML document every Nova and Crystal page is poured
  * into. It owns the head (the theme detector first, the fonts, the tokens and ./studio-css, the
  * optional Turnstile loader), the top bar with the tool nav and the three-state theme control, the
  * 選單 sheet, the page head, the footer, the live regions and the one page script.
  *
- * Framework-free like ./page-shell: a plain string, built from template strings and `escapeHtml`,
- * importing nothing but its siblings. Every inline `<script>` and `<style>` carries the request's CSP
+ * Framework-free: a plain string, built from template strings and `escapeHtml`, importing nothing
+ * but its siblings. Every inline `<script>` and `<style>` carries the request's CSP
  * nonce, right after the tag name.
  */
 import { FEEDBACK_JS } from './client/feedback';

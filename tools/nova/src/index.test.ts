@@ -412,8 +412,8 @@ function assertCsp(res: Response, label: string): void {
   // that script dies on every production page load — nothing local would notice.
   assert(scriptSrc.includes("'self'"), `${label}: script-src allows this origin (${scriptSrc})`);
   assertEqual(cspDirective(csp, 'frame-src'), 'https://challenges.cloudflare.com', `${label}: frame-src`);
-  // Images: the same YouTube CDNs the submit routes accept, plus the data: URI the
-  // shared .form-select chevron is drawn with.
+  // Images: the same YouTube CDNs the submit routes accept, plus data:, which no
+  // page needs any more.
   const imgSrc = cspDirective(csp, 'img-src');
   for (const source of ["'self'", 'data:', 'https://i.ytimg.com', 'https://yt3.googleusercontent.com', 'https://yt3.ggpht.com']) {
     assert(imgSrc.includes(source), `${label}: img-src allows ${source} (${imgSrc})`);

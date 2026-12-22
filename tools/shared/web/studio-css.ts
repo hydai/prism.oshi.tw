@@ -232,7 +232,7 @@ const PAGE_CSS = `
   letter-spacing: -0.01em;
 }
 .page-desc { margin-top: 4px; color: var(--fg-muted); }
-.page-action, .page-head > a {
+.page-head > a {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -241,7 +241,7 @@ const PAGE_CSS = `
   font-weight: 650;
   text-underline-offset: 4px;
 }
-.page-action:hover, .page-head > a:hover { text-decoration-thickness: 2px; }
+.page-head > a:hover { text-decoration-thickness: 2px; }
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 300px;

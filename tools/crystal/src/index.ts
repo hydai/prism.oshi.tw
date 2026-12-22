@@ -36,14 +36,14 @@ function requireNonce(c: Context<AppEnv>): string {
 // on browsers without Fetch Metadata — so the default no-referrer stays as-is.
 //
 // Content-Security-Policy. Inline scripts and styles exist only where the shared
-// page shell and theme toggle emit them, and both stamp this request's nonce
-// (NONCE makes Hono generate one before the route runs; handlers read it via
-// requireNonce). Turnstile is allowed by host — its loader script and the iframe
-// it renders in — and is documented to carry the nonce from its own script tag
-// over to what it injects; the browser proof before deploy is what confirms that,
-// and if it ever stops holding the fix is a 'sha256-…' hash of the style it
-// injects (or restoring that nonce propagation), never 'unsafe-inline': a host in
-// style-src admits external stylesheets only, never an inline <style> or a
+// page shell (tools/shared/web/studio-shell.ts) emits them, each stamped with this
+// request's nonce (NONCE makes Hono generate one before the route runs; handlers
+// read it via requireNonce). Turnstile is allowed by host — its loader script and
+// the iframe it renders in — and is documented to carry the nonce from its own
+// script tag over to what it injects; the browser proof before deploy is what
+// confirms that, and if it ever stops holding the fix is a 'sha256-…' hash of the
+// style it injects (or restoring that nonce propagation), never 'unsafe-inline': a
+// host in style-src admits external stylesheets only, never an inline <style> or a
 // style="…" attribute.
 //
 // Cloudflare's Bot Fight Mode injects an inline JavaScript-detections bootstrap
@@ -57,17 +57,17 @@ function requireNonce(c: Context<AppEnv>): string {
 // is not enabled on either host; if it ever is, script-src needs
 // https://static.cloudflareinsights.com and connect-src https://cloudflareinsights.com.
 //
-// Images: Crystal renders no remote images, so img-src is just 'self' plus data:
-// for the shared .form-select chevron, which PRISM_CSS draws with an inline SVG
-// URI. Style *attributes* are allowed (the
-// svgIcon/sparkle helpers and the per-row fallback tiles are full of them): an
-// attribute cannot run script, and every value interpolated into one is escaped.
-// style-src-attr is a CSP3 directive, so browsers that predate it (Safari < 15.4,
-// Firefox < 116) ignore it and apply the nonce-only style-src to style="…" instead,
-// dropping those attributes — cosmetic on this site and accepted, because the
-// alternative, 'unsafe-inline' in style-src, would defeat the policy for every
-// browser to spare those. Report-only was skipped deliberately — two pages, a
-// browser proof before deploy, and `wrangler rollback` as the undo.
+// Images: Crystal renders no remote images, so img-src is just 'self', plus data:,
+// which no page needs any more.
+// Style *attributes* are allowed: each icon and sparkle SVG carries a fixed one
+// (flex-shrink:0), and an attribute cannot run script. style-src-attr is a CSP3
+// directive, so browsers that predate it (Safari < 15.4, Firefox < 116) ignore it
+// and apply the nonce-only style-src to style="…" instead, dropping those
+// attributes — cosmetic on this site (an icon squeezed in a narrow row) and
+// accepted, because the alternative, 'unsafe-inline' in style-src, would defeat
+// the policy for every browser to spare those. Report-only was skipped
+// deliberately — two pages, a browser proof before deploy, and
+// `wrangler rollback` as the undo.
 //
 // The CSP hygiene guard (tools/nova/src/csp-hygiene.test.ts, run via Nova's
 // `check`) scans tools/crystal/src too, so a stray inline handler or an un-nonced

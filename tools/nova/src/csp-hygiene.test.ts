@@ -9,8 +9,8 @@
 // tools/shared/web (Crystal's pages are covered here rather than duplicating the
 // walker in its own suite). Forbidden anywhere:
 //   * an inline event-handler attribute (` onclick="`, ` onerror="`, …)
-//   * a `<script>`/`<style>` opening tag outside the three shared modules that own
-//     inline tags and stamp the nonce on them (page-shell.ts, studio-shell.ts, theme.ts)
+//   * a `<script>`/`<style>` opening tag outside studio-shell.ts, the one shared module
+//     that owns inline tags and stamps the nonce on them
 //   * `eval(` / `new Function(`, which no nonce can ever allow
 //
 // Comment lines are skipped: prose *about* an inline handler or a `<script>` tag
@@ -27,8 +27,8 @@ const toolsRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 /** Directories whose sources must satisfy the policy, relative to tools/. */
 const SCANNED_DIRS = ['nova/src', 'crystal/src', 'shared/web'];
 
-/** The only three modules allowed to emit an inline tag; each stamps the nonce on it. */
-const INLINE_TAG_OWNERS = new Set(['shared/web/page-shell.ts', 'shared/web/studio-shell.ts', 'shared/web/theme.ts']);
+/** The only module allowed to emit an inline tag: the page shell, which stamps the nonce on each. */
+const INLINE_TAG_OWNERS = new Set(['shared/web/studio-shell.ts']);
 
 const INLINE_HANDLER = / on[a-z]+="/;
 const INLINE_TAG = /<\s*(script|style)\b/i;
@@ -76,7 +76,7 @@ for (const dir of SCANNED_DIRS) {
       );
       assert(
         INLINE_TAG_OWNERS.has(rel) || !INLINE_TAG.test(line),
-        `${where}: inline <script>/<style> tag outside the shared page shells — only page-shell.ts, studio-shell.ts and theme.ts emit them, because only they stamp the nonce\n    ${line.trim()}`,
+        `${where}: inline <script>/<style> tag outside the shared page shell — only studio-shell.ts emits them, because only it stamps the nonce\n    ${line.trim()}`,
       );
       assert(
         !DYNAMIC_EVAL.test(line),
