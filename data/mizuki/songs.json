@@ -22996,7 +22996,7 @@
     "id": "song-1756",
     "workId": "work-song-1756",
     "title": "黃昏市長",
-    "originalArtist": "糜先生",
+    "originalArtist": "麋先生",
     "tags": [],
     "performances": [
       {
@@ -29181,6 +29181,13 @@
         "endTimestamp": 5501
       },
       {
+        "id": "p1734-1",
+        "streamId": "stream-2023-06-16",
+        "videoId": "eaZ7LLySC_0",
+        "timestamp": 5980,
+        "endTimestamp": 6155
+      },
+      {
         "id": "p757-1",
         "streamId": "stream-2022-04-30",
         "videoId": "oX5aFQQlS1k",
@@ -33207,13 +33214,6 @@
         "endTimestamp": 8329
       },
       {
-        "id": "p1552-2",
-        "streamId": "stream-2025-11-08",
-        "videoId": "gk-PHVQ-p-A",
-        "timestamp": 1208,
-        "endTimestamp": 1476
-      },
-      {
         "id": "p4-3",
         "streamId": "stream-2025-08-28",
         "videoId": "gEldkCwzlfs",
@@ -33226,6 +33226,25 @@
         "videoId": "lVAiHsvF8z8",
         "timestamp": 1720,
         "endTimestamp": 2028
+      }
+    ]
+  },
+  {
+    "id": "song-799",
+    "workId": "work-song-fbff3b8e",
+    "title": "Dear",
+    "originalArtist": "19-iku-",
+    "tags": [
+      "language:ja",
+      "source:vocaloid"
+    ],
+    "performances": [
+      {
+        "id": "p1552-2",
+        "streamId": "stream-2025-11-08",
+        "videoId": "gk-PHVQ-p-A",
+        "timestamp": 1208,
+        "endTimestamp": 1476
       },
       {
         "id": "p1552-1",
@@ -34375,6 +34394,31 @@
     ],
     "performances": [
       {
+        "id": "p1167-2",
+        "streamId": "stream-2024-07-03",
+        "videoId": "It4TMmc2l54",
+        "timestamp": 8895,
+        "endTimestamp": 9195
+      },
+      {
+        "id": "p1167-1",
+        "streamId": "stream-2022-03-25",
+        "videoId": "kCGHzhncYmA",
+        "timestamp": 4857,
+        "endTimestamp": 5157
+      }
+    ]
+  },
+  {
+    "id": "song-1855",
+    "workId": "work-song-1855",
+    "title": "Fairytale, [reunion]",
+    "originalArtist": "buzzG",
+    "tags": [
+      "language:ja"
+    ],
+    "performances": [
+      {
         "id": "p2769-1",
         "streamId": "stream-2025-03-21",
         "videoId": "bTbqEJt-cE8",
@@ -34389,25 +34433,11 @@
         "endTimestamp": 8470
       },
       {
-        "id": "p1167-2",
-        "streamId": "stream-2024-07-03",
-        "videoId": "It4TMmc2l54",
-        "timestamp": 8895,
-        "endTimestamp": 9195
-      },
-      {
         "id": "p1855-1",
         "streamId": "stream-2023-09-09",
         "videoId": "5hZaVmxNN1Q",
         "timestamp": 3701,
         "endTimestamp": 3998
-      },
-      {
-        "id": "p1167-1",
-        "streamId": "stream-2022-03-25",
-        "videoId": "kCGHzhncYmA",
-        "timestamp": 4857,
-        "endTimestamp": 5157
       }
     ]
   },
@@ -37850,7 +37880,7 @@
     "id": "song-2580",
     "workId": "work-song-2580",
     "title": "Jingle Bells",
-    "originalArtist": "Jingle Bells",
+    "originalArtist": "James Lord Pierpont",
     "tags": [],
     "performances": [
       {
@@ -59918,24 +59948,6 @@
     ]
   },
   {
-    "id": "song-1734",
-    "workId": "work-song-1734",
-    "title": "ホール・ニュー・ワールド",
-    "originalArtist": "Naomi Scott & Mena Massoud",
-    "tags": [
-      "language:ja"
-    ],
-    "performances": [
-      {
-        "id": "p1734-1",
-        "streamId": "stream-2023-06-16",
-        "videoId": "eaZ7LLySC_0",
-        "timestamp": 5980,
-        "endTimestamp": 6155
-      }
-    ]
-  },
-  {
     "id": "song-1085",
     "workId": "work-song-1085",
     "title": "ぽかぽかの星",
@@ -61715,7 +61727,7 @@
     "id": "song-1737",
     "workId": "work-song-1737",
     "title": "リメンバー・ミー",
-    "originalArtist": "豐原江理佳",
+    "originalArtist": "石橋陽彩",
     "tags": [
       "language:ja"
     ],
