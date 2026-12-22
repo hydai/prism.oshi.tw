@@ -3,8 +3,9 @@
  * what a client module is, see tools/shared/web/client/storage.ts. It works on the markup of
  * renderStatusPage (../status-page.ts), keeps its entries in the store of TRACKING_JS, draws progress
  * with STEPS_JS, reads a video's ID with `videoIdOf`, builds nodes and reads the page's address with
- * the helpers of DOM_JS, and toasts and draws the × with the shell's `showToast` and `closeIcon`: a
- * script that uses it carries DOM_JS, TRACKING_JS, STEPS_JS and VIDEO_URL_JS, and runs on a shell page.
+ * the helpers of DOM_JS, and toasts, draws the × and takes a held Enter with the shell's `showToast`,
+ * `closeIcon` and `ignoreHeldEnter`: a script that uses it carries DOM_JS, TRACKING_JS, STEPS_JS and
+ * VIDEO_URL_JS, and runs on a shell page.
  *
  * Declares:
  * - `initMine(win, doc, store, now)`: fills the card and shows it; an unusable store leaves it hidden.
@@ -424,9 +425,7 @@ function initMine(win, doc, store, now) {
   var card = doc.getElementById('mine');
   // A held key presses once. 移除 hands focus to the next entry's 移除, which the repeats of Enter would
   // press in turn; a space presses only when it is released.
-  card.addEventListener('keydown', function (event) {
-    if (event.repeat && event.key === 'Enter') event.preventDefault();
-  });
+  ignoreHeldEnter(card);
   // Back from the back/forward cache the page is as it was left, while the store may have moved on.
   win.addEventListener('pageshow', function (event) {
     if (event.persisted) mineRender(ctx);

@@ -18,6 +18,8 @@
  *   `anchor` and focuses the cancel button, the safe choice. Resolves `true` on confirm, `false` on
  *   cancel or Escape; either way the popover is removed and focus returns to `anchor`. Asking again
  *   while a question is open settles the open one as `false`, so there is never more than one.
+ * - `declineConfirm(part)`: answers the question that is open in `part`, a part of the page, as its cancel button
+ *   does. With none there it does nothing.
  * - `copyText(win, text)`: copies through `win.navigator.clipboard.writeText`; resolves `true`, or
  *   `false` for any failure (no clipboard, a refused or a throwing write).
  * - `showFieldError(input, message)`: puts a `p.field-error` with the id `<input.id>-error` at the end
@@ -172,6 +174,11 @@ function confirmInPage(anchor, options) {
     parent.insertBefore(pop, anchor.nextSibling);
     declineButton.focus();
   });
+}
+
+function declineConfirm(part) {
+  var decline = part.querySelector('.confirm-pop > .btn-ghost');
+  if (decline) decline.click();
 }
 
 function copyText(win, text) {

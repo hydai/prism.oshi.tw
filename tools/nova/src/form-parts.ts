@@ -1,7 +1,7 @@
 /**
- * What the forms on `/` and `/vod` share in the card beside them, as server markup with its stylesheet: the
- * list 送出前檢查 and the Turnstile widget. ./client/precheck keeps both up to date and finds them by these ids
- * and attributes.
+ * What the forms on `/` and `/vod` share: the list 送出前檢查 and the Turnstile widget in the card beside each, as
+ * server markup, and the rules that both pages add to the shell's stylesheet. ./client/precheck keeps the list
+ * and the widget up to date and finds them by these ids and attributes.
  */
 import { escapeHtml } from '../../shared/web/html';
 import { svgIcon } from '../../shared/web/theme';
@@ -32,7 +32,10 @@ export function turnstileHtml(siteKey: string): string {
   return `<div class="cf-turnstile" data-sitekey="${escapeHtml(siteKey)}" data-theme="auto" data-callback="novaTurnstileDone" data-expired-callback="novaTurnstileLost" data-error-callback="novaTurnstileLost"></div>`;
 }
 
-/** The list's styles, for a page's `pageCss`. The shell keeps room for the widget (`.cf-turnstile`). */
+/**
+ * The forms' styles, for a page's `pageCss`: the list, the state under a URL field, a refusal's text and a question
+ * in a Note. The shell keeps room for the widget (`.cf-turnstile`).
+ */
 export const FORM_PARTS_CSS = `
 #precheck { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
 #precheck > li { display: flex; align-items: flex-start; gap: 8px; }
@@ -48,4 +51,12 @@ export const FORM_PARTS_CSS = `
 #precheck [data-icon="error"] { color: var(--tone-danger-fg); }
 #precheck > [data-state="todo"] > .check-text { color: var(--fg-muted); }
 .check-text { min-width: 0; overflow-wrap: anywhere; }
+
+#url-state, #channel-state { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+#refusal-text { overflow-wrap: anywhere; }
+/* A question in a Note takes a line of its own, under the text and the button it hangs on; the draft's Note keeps that button in a box, which must not grow with it. */
+.note > .confirm-pop { flex-basis: 100%; }
+.note .confirm-pop { margin-top: 0; }
+.note-actions { display: contents; }
+.note-actions > .btn { margin-left: auto; }
 `;

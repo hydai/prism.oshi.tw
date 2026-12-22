@@ -12,10 +12,12 @@ import { studioShell } from '../../shared/web/studio-shell';
 import { svgIcon } from '../../shared/web/theme';
 import { PRISM_URL, type ToolOrigins } from '../../shared/web/tool-nav';
 import { DOM_JS } from './client/dom';
+import { FORM_SEND_JS } from './client/form-send';
 import { IMAGE_FALLBACK_JS } from './client/image-fallback';
 import { PICKER_JS } from './client/picker';
 import { PRECHECK_JS } from './client/precheck';
 import { RECEIPT_JS } from './client/receipt';
+import { RESEND_JS } from './client/resend';
 import { SONG_CHECKS_JS } from './client/song-checks';
 import { SONG_PARSE_JS } from './client/song-parse';
 import { STEPS_JS } from './client/steps';
@@ -50,7 +52,6 @@ const PAGE_CSS = `
 /* The two stack where a column would be too narrow for the placeholder of 備註. */
 .date-note { display: grid; grid-template-columns: repeat(auto-fit, minmax(172px, 1fr)); gap: 12px; }
 #video-url { min-height: 52px; font-size: 12.5px; }
-#url-state { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 #video-strip {
   grid-column: 1 / -1;
   display: flex;
@@ -73,12 +74,6 @@ span.strip-picture { display: grid; place-items: center; background: var(--tone-
 .text-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 650; text-decoration: none; }
 .text-link:hover { text-decoration: underline; }
 #songs-textarea { font-size: 12.5px; line-height: 1.6; }
-#refusal-text { overflow-wrap: anywhere; }
-/* A question in a Note takes a line of its own, under the text and the button it hangs on; the draft's Note keeps that button in a box, which must not grow with it. */
-.note > .confirm-pop { flex-basis: 100%; }
-.note .confirm-pop { margin-top: 0; }
-.note-actions { display: contents; }
-.note-actions > .btn { margin-left: auto; }
 #songs-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
 #songs-box { overflow: hidden; border: 1px solid var(--line-soft); border-radius: 14px; background: var(--field); }
@@ -187,8 +182,8 @@ const VOD_SCRIPT = String.raw`
   // ?si=) is still that list. A submission sends it back as base_revision while the VTuber and the video still
   // match, so Nova can refuse the correction (list_changed) if that list changed since.
   var loaded = null;
-  // The stored submission that this form answers (?resend=): its id, or null.
-  var resendOf = null;
+  // ?resend= (client/resend.ts): the stored submission that this form answers, and the start from what was sent.
+  var resend = null;
   // The VTuber and the video that the Note speaks of, or null while it is hidden.
   var noteOf = null;
   // The songs of the textarea as the table shows them: what the parser reads, the checks and the table rows.
@@ -377,13 +372,7 @@ const VOD_SCRIPT = String.raw`
   // is declined once it is out of sight, where the button that asked it cannot take focus back.
   function putAway(note) {
     note.hidden = true;
-    declineIn(note);
-  }
-
-  // Answers the question that is open in this part of the page, if there is one, with 取消.
-  function declineIn(part) {
-    var decline = part.querySelector('.confirm-pop > .btn-ghost');
-    if (decline) decline.click();
+    declineConfirm(note);
   }
 
   // --- The songs ---
@@ -634,27 +623,13 @@ const VOD_SCRIPT = String.raw`
       label: body.stream_title || (video && video.videoId === now.videoId ? video.title : ''),
       songCount: checkSummary(checks).parsed,
       warnings: receiptWarnings(checks),
-      resendOf: resendOf
+      resendOf: resend.id()
     };
 
     setSending(true);
-    var res = null;
-    var data = null;
-    try {
-      res = await fetch('/vod/api/submit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-      });
-      // The server verifies this Turnstile token before anything that can refuse the list, and a token works once:
-      // without a fresh one, the corrected list the contributor submits next would be refused. Reset before the
-      // body is read, so a refusal whose body does not parse gets one too.
-      if (!res.ok) resetTurnstile(window, document);
-      data = await res.json();
-    } catch (e) {
-      // With no answer that can be read, the server may have used the token all the same.
-      if (!res || res.ok) resetTurnstile(window, document);
-    }
+    var answer = await postForm(window, document, '/vod/api/submit', body);
+    var res = answer.res;
+    var data = answer.data;
     await pressOver();
     setSending(false);
     if (res && !res.ok) showRefusal(res, data || {}, sent);
@@ -735,20 +710,9 @@ const VOD_SCRIPT = String.raw`
       againHref: '/vod',
       prismHref: ${JSON.stringify(PRISM_URL)}
     });
-    // The widget goes with the form; taken down first, it does not go on refreshing a token nobody will use.
-    try {
-      if (window.turnstile) window.turnstile.remove(form.querySelector('.cf-turnstile'));
-    } catch (e) {
-      // The VOD is sent: whatever Cloudflare's script does here, its id still has to reach the page.
-    }
     // What was typed while the request was out is not summed up over the receipt.
     clearTimeout(summaryTimer);
-    form.replaceWith(receipt);
-    receipt.querySelector('h2').focus();
-    // A reload must not fill the form with what was just sent again.
-    domForgetAddressId(window, 'resend');
-    // Only now that the receipt with the id is in place: until then the draft is all the visitor has to go by.
-    draft.deleteDraft();
+    putReceipt(window, form, receipt, draft);
   }
 
   // --- The draft, and ?resend= ---
@@ -772,13 +736,7 @@ const VOD_SCRIPT = String.raw`
     var list = kept.revision || {};
     var isList = typeof list.slug === 'string' && typeof list.videoId === 'string' && typeof list.revision === 'string';
     loaded = isList ? { slug: list.slug, videoId: list.videoId, revision: list.revision } : null;
-    if (extra === null) {
-      // 清除草稿 ends the answer to the address's entry as well, and the question whether to begin one: a reload must
-      // not start either again.
-      declineIn(videoCard);
-      if (resendOf && resendOf === domAddressId(window, 'resend')) domForgetAddressId(window, 'resend');
-    }
-    resendOf = isTrackableId(kept.resendOf) && trackKindOf(kept.resendOf) === 'vod' ? kept.resendOf : null;
+    resend.take(extra);
   }
 
   // What a stored submission can fill in, by field name: all that was typed, or the VTuber and the video of one
@@ -790,49 +748,19 @@ const VOD_SCRIPT = String.raw`
     return { streamer_slug: entry.vtuber.slug, video_url: 'https://www.youtube.com/watch?v=' + entry.videoId };
   }
 
-  // This answers the link that was followed, not a press: it heads the first card, where the page opens, so nothing
-  // scrolls to it. It is about no field, so it stays, and nothing moves up under one that is being typed in.
-  function sayNothingToFill() {
-    var message = '這個瀏覽器沒有這筆提交的內容，請重新填寫。';
-    var note = domEl(document, 'div', 'note tone-info');
-    note.appendChild(domEl(document, 'span', '', message));
-    videoCard.insertBefore(note, videoCard.firstChild);
-    announce(document, message);
-  }
-
-  async function startResend() {
-    var id = domAddressId(window, 'resend');
-    // A restored draft that already answers this entry is the later version of the same content.
-    if (!id || id === resendOf) return;
-    var fields = refillOf(store.get(id));
-    if (!fields) {
-      sayNothingToFill();
-      return;
-    }
-    if (draft.restored) {
-      // Beside the draft Note's 清除草稿, so that focus has a place to return to.
-      var replace = await confirmInPage(videoCard.querySelector('.note .btn'), {
-        message: '要用上次送出的內容取代目前的草稿嗎？',
-        confirmLabel: '取代',
-        cancelLabel: '取消'
-      });
-      if (!replace) {
-        // The draft stays, with whatever it answers, unless 清除草稿 took it. A reload does not ask again.
-        domForgetAddressId(window, 'resend');
-        return;
-      }
-      draft.clear();
-    }
-    // Filled without an event, so it is no draft until it is edited: the entry still holds what it came from,
-    // and a draft nobody typed would bring the question up on the next visit. No list counts as loaded: one that
-    // did went with the draft.
-    fillDraftFields(form, fields);
-    resendOf = id;
-    resync();
-  }
-
   initImageFallback(document);
   initTurnstileCheck(window, document);
+  resend = initResend({
+    win: window,
+    form: form,
+    host: videoCard,
+    kind: 'vod',
+    fieldsOf: function (id) {
+      return refillOf(store.get(id));
+    },
+    // No list counts as loaded in what this fills in: one that did went with the draft it replaced.
+    onFill: resync
+  });
   draft = initFormDraft({
     win: window,
     doc: document,
@@ -841,12 +769,13 @@ const VOD_SCRIPT = String.raw`
     skip: [],
     noteHost: videoCard,
     getExtra: function () {
-      return loaded || resendOf ? { revision: loaded, resendOf: resendOf } : null;
+      var answering = resend.id();
+      return loaded || answering ? { revision: loaded, resendOf: answering } : null;
     },
     setExtra: takeExtra,
     onRestore: resync
   });
-  startResend();
+  resend.start(draft);
 })();
 `;
 
@@ -982,7 +911,7 @@ export function renderVodPage(siteKey: string, streamers: PickerStreamer[], nonc
     headerAction: `<a href="/status">查看我的提交狀態${svgIcon('arrowRight', 15)}</a>`,
     body: formBody(siteKey, streamers, origins),
     pageCss: `${PAGE_CSS}${PICKER_CSS}${FORM_PARTS_CSS}`,
-    script: `${DRAFTS_JS}${DOM_JS}${IMAGE_FALLBACK_JS}${TRACKING_JS}${STEPS_JS}${RECEIPT_JS}${VIDEO_URL_JS}${SONG_PARSE_JS}${SONG_CHECKS_JS}${PICKER_JS}${PRECHECK_JS}${VOD_SCRIPT}`,
+    script: `${DRAFTS_JS}${DOM_JS}${IMAGE_FALLBACK_JS}${TRACKING_JS}${STEPS_JS}${RECEIPT_JS}${VIDEO_URL_JS}${SONG_PARSE_JS}${SONG_CHECKS_JS}${PICKER_JS}${PRECHECK_JS}${FORM_SEND_JS}${RESEND_JS}${VOD_SCRIPT}`,
     turnstile: true,
     nonce,
   });
