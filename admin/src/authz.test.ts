@@ -148,6 +148,16 @@ const PROTECTED_ROUTES: Route[] = [
       },
     },
   },
+  {
+    method: 'POST',
+    path: '/api/harmonize/distinct-works',
+    body: { workIds: ['work-1'], otherWorkIds: ['work-2'], revision: 1 },
+  },
+  {
+    method: 'POST',
+    path: '/api/harmonize/distinct-works/undo',
+    body: { workIds: ['work-1', 'work-2'], revision: 1 },
+  },
   { method: 'GET', path: '/api/vod-export/status' },
   { method: 'POST', path: '/api/vod-export/preview' },
   { method: 'GET', path: '/api/vod-export/candidates/00000000-0000-4000-8000-000000000000' },
@@ -273,6 +283,15 @@ async function testHarmonizerRejectsInvalidWorkMergeConfirmation(): Promise<void
   assertEqual(malformedDb.prepareCalls, 0, 'malformed confirmation is rejected before D1');
 }
 
+async function testHarmonizerRejectsMalformedMarks(): Promise<void> {
+  for (const path of ['/api/harmonize/distinct-works', '/api/harmonize/distinct-works/undo']) {
+    const db = new RecordingD1();
+    const res = await app.request(path, reqInit({ method: 'POST', path, body: {} }, CURATOR), envFor(db));
+    assertEqual(res.status, 400, `POST ${path} refuses a body without works`);
+    assertEqual(db.prepareCalls, 0, `POST ${path} refuses it before D1`);
+  }
+}
+
 async function main(): Promise<void> {
   await testContributorStillAuthenticates();
   await testContributorRetainsReadOnlyStampAccess();
@@ -280,6 +299,7 @@ async function main(): Promise<void> {
   await testContributorBlockedFromStampMutations();
   await testVodExportMutationRequiresAuthenticityHeader();
   await testHarmonizerRejectsInvalidWorkMergeConfirmation();
+  await testHarmonizerRejectsMalformedMarks();
   console.log('✓ curator-only Admin routes and VOD export CSRF boundaries');
 }
 

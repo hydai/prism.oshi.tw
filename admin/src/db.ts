@@ -1805,11 +1805,19 @@ export async function getPerformanceWithSong(
 
 // --- Stats ---
 
-import type { StatusCounts, HarmonizeSongEntry, HarmonizeArtistEntry, SimilarityGroup, HarmonizeMatchType } from '../shared/types';
+import type {
+  DistinctWorkPair,
+  StatusCounts,
+  HarmonizeSongEntry,
+  HarmonizeArtistEntry,
+  SimilarityGroup,
+  HarmonizeMatchType,
+} from '../shared/types';
 import { normalizeForMatching, normalizeAggressive } from '../shared/normalize';
 import { unionSimilarKeys } from '../shared/fuzzy-grouping';
 import { groupSimilarSongs } from '../shared/song-groups';
 import { UnionFind } from '../shared/union-find';
+import { distinctPairsOf, distinctPairsStatement } from './distinct-works';
 
 interface StatusCountRow {
   status: Status;
@@ -1998,15 +2006,21 @@ interface SongWithPerfCount {
 /**
  * Scan one streamer's songs for merge candidates. The catalog revision is read
  * in the same batch as the songs, so the caller can bind a later merge to the
- * exact snapshot the curator reviewed.
+ * exact snapshot the curator reviewed. Songs on works marked as different are
+ * not suggested to each other; the marks of this channel come back beside the
+ * groups.
  */
 export async function getSongSimilarityGroups(
   db: D1Database,
   streamerId: string,
   mode: HarmonizeMatchType,
   threshold: number,
-): Promise<{ groups: SimilarityGroup<HarmonizeSongEntry>[]; revision: number }> {
-  const [stateResult, songResult] = await db.batch([
+): Promise<{
+  groups: SimilarityGroup<HarmonizeSongEntry>[];
+  revision: number;
+  distinctPairs: DistinctWorkPair[];
+}> {
+  const [stateResult, songResult, pairsResult] = await db.batch([
     db.prepare('SELECT revision FROM work_match_state WHERE id = 1'),
     db.prepare(
       `SELECT s.id, link.work_id, s.title, s.original_artist, s.status, s.created_at,
@@ -2015,6 +2029,7 @@ export async function getSongSimilarityGroups(
        LEFT JOIN song_work_links AS link ON link.song_id = s.id
        WHERE s.streamer_id = ?`,
     ).bind(streamerId),
+    distinctPairsStatement(db, streamerId),
   ]);
 
   const state = stateResult.results[0] as { revision?: number | string } | undefined;
@@ -2034,7 +2049,8 @@ export async function getSongSimilarityGroups(
     performanceCount: r.perf_count,
   }));
 
-  return { groups: groupSimilarSongs(entries, [], { mode, threshold }), revision };
+  const distinctPairs = distinctPairsOf(pairsResult);
+  return { groups: groupSimilarSongs(entries, distinctPairs, { mode, threshold }), revision, distinctPairs };
 }
 
 export async function getArtistSimilarityGroups(
@@ -2159,6 +2175,8 @@ export interface MergeSongsResult {
   relinkedSongs: number;
   /** Catalog revision this merge left behind; bind the next merge to it. */
   revision: number;
+  /** The channel's marks as this merge left them: those of a retired work are on the canonical one now. */
+  distinctPairs: DistinctWorkPair[];
 }
 
 const MERGED_STATUS_PRIORITY: Status[] = [
@@ -2550,11 +2568,15 @@ export async function mergeSongs({
     );
   }
 
-  // The cleanup is the last mutating statement; the read that follows it is in
+  // The cleanup is the last mutating statement; the reads that follow it are in
   // the same batch, so the revision handed back cannot miss a write that
   // landed between this merge and a caller's next one. A scan therefore stays
-  // usable for several merges while still detecting anyone else's edit.
+  // usable for several merges while still detecting anyone else's edit. The
+  // marks are read here too: a query after the batch could fail and report a
+  // merge that has landed as failed.
   statements.push(prepareMergeGuardCleanup(db, guard.guardToken));
+  const marksIndex = statements.length;
+  statements.push(distinctPairsStatement(db, streamerId));
   const revisionIndex = statements.length;
   statements.push(db.prepare('SELECT revision FROM work_match_state WHERE id = 1'));
 
@@ -2579,6 +2601,7 @@ export async function mergeSongs({
     mergedWorks: workDeleteIndex === null ? 0 : batchResults[workDeleteIndex].meta.changes,
     relinkedSongs: workRelinkIndex === null ? 0 : batchResults[workRelinkIndex].meta.changes,
     revision: revisionAfterMerge,
+    distinctPairs: distinctPairsOf(batchResults[marksIndex]),
   };
 }
 

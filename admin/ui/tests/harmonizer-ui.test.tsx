@@ -118,6 +118,7 @@ const SCAN: HarmonizeSongsResponse = {
   groups: [FLY, SING, KOI, BLUE],
   stats: { totalSongs: 40, groupCount: 4, affectedSongs: 9 },
   revision: 7,
+  distinctPairs: [],
 };
 
 // --- Artist fixtures: four groups; each suggests its most-used spelling ---
@@ -251,6 +252,7 @@ function mergeReply(mergedSongs: number, revision: number): Reply {
     mergedWorks: 0,
     relinkedSongs: 0,
     revision,
+    distinctPairs: [],
   };
   return { status: 200, body };
 }
@@ -1133,7 +1135,7 @@ async function main(): Promise<void> {
     const { container } = app;
     const hint = 'Try Fuzzy mode, or a lower threshold, to catch looser matches.';
 
-    server.replies.songs.push({ status: 200, body: { groups: [], stats: { totalSongs: 40, groupCount: 0, affectedSongs: 0 }, revision: 7 } });
+    server.replies.songs.push({ status: 200, body: { groups: [], stats: { totalSongs: 40, groupCount: 0, affectedSongs: 0 }, revision: 7, distinctPairs: [] } });
     await click(buttonNamed(sectionOf(container, 'Similar songs'), 'Scan now'), 'the songs Scan now');
     const songs = sectionOf(container, 'Similar songs');
     assert(songs.querySelector('ul[aria-label="Similar song groups"]') === null, 'no group list without groups');

@@ -957,9 +957,10 @@ async function testMergeSongsMergesGlobalWorksAcrossVtubers(): Promise<void> {
     statementIndex(/UPDATE\s+song_work_links/i) < statementIndex(/DELETE\s+FROM\s+works/i),
     'every VTuber song bridge moves before the source work is deleted',
   );
-  // Guard insert + set-based mutations + guard cleanup + the post-merge
-  // revision read: a constant, independent of how many songs or works merge.
-  assert(fakeDb.batchStatements.length <= 13, 'set-based global merge stays within a small D1 batch');
+  // Guard insert + set-based mutations + guard cleanup + the post-merge reads
+  // of the revision and the marks: a constant, independent of how many songs or
+  // works merge.
+  assert(fakeDb.batchStatements.length <= 14, 'set-based global merge stays within a small D1 batch');
 }
 
 async function testMergeSongsRevalidatesReviewedStateInsideBatch(): Promise<void> {
@@ -1042,7 +1043,7 @@ async function testMergeSongsRevalidatesReviewedStateInsideBatch(): Promise<void
     '["source-reviewed"]',
     'guard binds every reviewed source work tag set',
   );
-  const mutations = fakeDb.batchStatements.slice(1, -2);
+  const mutations = fakeDb.batchStatements.slice(1, -3);
   assert(mutations.length > 0, 'the guarded merge still prepares its mutation set');
   assert(
     mutations.every((statement) => (
@@ -1053,7 +1054,7 @@ async function testMergeSongsRevalidatesReviewedStateInsideBatch(): Promise<void
   );
   assert(
     /DELETE\s+FROM\s+merge_guards\s+WHERE\s+guard_token\s*=\s*\?/i
-      .test(fakeDb.batchStatements.at(-2)?.sql ?? ''),
+      .test(fakeDb.batchStatements.at(-3)?.sql ?? ''),
     'the transaction removes its short-lived guard token after the merge',
   );
 }
@@ -1119,8 +1120,8 @@ async function testMergeSongsFencesOnTheScannedCatalogRevision(): Promise<void> 
   );
   assert(
     /DELETE\s+FROM\s+merge_guards\s+WHERE\s+guard_token\s*=\s*\?/i
-      .test(currentDb.batchStatements.at(-2)?.sql ?? ''),
-    'the guard cleanup stays the last mutating statement, right before that read',
+      .test(currentDb.batchStatements.at(-3)?.sql ?? ''),
+    'the guard cleanup stays the last mutating statement, right before the reads of the marks and the revision',
   );
   const guardInsert = currentDb.batchStatements[0];
   assert(

@@ -11,8 +11,16 @@
 // parser — and rejects everything else with a message naming the field that
 // failed. None of them throw; a bad shape is always a returned { error }.
 
-import { NOVA_STATUSES } from '../shared/types';
-import type { NovaStatus, NovaSubmission, NovaVodSubmission, Status, StreamCredit } from '../shared/types';
+import { HARMONIZE_MERGE_SOURCE_LIMIT, NOVA_STATUSES } from '../shared/types';
+import type {
+  HarmonizeDistinctBody,
+  HarmonizeDistinctUndoBody,
+  NovaStatus,
+  NovaSubmission,
+  NovaVodSubmission,
+  Status,
+  StreamCredit,
+} from '../shared/types';
 import type { CorrectionApplyBody, CorrectionOperation, CorrectionSkipped } from '../shared/vod-correction';
 import { NOVA_SUBMISSION_EDITABLE_FIELDS, NOVA_VOD_EDITABLE_FIELDS } from './nova-db';
 import type { NovaEditableField, NovaVodEditableField } from './nova-db';
@@ -744,6 +752,48 @@ export function parseHarmonizeApplyBody(value: unknown): { updates: HarmonizeApp
     });
   }
   return { updates };
+}
+
+// --- Harmonizer: marks of different songs ---
+
+function parseWorkIds(value: unknown, field: string): string[] | { error: string } {
+  if (!Array.isArray(value) || value.length === 0 || value.length > HARMONIZE_MERGE_SOURCE_LIMIT) {
+    return { error: `Invalid ${field}: expected 1 to ${HARMONIZE_MERGE_SOURCE_LIMIT} work IDs` };
+  }
+  const workIds: string[] = [];
+  for (const item of value as unknown[]) {
+    if (typeof item !== 'string' || item.trim().length === 0) {
+      return { error: `Invalid ${field}: expected non-empty strings` };
+    }
+    workIds.push(item.trim());
+  }
+  return workIds;
+}
+
+/** POST /api/harmonize/distinct-works: two sides, neither empty, without a work on both. */
+export function parseHarmonizeDistinctBody(value: unknown): HarmonizeDistinctBody | { error: string } {
+  if (!isUnknownRecord(value)) return { error: 'Request body must be an object' };
+  const workIds = parseWorkIds(value.workIds, 'workIds');
+  if (!Array.isArray(workIds)) return workIds;
+  const otherWorkIds = parseWorkIds(value.otherWorkIds, 'otherWorkIds');
+  if (!Array.isArray(otherWorkIds)) return otherWorkIds;
+  const oneSide = new Set(workIds);
+  if (otherWorkIds.some((workId) => oneSide.has(workId))) {
+    return { error: 'Invalid otherWorkIds: a work cannot be on both sides' };
+  }
+  if (!isNonNegativeInteger(value.revision)) return { error: 'Invalid revision: expected an integer >= 0' };
+  return { workIds, otherWorkIds, revision: value.revision };
+}
+
+/** POST /api/harmonize/distinct-works/undo: the two works of one mark. */
+export function parseHarmonizeDistinctUndoBody(value: unknown): HarmonizeDistinctUndoBody | { error: string } {
+  if (!isUnknownRecord(value)) return { error: 'Request body must be an object' };
+  const workIds = parseWorkIds(value.workIds, 'workIds');
+  if (!Array.isArray(workIds)) return workIds;
+  const [first, second] = workIds;
+  if (workIds.length !== 2 || first === second) return { error: 'Invalid workIds: expected two different work IDs' };
+  if (!isNonNegativeInteger(value.revision)) return { error: 'Invalid revision: expected an integer >= 0' };
+  return { workIds: [first, second], revision: value.revision };
 }
 
 // --- Pipeline: extract ---

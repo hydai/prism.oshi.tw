@@ -17,6 +17,8 @@ import {
   parseExtractImportBody,
   parsePasteImportBody,
   parseHarmonizeApplyBody,
+  parseHarmonizeDistinctBody,
+  parseHarmonizeDistinctUndoBody,
   parsePipelineExtractBody,
   parseCorrectionApplyBody,
 } from './parse';
@@ -424,6 +426,8 @@ function main(): void {
   testParseCreateStreamBodyEnforcesDateFormat();
   testParsePasteImportBodyGuardsTheReplaceFlag();
   testParseHarmonizeApplyBodyValidatesEveryUpdate();
+  testParseHarmonizeDistinctBodyValidatesBothSides();
+  testParseHarmonizeDistinctUndoBodyNamesOnePair();
 
   console.log('✓ parse.ts: every legacy route body is validated against what the UI sends and rejects malformed shapes by name');
 }
@@ -693,6 +697,43 @@ function testParsePasteImportBodyGuardsTheReplaceFlag(): void {
   assertError(parsePasteImportBody({ text: '   ' }), 'text', 'whitespace-only text');
   // "false" is truthy — it used to select the DESTRUCTIVE replace path.
   assertError(parsePasteImportBody({ text: 't', replace: 'false' }), 'replace', 'a string replace flag');
+}
+
+function testParseHarmonizeDistinctBodyValidatesBothSides(): void {
+  const body = { workIds: ['work-a'], otherWorkIds: ['work-b', 'work-c'], revision: 7 };
+  assertSameJson(
+    parseHarmonizeDistinctBody({ ...body, workIds: [' work-a '], marked_by: 'someone@example.com' }),
+    body,
+    'IDs are trimmed, and nothing else in the body is read',
+  );
+  const ids = (count: number): string[] => Array.from({ length: count }, (_, index) => `work-${index}`);
+  assertOk(parseHarmonizeDistinctBody({ ...body, workIds: ids(50) }), 'fifty works on a side');
+  assertError(parseHarmonizeDistinctBody(null), 'object', 'a body that is no object');
+  assertError(parseHarmonizeDistinctBody({}), 'workIds', 'no works');
+  assertError(parseHarmonizeDistinctBody({ ...body, workIds: [] }), 'workIds', 'an empty side');
+  assertError(parseHarmonizeDistinctBody({ ...body, workIds: ids(51) }), 'workIds', 'more works than one merge takes');
+  assertError(parseHarmonizeDistinctBody({ ...body, workIds: [''] }), 'workIds', 'an empty ID');
+  assertError(parseHarmonizeDistinctBody({ ...body, otherWorkIds: ['work-b', 7] }), 'otherWorkIds', 'an ID that is no string');
+  assertError(
+    parseHarmonizeDistinctBody({ ...body, otherWorkIds: ['work-b', ' work-a'] }),
+    'otherWorkIds',
+    'a work on both sides',
+  );
+  assertError(parseHarmonizeDistinctBody({ ...body, revision: -1 }), 'revision', 'a negative revision');
+  assertError(parseHarmonizeDistinctBody({ ...body, revision: '7' }), 'revision', 'a revision sent as text');
+}
+
+function testParseHarmonizeDistinctUndoBodyNamesOnePair(): void {
+  assertSameJson(
+    parseHarmonizeDistinctUndoBody({ workIds: ['work-b', ' work-a '], revision: 0 }),
+    { workIds: ['work-b', 'work-a'], revision: 0 },
+    'the two works in either order',
+  );
+  assertError(parseHarmonizeDistinctUndoBody({}), 'workIds', 'no works');
+  assertError(parseHarmonizeDistinctUndoBody({ workIds: ['work-a'], revision: 7 }), 'workIds', 'one work');
+  assertError(parseHarmonizeDistinctUndoBody({ workIds: ['a', 'b', 'c'], revision: 7 }), 'workIds', 'three works');
+  assertError(parseHarmonizeDistinctUndoBody({ workIds: ['work-a', 'work-a '], revision: 7 }), 'workIds', 'one work twice');
+  assertError(parseHarmonizeDistinctUndoBody({ workIds: ['work-a', 'work-b'] }), 'revision', 'no revision');
 }
 
 function testParseHarmonizeApplyBodyValidatesEveryUpdate(): void {

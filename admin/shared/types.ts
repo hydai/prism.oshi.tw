@@ -529,6 +529,8 @@ export interface HarmonizeSongsResponse {
   stats: { totalSongs: number; groupCount: number; affectedSongs: number };
   /** Catalog revision this scan saw; a merge must send it back unchanged. */
   revision: number;
+  /** The marks on the songs of this channel, newest first. The channel may have only one of the two songs. */
+  distinctPairs: DistinctWorkPair[];
 }
 
 export interface HarmonizeArtistsResponse {
@@ -562,6 +564,36 @@ export interface HarmonizeMergeResponse {
   mergedWorks: number;
   relinkedSongs: number;
   /** Catalog revision this merge left behind; send it with the next merge. */
+  revision: number;
+  /** The channel's marked pairs now: a merge moves the marks of a retired work to the one that stays. */
+  distinctPairs: DistinctWorkPair[];
+}
+
+export interface HarmonizeDistinctBody {
+  /** Every work here is a different song from every work in `otherWorkIds`. */
+  workIds: string[];
+  otherWorkIds: string[];
+  /** The `revision` of the scan the curator judged. */
+  revision: number;
+}
+
+export interface HarmonizeDistinctResponse {
+  ok: true;
+  /** The channel's marked pairs now, newest first. */
+  distinctPairs: DistinctWorkPair[];
+  /** Catalog revision this mark left behind; send it with the next request. */
+  revision: number;
+}
+
+export interface HarmonizeDistinctUndoBody {
+  /** The two works of one marked pair, in either order. */
+  workIds: [string, string];
+  revision: number;
+}
+
+export interface HarmonizeDistinctUndoResponse {
+  ok: true;
+  /** Catalog revision this undo left behind; send it with the next request. */
   revision: number;
 }
 
