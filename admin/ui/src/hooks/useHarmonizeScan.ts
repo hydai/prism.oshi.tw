@@ -35,6 +35,11 @@ export interface HarmonizeScan<Entry, Stats> {
   scan: () => Promise<HarmonizeScanResponse<Entry, Stats> | null>;
   /** Drop one group once its merge or apply has landed. */
   dropGroup: (groupId: string) => void;
+  /**
+   * Put what is left of a group, in one part or more, where the group was. The part that still has
+   * the group's canonical entry keeps it; any other gets a fresh pick, as after a scan.
+   */
+  replaceGroup: (groupId: string, parts: SimilarityGroup<Entry>[]) => void;
 }
 
 /**
@@ -88,9 +93,21 @@ export function useHarmonizeScan<Entry, Stats>(
     setCanonicals((prev) => new Map(prev).set(groupId, canonical));
   };
 
-  const dropGroup = (groupId: string) => {
-    setGroups((prev) => prev.filter((group) => group.id !== groupId));
+  const replaceGroup = (groupId: string, parts: SimilarityGroup<Entry>[]) => {
+    setGroups((prev) => prev.flatMap((group) => (group.id === groupId ? parts : [group])));
+    setCanonicals((prev) => {
+      const next = new Map(prev);
+      const canonical = prev.get(groupId);
+      for (const part of parts) {
+        // An entry's own key is what `pickCanonical` names when the entry is alone.
+        const kept = part.items.some((item) => pickCanonical([item]) === canonical);
+        next.set(part.id, kept && canonical !== undefined ? canonical : pickCanonical(part.items));
+      }
+      return next;
+    });
   };
+
+  const dropGroup = (groupId: string) => replaceGroup(groupId, []);
 
   return {
     groups,
@@ -107,5 +124,6 @@ export function useHarmonizeScan<Entry, Stats>(
     setCanonical,
     scan,
     dropGroup,
+    replaceGroup,
   };
 }

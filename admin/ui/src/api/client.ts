@@ -41,6 +41,8 @@ import type {
   HarmonizeSongsResponse,
   HarmonizeArtistsResponse,
   HarmonizeApplyBody,
+  HarmonizeDistinctBody,
+  HarmonizeDistinctResponse,
   HarmonizeMergeBody,
   HarmonizeMergeResponse,
   HarmonizeMatchType,
@@ -644,6 +646,12 @@ export const api = {
 
   harmonizeMerge: (body: HarmonizeMergeBody) =>
     request<HarmonizeMergeResponse>('/api/harmonize/merge', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+
+  harmonizeMarkDistinct: (body: HarmonizeDistinctBody) =>
+    request<HarmonizeDistinctResponse>('/api/harmonize/distinct-works', {
       method: 'POST',
       body: JSON.stringify(body),
     }),

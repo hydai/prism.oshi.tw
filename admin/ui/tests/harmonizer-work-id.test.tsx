@@ -10,6 +10,13 @@ function assert(condition: boolean, message: string): asserts condition {
   if (!condition) throw new Error(message);
 }
 
+/** Two values equal as JSON; the message shows both when they are not. */
+function same(actual: unknown, expected: unknown, message: string): void {
+  const got = JSON.stringify(actual);
+  const wanted = JSON.stringify(expected);
+  assert(got === wanted, `${message} (expected ${wanted}, got ${got})`);
+}
+
 /** Catalog revision the scan under test reported. */
 const SCANNED_REVISION = 41;
 
@@ -65,6 +72,7 @@ async function main(): Promise<void> {
     buildWorkAwareMergeRequest,
     getWorkMergePlan,
   } = await import('../src/lib/harmonizer-work-merge');
+  const { distinctMarkFor } = await import('../src/lib/harmonizer-distinct-works');
 
   const sameWorkSongs = [song('canonical', 'work-one'), song('source', 'work-one')];
   const sameWorkPlan = getWorkMergePlan(sameWorkSongs, 'canonical');
@@ -142,6 +150,16 @@ async function main(): Promise<void> {
     'UI fails closed instead of sending an unlinked merge',
   );
 
+  // What "Not the same song" sends for one song per work ID, with the works in `ticked` ticked.
+  const mark = (workIds: Array<string | null>, ticked: string[] = []) =>
+    distinctMarkFor(workIds.map((workId, index) => song(`song-${index}`, workId)), new Set(ticked));
+  same(mark(['a', 'b', 'a']), { workIds: ['a'], otherWorkIds: ['b'] }, 'two works are marked against each other');
+  same(mark(['a', 'a']), null, 'one work has nothing to mark');
+  same(mark(['a', 'b', 'c']), null, 'three works wait for a tick');
+  same(mark(['a', 'b', 'c'], ['b']), { workIds: ['b'], otherWorkIds: ['a', 'c'] }, 'a ticked work is marked against every other');
+  same(mark(['a', 'b', 'c'], ['a', 'b', 'c']), null, 'one work has to stay');
+  same(mark(['a', 'b', null]), null, 'a song without a work blocks the mark, as it blocks the merge');
+
   const linkedBadge = renderToStaticMarkup(<WorkIdBadge workId="work-one" />);
   assert(linkedBadge.includes('work-one'), 'Harmonizer renders linked workId values');
   const unlinkedBadge = renderToStaticMarkup(<WorkIdBadge workId={null} />);
@@ -193,7 +211,7 @@ async function main(): Promise<void> {
     assert(!NO_RAW_PALETTE.test(html), `${name} uses no raw Tailwind palette class`);
   }
 
-  console.log('✓ Harmonizer exposes workId and requires explicit global-work merges');
+  console.log('✓ Harmonizer exposes workId, requires explicit global-work merges, and marks one side of a group against the other');
 }
 
 await main();

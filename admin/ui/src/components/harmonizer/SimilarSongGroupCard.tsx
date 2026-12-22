@@ -1,5 +1,6 @@
 import { HARMONIZE_MERGE_SOURCE_LIMIT } from '../../../../shared/types';
 import type { HarmonizeSongEntry, SimilarityGroup } from '../../../../shared/types';
+import { distinctMarkFor, groupWorkIds } from '../../lib/harmonizer-distinct-works';
 import { mergeActionLabel } from '../../lib/harmonizer-presentation';
 import { getWorkAwareMergeBatch, getWorkMergePlan } from '../../lib/harmonizer-work-merge';
 import { Button } from '../ui/Button';
@@ -12,17 +13,24 @@ import Rewritten from './Rewritten';
 import WorkIdBadge from './WorkIdBadge';
 import WorkMergeNotice from './WorkMergeNotice';
 
+/** Why Merge and "Not the same song" are off while another write runs. */
+const WAIT_FOR_WRITE = 'Wait for the change in flight to finish; the next one needs the revision it returns';
+
 interface SimilarSongGroupCardProps {
   group: SimilarityGroup<HarmonizeSongEntry>;
   canonicalId: string | undefined;
   /** This group's own merge request is in flight. */
   isApplying: boolean;
-  /** Any group's merge is in flight — every merge waits (see SimilarSongsTab). */
-  mergePending: boolean;
-  /** A scan is running: its list is about to replace this one, so the merge waits for it too. */
+  /** This group's own mark is in flight. */
+  isMarking: boolean;
+  /** Any group's write is in flight — every other one waits (see SimilarSongsTab). */
+  writePending: boolean;
+  /** A scan is running: its list is about to replace this one, so the writes wait for it too. */
   scanPending?: boolean;
   onSelectCanonical: (songId: string) => void;
   onMerge: () => void;
+  /** Marks the two works of the group as different songs. */
+  onMarkDistinct: () => void;
   /** Leaves the group in the queue and selects the next one. */
   onSkip: () => void;
   /** Selects the group before this one; absent on the first group, which disables the button. */
@@ -81,20 +89,52 @@ function VariantRow({
   );
 }
 
+/** "Not the same song": marks the two works of the group as different songs. */
+function MarkDistinctButton({
+  group,
+  isMarking,
+  writePending,
+  scanPending,
+  onMarkDistinct,
+}: Pick<SimilarSongGroupCardProps, 'group' | 'isMarking' | 'writePending' | 'scanPending' | 'onMarkDistinct'>) {
+  return (
+    <Button
+      size="sm"
+      busy={isMarking}
+      // The next group takes this one's place, with this same button under the pointer and the focus:
+      // neither the second click of a double click nor an Enter held down may mark it too.
+      onClick={(event) => {
+        if (event.detail <= 1) onMarkDistinct();
+      }}
+      onKeyDown={(event) => {
+        // Space clicks when it is let go, and Tab, J and K have to repeat.
+        if (event.repeat && event.key === 'Enter') event.preventDefault();
+      }}
+      disabled={writePending || scanPending || distinctMarkFor(group.items, new Set()) === null}
+      title={whyNoMark(group, writePending && !isMarking)}
+    >
+      {isMarking ? 'Marking...' : 'Not the same song'}
+    </Button>
+  );
+}
+
 /**
  * The songs queue's detail for one group (spec §8.7), in the shared `GroupDetailCard` frame (the
  * group key with its variant count and match type, previous / next group): the work merge notice;
  * the variants, whose USE radio picks the canonical record and whose titles and artists show what
- * the merge rewrites; then how many performances the merge keeps, Skip, and the merge itself.
+ * the merge rewrites; then how many performances the merge keeps, Skip, "Not the same song" for a
+ * group of two works, and the merge itself.
  */
 export default function SimilarSongGroupCard({
   group,
   canonicalId,
   isApplying,
-  mergePending,
+  isMarking,
+  writePending,
   scanPending = false,
   onSelectCanonical,
   onMerge,
+  onMarkDistinct,
   onSkip,
   onPrevious,
   onNext,
@@ -150,17 +190,26 @@ export default function SimilarSongGroupCard({
           <Button size="sm" onClick={onSkip}>
             Skip
           </Button>
+          {groupWorkIds(group.items).length === 2 ? (
+            <MarkDistinctButton
+              group={group}
+              isMarking={isMarking}
+              writePending={writePending}
+              scanPending={scanPending}
+              onMarkDistinct={onMarkDistinct}
+            />
+          ) : null}
           <Button
             variant="primary"
             size="sm"
             icon="merge"
             busy={isApplying}
             onClick={onMerge}
-            disabled={mergePending || scanPending || mergeBlocked}
+            disabled={writePending || scanPending || mergeBlocked}
             title={mergeBlocked
               ? 'Link every selected song to a workId before merging'
-              : mergePending && !isApplying
-                ? 'Wait for the in-flight merge to finish; the next merge needs the revision it returns'
+              : writePending && !isApplying
+                ? WAIT_FOR_WRITE
                 : undefined}
           >
             {isApplying
@@ -171,6 +220,12 @@ export default function SimilarSongGroupCard({
       </div>
     </GroupDetailCard>
   );
+}
+
+/** Why "Not the same song" is off, for its tooltip. */
+function whyNoMark(group: SimilarityGroup<HarmonizeSongEntry>, otherWritePending: boolean): string | undefined {
+  if (group.items.some((item) => item.workId === null)) return 'Link every selected song to a workId before marking';
+  return otherWritePending ? WAIT_FOR_WRITE : undefined;
 }
 
 /** Resolve the selected merge batch once before presenting its notices, counts, and action. */
