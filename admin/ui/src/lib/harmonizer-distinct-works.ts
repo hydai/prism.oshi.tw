@@ -28,6 +28,11 @@ export function distinctMarkFor(
   return fits(workIds) && fits(otherWorkIds) ? { workIds, otherWorkIds } : null;
 }
 
+/** What a marked pair is known by: its two works, in the order the server lists them. */
+export function pairKey({ works: [left, right] }: DistinctWorkPair): string {
+  return `${left.id}:${right.id}`;
+}
+
 /**
  * Two songs of a group that are marked as different, each by the first row of its work: a third song
  * that matches both can still bring them together. `null` when the group holds no marked pair.

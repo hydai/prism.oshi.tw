@@ -5,7 +5,7 @@ import type { DistinctWorkPair, HarmonizeSongEntry, SimilarityGroup } from '../.
 import { api } from '../../api/client';
 import { useHarmonizeScan, type HarmonizeScanRequest } from '../../hooks/useHarmonizeScan';
 import { errorMessage } from '../../lib/apiResource';
-import { distinctMarkFor, markedRowsIn } from '../../lib/harmonizer-distinct-works';
+import { distinctMarkFor, markedRowsIn, pairKey } from '../../lib/harmonizer-distinct-works';
 import {
   buildWorkAwareMergeRequest,
   getWorkAwareMergeBatch,
@@ -21,6 +21,7 @@ import { QueueLayout } from '../ui/QueueLayout';
 import { nextQueueKey, queueSelection } from '../ui/queue';
 import { useToast } from '../ui/toast';
 import GroupRow from './GroupRow';
+import KeptApart from './KeptApart';
 import NoGroupsFound from './NoGroupsFound';
 import ScanControls from './ScanControls';
 import SimilarSongGroupCard from './SimilarSongGroupCard';
@@ -49,11 +50,12 @@ function needsGlobalMerge(group: SongGroup, canonicalId: string | undefined): bo
  * portals its scan controls into the page header's `controlsSlot` and listens to J / K; hidden, it
  * keeps its scan and its selection. Skip moves on and keeps the group; a confirmed merge drops the
  * group and selects the one after it; "Not the same song" marks the group's works as different songs,
- * the ticked ones against the rest, and leaves in its place whatever still is a group. A failed write is
- * an error toast that changes nothing. One request runs at a time, as on the artists tab — no scan
- * during a write, no write during a scan — so a count or a selection never lands on the wrong list. Its
- * handlers — scan, merge and mark, never an effect — report the group count through
- * `onGroupCountChange`; the header's summary counts the groups still listed.
+ * the ticked ones against the rest, and leaves in its place whatever still is a group; `KeptApart`,
+ * below the queue, lists the channel's marks, each with its Undo. A failed write is an error toast that
+ * changes nothing. One request runs at a time, as on the artists tab — no scan during a write, no write
+ * during a scan — so a count or a selection never lands on the wrong list. Its handlers — scan, merge
+ * and mark, never an effect — report the group count through `onGroupCountChange`; the header's summary
+ * counts the groups still listed.
  */
 export default function SimilarSongsTab({
   active,
@@ -84,7 +86,7 @@ export default function SimilarSongsTab({
   const { groups, stats, mode, thresholdIsValid, loading, error, setError, canonicals, setCanonical, scan, replaceGroup } = scanState;
   /** The works ticked as another song, by the ID of their group. */
   const [ticks, setTicks] = useState<ReadonlyMap<string, ReadonlySet<string>>>(new Map());
-  /** The write in flight, `merge:` or `mark:` and the group's ID; empty while none is. */
+  /** The write in flight: `merge:` or `mark:` and the group's ID, or `undo:` and the pair's key; empty while none is. */
   const [applying, setApplying] = useState<Set<string>>(new Set());
   /** The group the curator moved to; `null` follows the list's first group. */
   const [picked, setPicked] = useState<string | null>(null);
@@ -224,6 +226,20 @@ export default function SimilarSongsTab({
     });
   };
 
+  const handleUndoMark = async (pair: DistinctWorkPair) => {
+    const revision = scannedRevision.current;
+    if (revision === null || applying.size > 0 || loading) return;
+
+    await write(`undo:${pairKey(pair)}`, 'Failed to undo the mark', async () => {
+      const [left, right] = pair.works;
+      const undone = await api.harmonizeUndoDistinct({ workIds: [left.id, right.id], revision });
+      scannedRevision.current = undone.revision;
+      // Only the mark goes. The songs it kept apart come back with the next scan, which sees the whole channel.
+      setDistinctPairs((pairs) => pairs.filter((other) => other !== pair));
+      toast.success('Mark removed. The next scan can suggest the two songs again.');
+    });
+  };
+
   const scanned = stats !== null;
   const summary = scanned ? groupsSummary(groups, 'song', 'songs') : null;
 
@@ -312,6 +328,15 @@ export default function SimilarSongsTab({
           />
         </GlassCard>
       )}
+
+      {/* Also under an empty queue: marking its last group must not hide the way back. */}
+      <KeptApart
+        pairs={distinctPairs}
+        isUndoing={(pair) => applying.has(`undo:${pairKey(pair)}`)}
+        writePending={applying.size > 0}
+        scanPending={loading}
+        onUndo={(pair) => void handleUndoMark(pair)}
+      />
     </div>
   );
 }
