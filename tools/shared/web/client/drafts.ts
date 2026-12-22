@@ -36,8 +36,11 @@
  *     「已還原你上次沒送出的內容（{time} 存在這個瀏覽器，不會上傳）」 and a 清除草稿 button. `restored` says
  *     whether that happened, as of load. Both callbacks run before `initFormDraft` returns, so they
  *     cannot use the handle it returns.
- *   - Every `input` or `change` event in the form (heard in the capture phase, so one that does not
- *     bubble counts too) saves 400 ms after the last one, with `getExtra()` as the extra. A save that
+ *   - An edit is an `input` or `change` event in the form from a control that has a name (heard in the
+ *     capture phase, so one that does not bubble counts too). A control without one, such as a picker's
+ *     search box, is not sent with the form and no draft can hold it, so its events are not edits. A
+ *     named control that `skip` leaves out of the draft is still edited: its text would be lost too.
+ *   - Every edit saves 400 ms after the last one, with `getExtra()` as the extra. A save that
  *     finds every field at the value it had when `initFormDraft` ran (before any stored draft was filled
  *     in; a name missing from either side counts as `''`), and no extra, removes the key instead: a form
  *     back at its starting state is not a draft, whatever its defaults are.
@@ -57,7 +60,7 @@
  *     flag. A page calls it after a successful send.
  *   - `hasDraft()` is whether a draft is stored right now.
  *   - Leave prompt: when storage is unusable, or once a save returns `false`, one `beforeunload`
- *     listener is added and stays. While the form has had input since load (or since the last
+ *     listener is added and stays. While the form has had an edit since load (or since the last
  *     `deleteDraft()`), it calls `preventDefault()` and sets `returnValue = ''`. With saving working it
  *     is never added.
  *
@@ -298,8 +301,8 @@ function initFormDraft(options) {
     }
     draftFocusFirst(form);
   };
-  var onEdit = function () {
-    if (quiet) return;
+  var onEdit = function (event) {
+    if (quiet || !event.target.name) return;
     dirty = true;
     if (!store) return;
     cancelWaiting();

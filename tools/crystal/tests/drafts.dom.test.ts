@@ -58,6 +58,11 @@ const KINDS_FORM =
 /** The first field sits in a closed popup, as a picker's search box does, ahead of the one that shows. */
 const POPUP_FORM = '<form id="f"><div hidden><label><input id="q" name="q"></label></div><input id="a" name="a"></form>';
 
+/** A field and the skipped 聯絡方式, beside two controls without a name, such as a picker's search box. */
+const SEARCH_FORM =
+  '<form id="f"><input id="a" name="a"><input id="contact" name="contact">' +
+  '<input id="q" aria-label="search"><textarea id="scratch"></textarea><button id="go">go</button></form>';
+
 const INIT =
   "var draft = initFormDraft({ win: window, doc: document, form: document.getElementById('f'), key: 't:draft', " +
   "skip: ['contact'], noteHost: document.getElementById('f') });";
@@ -142,6 +147,7 @@ const withDefaultsCallbacksPage = pageRunner(pageOf(DEFAULTS_FORM, INIT_WITH_CAL
 const withNoisyRestorePage = pageRunner(pageOf(DEFAULTS_FORM, INIT_NOISY_RESTORE), PAGE_URL);
 const withLeaveListenersPage = pageRunner(pageOf(SIMPLE_FORM, INIT_COUNTING_LEAVE_LISTENERS), PAGE_URL);
 const withPopupPage = pageRunner(pageOf(POPUP_FORM, INIT), PAGE_URL);
+const withSearchPage = pageRunner(pageOf(SEARCH_FORM, INIT_COUNTING_LEAVE_LISTENERS), PAGE_URL);
 
 const NOTE_TEXT = /^已還原你上次沒送出的內容（\d{1,2}\/\d{1,2} \d\d:\d\d 存在這個瀏覽器，不會上傳）清除草稿$/;
 
@@ -782,6 +788,46 @@ async function testNoLeaveListenerAtRest(): Promise<void> {
   console.log('a beforeunload listener is there only while an edit waits');
 }
 
+/** Types into the two controls without a name, and fires the `change` that may follow, bubbling or not. */
+function typeInNameless(win: PageWindow, doc: Doc): void {
+  for (const id of ['q', 'scratch']) {
+    type(win, byId(doc, id), 'looking for something');
+    byId(doc, id).dispatchEvent(new win.Event('change', { bubbles: true }));
+    byId(doc, id).dispatchEvent(new win.Event('change'));
+  }
+}
+
+async function testControlsWithoutANameAreNotEdited(): Promise<void> {
+  await withSearchPage({}, ({ win, doc }) => {
+    const timers = recordTimers(win);
+    // A value the page put in itself, which nobody typed: a draft saved now would hold it.
+    field(doc, '#a').value = 'filled in by the page';
+    typeInNameless(win, doc);
+    assert(timers.length === 0 && win.leaveListeners.length === 0, 'no save waits');
+    assert(leaving(win).prevented === false && win.localStorage.getItem(KEY) === null, 'and leaving stores nothing');
+    type(win, byId(doc, 'contact'), 'me@example.com');
+    assert(timers.length === 1, 'a named control the page leaves out of drafts is edited all the same');
+  });
+
+  await withSearchPage({}, ({ win, doc }) => {
+    const timers = recordTimers(win);
+    const cleared = recordClears(win);
+    type(win, byId(doc, 'a'), 'typed');
+    typeInNameless(win, doc);
+    assert(timers.length === 1 && cleared.length === 0, 'nor do they put off a save that waits');
+    timers[0].run();
+    assert(storedDraft(win)?.fields.a === 'typed', 'which runs when it was due');
+  });
+
+  await withSearchPage({ storage: 'throws' }, ({ win, doc }) => {
+    typeInNameless(win, doc);
+    assert(leaving(win).prevented === false, 'with no storage there is nothing to ask about either');
+    type(win, byId(doc, 'contact'), 'me@example.com');
+    assert(leaving(win).prevented === true, 'but the text of a named control would be lost');
+  });
+  console.log('a control without a name is not sent and no draft can hold it, so what it takes is no edit');
+}
+
 const TESTS: Array<() => Promise<void>> = [
   testTypingSavesAfterTheDelay,
   testSavingWaitsForTheLastEdit,
@@ -811,6 +857,7 @@ const TESTS: Array<() => Promise<void>> = [
   testLeavingAtOnceAsksWhenTheSaveIsRefused,
   testLeavingAtOnceSavesQuietly,
   testNoLeaveListenerAtRest,
+  testControlsWithoutANameAreNotEdited,
 ];
 
 runTests('drafts.dom.test', TESTS);
