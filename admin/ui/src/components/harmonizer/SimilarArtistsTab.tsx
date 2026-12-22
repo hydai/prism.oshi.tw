@@ -21,7 +21,7 @@ type ArtistScanStats = { totalArtists: number; groupCount: number; affectedEntri
 type ArtistGroup = SimilarityGroup<HarmonizeArtistEntry>;
 type ArtistRename = { songId: string; originalArtist: string };
 
-const groupKeyOf = (group: ArtistGroup): string => group.normalizedKey;
+const groupKeyOf = (group: ArtistGroup): string => group.id;
 
 /** What the list, and the detail beside it, say while no group is listed. */
 const NO_GROUPS = 'No similar artist names found.';
@@ -86,11 +86,11 @@ export default function SimilarArtistsTab({
   // the render its scan lands in, and a group no longer listed hands the selection to the first.
   const { selectedKey, selectedIndex, previousKey, nextKey } = queueSelection(keys, picked);
   const selected = groups[selectedIndex];
-  const nameOf = (group: ArtistGroup): string => canonicals.get(group.normalizedKey) ?? '';
+  const nameOf = (group: ArtistGroup): string => canonicals.get(group.id) ?? '';
   /** What Apply All Reviewed sends: every group with a name, with its renames. */
   const reviewed = groups.flatMap((group) => {
     const renames = renamesFor(group, nameOf(group));
-    return renames.length > 0 ? [{ key: group.normalizedKey, renames }] : [];
+    return renames.length > 0 ? [{ key: group.id, renames }] : [];
   });
 
   const handleScan = async () => {
@@ -107,14 +107,14 @@ export default function SimilarArtistsTab({
     const renames = renamesFor(group, nameOf(group));
     if (renames.length === 0 || applyUnavailable) return;
 
-    setApplyingKey(group.normalizedKey);
+    setApplyingKey(group.id);
     try {
       const res = await api.harmonizeApply({ updates: renames });
       // The group leaves the queue, and the one after it in the list as it stood before the drop
       // takes the selection — unless the curator has moved to another group while the apply ran.
-      const following = nextQueueKey(keys, group.normalizedKey, () => false);
-      setPicked((current) => (current === null || current === group.normalizedKey ? following : current));
-      dropGroup(group.normalizedKey);
+      const following = nextQueueKey(keys, group.id, () => false);
+      setPicked((current) => (current === null || current === group.id ? following : current));
+      dropGroup(group.id);
       onGroupCountChange(keys.length - 1);
       toast.success(`Updated ${counted(res.updated, 'song', 'songs')}.`);
     } catch (err) {
@@ -190,9 +190,9 @@ export default function SimilarArtistsTab({
               <SimilarArtistGroupCard
                 group={selected}
                 canonicalName={nameOf(selected)}
-                isApplying={applyingKey === selected.normalizedKey}
+                isApplying={applyingKey === selected.id}
                 applyDisabled={renamesFor(selected, nameOf(selected)).length === 0 || applyUnavailable}
-                onCanonicalNameChange={(name) => setCanonical(selected.normalizedKey, name)}
+                onCanonicalNameChange={(name) => setCanonical(selected.id, name)}
                 onApply={() => void handleApplyGroup(selected)}
                 onPrevious={previousKey === undefined ? undefined : () => setPicked(previousKey)}
                 onNext={nextKey === undefined ? undefined : () => setPicked(nextKey)}

@@ -1808,6 +1808,7 @@ export async function getPerformanceWithSong(
 import type { StatusCounts, HarmonizeSongEntry, HarmonizeArtistEntry, SimilarityGroup, HarmonizeMatchType } from '../shared/types';
 import { normalizeForMatching, normalizeAggressive } from '../shared/normalize';
 import { unionSimilarKeys } from '../shared/fuzzy-grouping';
+import { groupSimilarSongs } from '../shared/song-groups';
 import { UnionFind } from '../shared/union-find';
 
 interface StatusCountRow {
@@ -2033,83 +2034,7 @@ export async function getSongSimilarityGroups(
     performanceCount: r.perf_count,
   }));
 
-  // Pass 1: build connected components from either authoritative work IDs or
-  // conservative title normalization. This keeps same-work local duplicates
-  // discoverable even when their display text has drifted significantly.
-  const exactComponents = new UnionFind(entries.length);
-
-  const firstByTitle = new Map<string, number>();
-  const firstByWork = new Map<string, number>();
-  entries.forEach((entry, index) => {
-    const titleKey = normalizeForMatching(entry.title);
-    const titleMatch = firstByTitle.get(titleKey);
-    if (titleMatch === undefined) firstByTitle.set(titleKey, index);
-    else exactComponents.union(index, titleMatch);
-
-    if (entry.workId) {
-      const workMatch = firstByWork.get(entry.workId);
-      if (workMatch === undefined) firstByWork.set(entry.workId, index);
-      else exactComponents.union(index, workMatch);
-    }
-  });
-
-  const exactGroups = new Map<number, HarmonizeSongEntry[]>();
-  entries.forEach((entry, index) => {
-    const root = exactComponents.find(index);
-    const group = exactGroups.get(root);
-    if (group) group.push(entry);
-    else exactGroups.set(root, [entry]);
-  });
-
-  const result: SimilarityGroup<HarmonizeSongEntry>[] = [];
-  const grouped = new Set<string>();
-
-  for (const items of exactGroups.values()) {
-    if (items.length >= 2) {
-      const workIds = new Set(items.map((item) => item.workId).filter((id): id is string => id !== null));
-      const allShareWork = workIds.size === 1 && items.every((item) => item.workId !== null);
-      const sharedWorkId = allShareWork ? [...workIds][0] : null;
-      result.push({
-        normalizedKey: sharedWorkId ? `work:${sharedWorkId}` : normalizeForMatching(items[0].title),
-        matchType: sharedWorkId ? 'work_id' : 'exact',
-        items,
-      });
-      for (const item of items) grouped.add(item.id);
-    }
-  }
-
-  // Pass 2: fuzzy matching on ungrouped singletons (only if mode is fuzzy)
-  if (mode === 'fuzzy') {
-    const singletons = entries.filter((e) => !grouped.has(e.id));
-    const aggressiveKeys = singletons.map((e) => ({
-      entry: e,
-      normalized: normalizeAggressive(e.title),
-    }));
-
-    const fuzzyComponents = new UnionFind(aggressiveKeys.length);
-    unionSimilarKeys(aggressiveKeys.map((k) => k.normalized), threshold, fuzzyComponents);
-
-    const fuzzyGroups = new Map<number, HarmonizeSongEntry[]>();
-    for (let i = 0; i < aggressiveKeys.length; i++) {
-      const root = fuzzyComponents.find(i);
-      const group = fuzzyGroups.get(root);
-      if (group) group.push(aggressiveKeys[i].entry);
-      else fuzzyGroups.set(root, [aggressiveKeys[i].entry]);
-    }
-
-    for (const items of fuzzyGroups.values()) {
-      if (items.length >= 2) {
-        const allSame = items.every((i) => i.title === items[0].title);
-        if (allSame) continue;
-        const key = normalizeAggressive(items[0].title);
-        result.push({ normalizedKey: key, matchType: 'fuzzy', items });
-      }
-    }
-  }
-
-  // Sort by group size descending
-  result.sort((a, b) => b.items.length - a.items.length);
-  return { groups: result, revision };
+  return { groups: groupSimilarSongs(entries, [], { mode, threshold }), revision };
 }
 
 export async function getArtistSimilarityGroups(
@@ -2156,7 +2081,7 @@ export async function getArtistSimilarityGroups(
 
   for (const [key, items] of exactGroups) {
     if (items.length >= 2) {
-      result.push({ normalizedKey: key, matchType: 'exact', items });
+      result.push({ id: items[0].originalArtist, normalizedKey: key, matchType: 'exact', items });
       for (const item of items) grouped.add(item.originalArtist);
     }
   }
@@ -2183,7 +2108,7 @@ export async function getArtistSimilarityGroups(
     for (const items of fuzzyGroups.values()) {
       if (items.length >= 2) {
         const key = normalizeAggressive(items[0].originalArtist);
-        result.push({ normalizedKey: key, matchType: 'fuzzy', items });
+        result.push({ id: items[0].originalArtist, normalizedKey: key, matchType: 'fuzzy', items });
       }
     }
   }

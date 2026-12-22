@@ -73,7 +73,7 @@ function histogramL1(left: Map<number, number>, right: Map<number, number>): num
 export function unionSimilarKeys(
   normalizedKeys: readonly string[],
   threshold: number,
-  groups: UnionFind,
+  groups: Pick<UnionFind, 'union'>,
   score: SimilarityScorer = similarityScore,
 ): void {
   const candidates: Candidate[] = normalizedKeys.map((key, index) => ({

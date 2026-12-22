@@ -26,7 +26,7 @@ import SimilarSongGroupCard from './SimilarSongGroupCard';
 type SongScanStats = { totalSongs: number; groupCount: number; affectedSongs: number };
 type SongGroup = SimilarityGroup<HarmonizeSongEntry>;
 
-const groupKeyOf = (group: SongGroup): string => group.normalizedKey;
+const groupKeyOf = (group: SongGroup): string => group.id;
 
 /** What the list, and the detail beside it, say while no group is listed. */
 const NO_GROUPS = 'No similar song titles found.';
@@ -96,7 +96,7 @@ export default function SimilarSongsTab({
   };
 
   const handleApplyGroup = async (group: SongGroup) => {
-    const canonicalId = canonicals.get(group.normalizedKey);
+    const canonicalId = canonicals.get(group.id);
     const revision = scannedRevision.current;
     if (!canonicalId || revision === null) return;
     // Merges are serialized: each request must carry the revision the previous
@@ -133,7 +133,7 @@ export default function SimilarSongsTab({
 
     const performanceCount = mergeBatch.items.reduce((sum, item) => sum + item.performanceCount, 0);
     setError(null);
-    setApplying((prev) => new Set(prev).add(group.normalizedKey));
+    setApplying((prev) => new Set(prev).add(group.id));
     try {
       const merged = await api.harmonizeMerge(mergeRequest);
       // Adopt the revision this merge left behind so the remaining groups of
@@ -143,9 +143,9 @@ export default function SimilarSongsTab({
       // takes the selection — unless the curator has moved to another group while the merge ran.
       // `keys` is that list as it stood at the click, still the one on screen: no scan can run
       // while this merge does (handleScan and Scan wait for it), so none has replaced it.
-      const following = nextQueueKey(keys, group.normalizedKey, () => false);
-      setPicked((current) => (current === null || current === group.normalizedKey ? following : current));
-      dropGroup(group.normalizedKey);
+      const following = nextQueueKey(keys, group.id, () => false);
+      setPicked((current) => (current === null || current === group.id ? following : current));
+      dropGroup(group.id);
       onGroupCountChange(keys.length - 1);
       toast.success(
         `Merged ${counted(merged.mergedSongs, 'song record', 'song records')}; all ${counted(performanceCount, 'performance', 'performances')} kept.`,
@@ -158,7 +158,7 @@ export default function SimilarSongsTab({
     } finally {
       setApplying((prev) => {
         const next = new Set(prev);
-        next.delete(group.normalizedKey);
+        next.delete(group.id);
         return next;
       });
     }
@@ -201,7 +201,7 @@ export default function SimilarSongsTab({
           onSelect={setPicked}
           renderItem={(group) => (
             <GroupRow group={group}>
-              {needsGlobalMerge(group, canonicals.get(group.normalizedKey)) ? <Pill tone="warn">Global merge</Pill> : null}
+              {needsGlobalMerge(group, canonicals.get(group.id)) ? <Pill tone="warn">Global merge</Pill> : null}
             </GroupRow>
           )}
           hint="next / previous group"
@@ -211,11 +211,11 @@ export default function SimilarSongsTab({
             selected ? (
               <SimilarSongGroupCard
                 group={selected}
-                canonicalId={canonicals.get(selected.normalizedKey)}
-                isApplying={applying.has(selected.normalizedKey)}
+                canonicalId={canonicals.get(selected.id)}
+                isApplying={applying.has(selected.id)}
                 mergePending={applying.size > 0}
                 scanPending={loading}
-                onSelectCanonical={(songId) => setCanonical(selected.normalizedKey, songId)}
+                onSelectCanonical={(songId) => setCanonical(selected.id, songId)}
                 onMerge={() => void handleApplyGroup(selected)}
                 onSkip={() => setPicked(nextQueueKey(keys, selectedKey, () => false))}
                 onPrevious={previousKey === undefined ? undefined : () => setPicked(previousKey)}

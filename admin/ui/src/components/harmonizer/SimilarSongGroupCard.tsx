@@ -135,7 +135,7 @@ export default function SimilarSongGroupCard({
               key={item.id}
               item={item}
               canonical={canonical}
-              radioName={`canonical-${group.normalizedKey}`}
+              radioName={`canonical-${group.id}`}
               onChoose={() => onSelectCanonical(item.id)}
             />
           ))}

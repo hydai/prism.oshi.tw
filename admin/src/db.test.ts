@@ -764,6 +764,7 @@ async function testHarmonizerScanUsesAndExposesWorkIds(): Promise<void> {
   const workGroup = groups.find((group) => group.matchType === 'work_id');
   if (!workGroup) throw new Error('same workId songs should form a work_id group');
   assertEqual(workGroup.normalizedKey, 'work:work-one', 'same-work group identifies its authoritative work');
+  assertEqual(workGroup.id, 'same-work-a', 'a group is identified by its first song');
   assertEqual(workGroup.items[0].workId, 'work-one', 'scan response exposes workId to the UI');
   assertEqual(workGroup.items[1].workId, 'work-one', 'every scan entry exposes workId');
 

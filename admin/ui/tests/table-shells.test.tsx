@@ -116,6 +116,7 @@ assert(
 );
 
 const group: SimilarityGroup<HarmonizeSongEntry> = {
+  id: 'song-1',
   normalizedKey: 'song',
   matchType: 'exact',
   items: [
