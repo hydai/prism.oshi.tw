@@ -15,11 +15,12 @@
  *   (`reviewed`). A rejected row's strip ends at its stopped step. `reason` is the row's when it is
  *   rejected, else `''`; `resend` is whether 重新提交 is offered (rejected, and not a correction). A
  *   status the kind does not have reads as pending.
+ * - `isRecentEntry(entry, nowMs)`: whether the entry was stored less than 120 000 ms before `nowMs`.
+ *   The list is cached for a minute, so it may not have caught up with such an entry.
  * - `progressForEntry(entry, row, nowMs)`: what a tracked entry shows. With a row, it is
- *   `deriveProgress(row)`. With none, an entry stored less than 120 000 ms before `nowMs` (the list is
- *   cached for a minute) reads 剛送出 (`source: 'own'`) or 剛加入, in the info tone, on the strip of a
- *   pending row of its kind, or of a pending correction when the entry's `correction` is true; an older
- *   one is `{ missing: true, note }`, with no pill or steps.
+ *   `deriveProgress(row)`. With none, a recent entry reads 剛送出 (`source: 'own'`) or 剛加入, in the
+ *   info tone, on the strip of a pending row of its kind, or of a pending correction when the entry's
+ *   `correction` is true; an older one is `{ missing: true, note }`, with no pill or steps.
  * - `buildSteps(doc, progress)`: an `ol.steps` with one `li` per step, classed `step-done`,
  *   `step-current` (with `aria-current="step"`) or `step-stopped` (also `tone-neutral` when the pill's
  *   tone is neutral); a step still to come has no class. A `li` holds its label as text, then a
@@ -33,6 +34,7 @@ import { STEP_LABELS } from '../../../shared/web/tracking-copy';
 export const STEPS_JS = `
 var stepsLabels = ${JSON.stringify(STEP_LABELS)};
 var stepsSpoken = { done: '，已完成', current: '，目前在這一步', todo: '，尚未到這一步' };
+var stepsRecentMs = 120000;
 
 function stepsStatusOf(kind, status) {
   if (status === 'approved' || status === 'rejected') return status;
@@ -84,9 +86,13 @@ function deriveProgress(row) {
   };
 }
 
+function isRecentEntry(entry, nowMs) {
+  return nowMs - entry.addedAt < stepsRecentMs;
+}
+
 function progressForEntry(entry, row, nowMs) {
   if (row) return deriveProgress(row);
-  if (nowMs - entry.addedAt < 120000) {
+  if (isRecentEntry(entry, nowMs)) {
     var kind = entry.correction ? 'correction' : entry.kind;
     var progress = deriveProgress({ kind: kind, status: 'pending', submitted: '剛剛' });
     progress.pill = { label: entry.source === 'own' ? '剛送出' : '剛加入', tone: 'info' };

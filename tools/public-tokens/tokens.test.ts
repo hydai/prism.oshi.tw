@@ -184,10 +184,15 @@ const TOPBAR_OVER_SCRIM_STACKS = [
  * screen white reads better there than dark ink, and APCA agrees (|Lc| 54.7–59.6 across the gradient).
  */
 
-/** Tone text laid on a glass surface without its own background: a field error, a stopped step. */
+/**
+ * Tone text laid on a glass surface without its own background: a field error, a stopped step, what
+ * 加入 answers on the status page.
+ */
 const BARE_TONE_TEXT = [
   ['--tone-danger-fg', 'glass-card'],
   ['--tone-danger-fg', 'glass-pop'],
+  ['--tone-ok-fg', 'glass-card'],
+  ['--tone-ok-fg', 'glass-pop'],
 ] as const;
 
 /** Pills and Notes: each tone's text on its own background, in a card, in a popover and on the canvas. */

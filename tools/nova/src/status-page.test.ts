@@ -346,7 +346,7 @@ function testFiltersAreForScripts(): void {
 
   const select = /<div class="filter-vtuber" data-js-only hidden>([\s\S]*?)<\/div>/.exec(card)?.[1] ?? '';
   assert(select.includes('<label class="sr-only" for="vtuber-filter">VTuber</label>'), 'the VTuber select has a label');
-  assert(select.includes('<select id="vtuber-filter" class="select"><option value="">全部 VTuber</option>'), 'and starts at 全部 VTuber');
+  assert(select.includes('<select id="vtuber-filter" class="select" autocomplete="off"><option value="">全部 VTuber</option>'), 'and starts at 全部 VTuber, not put back by a browser over unfiltered rows');
 
   assertEqual((card.match(/data-js-only/g) ?? []).length, 3, 'those three are the controls that need a script');
   assert(/<nav class="chips" data-chips-for="vod" aria-label="VOD 提交狀態篩選">\s*<span class="chips-name" data-no-js>VOD 提交<\/span>/.test(card), 'the VOD set names its table');
@@ -492,7 +492,8 @@ function testRejectionReason(): void {
   const noted = renderPage([{ ...submissions[0], reviewer_note: '備註' }], [], []);
   assert(!noted.includes('備註'), 'a note on a row that is not rejected stays private');
   const silent = renderPage([{ ...submissions[1], reviewer_note: '' }], [], []);
-  assert(!silent.includes('原因：'), 'a rejection without a note has no reason line');
+  // The row, not the page: the page's script writes the same word into 我的提交.
+  assert(!rowWithId(vtuberRows(silent), 'sub-2').includes('原因：'), 'a rejection without a note has no reason line');
   console.log('status page shows rejection reasons');
 }
 
@@ -607,7 +608,7 @@ function testNotArchivedYet(): void {
 
   assert(!approved(submissionOnArchivedVod('correction', { status: 'approved' }), [archivedStream]).includes('尚未收錄'), 'an approved correction is not waiting to be archived');
   assert(!approved(submissionOnArchivedVod('new', { status: 'approved' }), [archivedStream]).includes('尚未收錄'), '已收錄 is archived');
-  assert(!renderVodSection([submissionOnArchivedVod('new')], []).includes('尚未收錄'), 'a pending row says nothing of it');
+  assert(!vodRows(renderVodSection([submissionOnArchivedVod('new')], [])).join('').includes('尚未收錄'), 'a pending row says nothing of it');
   console.log('status page says 尚未收錄 under an approved VOD that is not archived');
 }
 
@@ -788,7 +789,7 @@ function testEmptyState(): void {
     const clear = renderPage([], [], [], filters);
     assert(tableOf(clear, 'vtuber-table').includes('尚無 VTuber 提交紀錄'), 'no recommendation at all');
     assert(tableOf(clear, 'vod-table').includes('尚無 VOD 提交紀錄'), 'no VOD at all');
-    assert(!clear.includes('清除篩選'), 'and no link to clear');
+    assert(!['vod-table', 'vtuber-table'].some((id) => tableOf(clear, id as TableId).includes('清除篩選')), 'and no link to clear');
   }
   console.log('status page keeps its empty states');
 }
@@ -894,6 +895,13 @@ function testPageCssUsesTokens(): void {
   const unknown = used.filter((name) => !STUDIO_TOKEN_NAMES.includes(name));
   assertEqual(unknown.join(), '', 'every var() names a token');
   console.log('status page takes its colours from the tokens');
+}
+
+function testCardWrapsAndItsLinksAreTargets(): void {
+  const css = pageCss();
+  assert(declarationsOf(css, '.mine-extra').includes('overflow-wrap: anywhere'), 'a URL in a rejection’s reason wraps');
+  assert(declarationsOf(css, '.mine-note a, #track-msg a').includes('min-height: 44px'), 'a link in a sentence of the card is a 44 px target');
+  console.log('status page wraps a card entry’s reason and sizes the links in its sentences');
 }
 
 function testEmptyStateLinkIsATarget(): void {
@@ -1341,6 +1349,7 @@ try {
   testAvatarTile();
   testChipsAreTargetsAndMarkTheCurrentOne();
   testPageCssUsesTokens();
+  testCardWrapsAndItsLinksAreTargets();
   testEmptyStateLinkIsATarget();
   testAdminIdsStayPrivate();
   testOnlyArchivedStreamsMakeRows();

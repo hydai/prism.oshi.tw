@@ -1,16 +1,24 @@
 /**
- * Nova's `/status` page, server side: every public submission in two flat tables, VOD 提交 and
- * VTuber 推薦, newest first, each row carrying its data in attributes for the browser to search,
- * filter and track by; the 我的提交 card, hidden until a script fills it; and the status chips, plain
- * links that filter on the server and work without one. On a phone the tables stack row by row, so
- * that a row's state shows without scrolling. All stored text is data (AGENTS.md) and goes in escaped.
+ * Nova's `/status` page: every public submission in two flat tables, VOD 提交 and VTuber 推薦, newest
+ * first, each row carrying its data in attributes for the browser to search, filter and track by; the
+ * 我的提交 card, hidden until a script fills it; and the status chips, plain links that filter on the
+ * server and work without one. On a phone the tables stack row by row, so that a row's state shows
+ * without scrolling. All stored text is data (AGENTS.md) and goes in escaped. The page's script shows
+ * one table at a time, searches, filters and pages it (./client/status-list) and draws 我的提交
+ * (./client/mine).
  */
 import { escapeHtml as esc } from '../../shared/web/html';
 import { studioShell } from '../../shared/web/studio-shell';
 import { svgIcon } from '../../shared/web/theme';
 import type { ToolOrigins } from '../../shared/web/tool-nav';
 import { avatarHtml } from './avatar-markup';
+import { DOM_JS } from './client/dom';
 import { IMAGE_FALLBACK_JS } from './client/image-fallback';
+import { MINE_JS } from './client/mine';
+import { STATUS_LIST_JS } from './client/status-list';
+import { STEPS_JS } from './client/steps';
+import { TRACKING_JS } from './client/tracking';
+import { VIDEO_URL_JS } from './client/video-url';
 import type { AdminStreamSummary, SubmissionStatus, SubmissionSummary, VodSubmissionKind, VodSubmissionSummary } from './types';
 import { publicVodKind } from './vod-db';
 
@@ -361,6 +369,32 @@ const PAGE_CSS = `
 #track-form > label { display: flex; align-items: center; min-height: 44px; font-weight: 650; }
 .track-field { flex: 1 1 380px; min-width: 0; }
 #track-msg { min-height: 18px; margin-top: 4px; }
+#track-msg.is-ok { color: var(--tone-ok-fg); }
+#track-msg.is-bad { color: var(--tone-danger-fg); }
+
+/* One entry: the avatar, what it is, how far it has got, its pills and 移除; why it was rejected
+   runs below. The strip and the last column have the same widths in every entry. */
+.mine-item {
+  display: grid;
+  grid-template-columns: 36px minmax(240px, 1fr) minmax(0, 400px) 150px;
+  grid-template-areas: 'avatar text steps side' '. extra extra extra';
+  align-items: center;
+  column-gap: 16px;
+  padding: 14px 16px;
+  border-top: 1px solid var(--line-soft);
+}
+.mine-item > .row-avatar, .mine-item > .avatar { grid-area: avatar; }
+.mine-text { grid-area: text; min-width: 0; overflow-wrap: anywhere; }
+.mine-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; font-weight: 650; }
+.mine-meta { color: var(--fg-subtle); font-size: 12px; }
+.mine-meta .mono, .mine-when { white-space: nowrap; }
+.mine-note { margin-top: 2px; color: var(--fg-muted); font-size: 12.5px; }
+.mine-note a, #track-msg a { display: inline-flex; align-items: center; min-height: 44px; margin-left: 4px; font-weight: 650; }
+.mine-steps { grid-area: steps; }
+.mine-side { grid-area: side; display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.mine-side .status-pills { flex-direction: column; align-items: center; }
+.mine-extra { grid-area: extra; margin-top: 10px; overflow-wrap: anywhere; }
+.mine-extra .note-actions { align-items: center; }
 
 /* The filters: the Segmented, the search and the VTuber select on a line, the chips under them. */
 .card.filters { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px 10px; padding: 14px 16px; }
@@ -421,8 +455,20 @@ const PAGE_CSS = `
 .table td.cell-time { color: var(--fg-muted); font-size: 12.5px; white-space: nowrap; }
 .empty-row td { padding: 32px 16px; color: var(--fg-muted); text-align: center; }
 .empty-row a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 650; }
+.empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; margin-top: 8px; }
+#show-more { align-self: center; background: var(--field); }
+
+@media (max-width: 959px) {
+  /* The strip takes a line of its own, under the name and the pills. */
+  .mine-item { grid-template-columns: 36px minmax(0, 1fr) auto; grid-template-areas: 'avatar text side' 'steps steps steps' 'extra extra extra'; align-items: start; column-gap: 10px; }
+  .mine-title { -webkit-line-clamp: 2; }
+  .mine-steps { margin-top: 10px; }
+}
 
 @media (max-width: 639px) {
+  .mine-item { padding: 12px 6px 12px 14px; }
+  .mine-side .icon-btn { margin: -11px 0 0 -6px; }
+  .mine-steps, .mine-extra { margin-right: 8px; }
   .filters > .seg { width: 100%; }
   .filters > .seg button { flex: 1 1 auto; padding: 0 8px; }
   .filter-vtuber { flex: 1 1 100%; }
@@ -441,6 +487,15 @@ const PAGE_CSS = `
   .table-stack .cell-submitted::before { content: '提交 '; content: '提交 ' / ''; }
   .table-stack .cell-reviewed::before { content: '審核 '; content: '審核 ' / ''; }
   .table-stack .cell-empty { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+}
+@media (max-width: 374px) {
+  /* Too narrow for the pills beside the name: they go under it, and 移除 keeps the corner. */
+  .mine-item { grid-template-columns: 36px minmax(0, 1fr) auto; grid-template-areas: 'avatar text remove' '. pills remove' 'steps steps steps' 'extra extra extra'; }
+  .mine-side { display: contents; }
+  .mine-side .status-pills { grid-area: pills; flex-direction: row; justify-self: start; margin-top: 4px; }
+  .mine-side .icon-btn { grid-area: remove; }
+  /* A step's time breaks between the date and the clock, not inside the date. */
+  .mine-steps .mono { width: 10ch; }
 }
 @media (forced-colors: active) {
   .chip[aria-current]:not([aria-current="false"]) { border: 2px solid; padding: 0 13px; }
@@ -539,7 +594,7 @@ export function renderStatusPage(
       </div>
       <div class="filter-vtuber" data-js-only hidden>
         <label class="sr-only" for="vtuber-filter">VTuber</label>
-        <select id="vtuber-filter" class="select">${vtuberOptions(listedVods, nameOf)}</select>
+        <select id="vtuber-filter" class="select" autocomplete="off">${vtuberOptions(listedVods, nameOf)}</select>
         ${svgIcon('chevronDown', 16)}
       </div>
       ${vodChips}
@@ -558,7 +613,12 @@ export function renderStatusPage(
     description: `提交狀態總覽 · ${submissions.length} 位 VTuber、${vodCount} 場 VOD`,
     body,
     pageCss: PAGE_CSS,
-    script: `${IMAGE_FALLBACK_JS}\ninitImageFallback(document);\n`,
+    script: `${DOM_JS}${IMAGE_FALLBACK_JS}${TRACKING_JS}${STEPS_JS}${VIDEO_URL_JS}${STATUS_LIST_JS}${MINE_JS}
+initImageFallback(document);
+var store = createTrackingStore(shellStorage, Date.now);
+initStatusList(window, document, store);
+initMine(window, document, store, Date.now);
+`,
     nonce,
   });
 }

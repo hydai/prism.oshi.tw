@@ -79,12 +79,14 @@ function fakeElement(tag: string): FakeElement {
 
 const doc = { createElement: fakeElement };
 
-const { domEl, deriveProgress, progressForEntry, buildSteps } = load<{
+const { domEl, domStillComposing, deriveProgress, isRecentEntry, progressForEntry, buildSteps } = load<{
   domEl(doc: object, tag: string, className?: string, text?: unknown): FakeElement;
+  domStillComposing(event: { isComposing: boolean; data: string | null }): boolean;
   deriveProgress(row: Row): Progress;
+  isRecentEntry(entry: Tracked, nowMs: number): boolean;
   progressForEntry(entry: Tracked, row: Row | null, nowMs: number): Progress & { missing?: boolean };
   buildSteps(doc: object, progress: Progress): FakeElement;
-}>(`${DOM_JS}${STEPS_JS}`, ['domEl', 'deriveProgress', 'progressForEntry', 'buildSteps']);
+}>(`${DOM_JS}${STEPS_JS}`, ['domEl', 'domStillComposing', 'deriveProgress', 'isRecentEntry', 'progressForEntry', 'buildSteps']);
 
 const SENT = '2026-12-20 10:00';
 const REVIEWED = '2026-12-21 11:00';
@@ -175,6 +177,10 @@ const tracked = (over: Partial<Tracked> = {}): Tracked => ({
 });
 
 function testTwoMinuteRule(): void {
+  for (const [addedAt, recent] of [[NOW, true], [NOW - 119_999, true], [NOW - 120_000, false], [NOW + 60_000, true]] as const) {
+    assert(isRecentEntry(tracked({ addedAt }), NOW) === recent, `an entry stored ${NOW - addedAt} ms ago is ${recent ? '' : 'not '}recent`);
+  }
+
   const own = progressForEntry(tracked({ addedAt: NOW - 119_999 }), null, NOW);
   assert(isDeepStrictEqual(own.pill, { label: '剛送出', tone: 'info' }), `an own entry reads 剛送出 (saw ${JSON.stringify(own.pill)})`);
   assert(own.note === '列表約一分鐘內更新', 'with the cache note');
@@ -276,6 +282,18 @@ function testDomEl(): void {
   console.log('domEl builds an element with its class and text');
 }
 
+function testDomStillComposing(): void {
+  const waits = (data: string | null, isComposing = true): boolean => domStillComposing({ isComposing, data });
+  for (const data of ['ㄇ', 'ㄇㄨˋ', 'み', '水月', 'ｍ']) {
+    assert(waits(data) === true, `${data} is still being composed`);
+  }
+  for (const data of ['m', 'miz', 'Mizuki ch.', "ni'hao", '', null]) {
+    assert(waits(data) === false, `${JSON.stringify(data)} is acted on at once`);
+  }
+  assert(waits('ㄇ', false) === false, 'and so is what no input method is composing');
+  console.log('domStillComposing waits out composed text that is not plain ASCII');
+}
+
 try {
   testEveryPublicStatus();
   testMissingDetailsReadAsNothing();
@@ -284,6 +302,7 @@ try {
   testAPendingCorrectionShowsItsOwnStrip();
   testBuildSteps();
   testDomEl();
+  testDomStillComposing();
   console.log('client/steps.test: all passed');
 } catch (error) {
   console.error(error);
