@@ -482,6 +482,12 @@ function testFloatingSurfacesAreOpaqueInForcedColors(): void {
   console.log('STUDIO_CSS keeps the top bar, the sheet, toasts and the phone bar opaque in forced colors');
 }
 
+function testImageAvatarsFillTheirTile(): void {
+  // A picture in the tile's place is cropped to it: the picker and the status list show both.
+  assert(hasRule('img.avatar', 'object-fit: cover'), 'an avatar picture is cropped to the tile, not squashed into it');
+  console.log('STUDIO_CSS crops a picture avatar to its tile');
+}
+
 function testTargetsAreAtLeast44px(): void {
   for (const selector of ['.btn', '.menu-btn', '.nav a', '.seg button', '.footer a', '.wordmark', '.page-action']) {
     assert(hasRule(selector, 'min-height: 44px'), `${selector} is at least 44 px tall`);
@@ -523,6 +529,7 @@ try {
   testReceiptRules();
   testSelectedStateInForcedColors();
   testFloatingSurfacesAreOpaqueInForcedColors();
+  testImageAvatarsFillTheirTile();
   testTargetsAreAtLeast44px();
   testStylesheetUsesOnlyTokenColours();
   console.log('studio-shell.test: all passed');

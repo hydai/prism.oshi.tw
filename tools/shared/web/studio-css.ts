@@ -678,7 +678,7 @@ const TABLE_CSS = `
 }
 `;
 
-/** Avatars (dark ink on the pastel gradients in both themes) and the phone's bottom bar. */
+/** Avatars (dark ink on the pastel gradients in both themes; a picture is cropped to its tile) and the phone's bottom bar. */
 const MISC_CSS = `
 .avatar {
   width: 36px;
@@ -692,6 +692,7 @@ const MISC_CSS = `
   font-weight: 800;
 }
 html.dark .avatar { color: var(--canvas); }
+img.avatar { object-fit: cover; }
 .avatar-1 { background: var(--avatar-1); }
 .avatar-2 { background: var(--avatar-2); }
 .avatar-3 { background: var(--avatar-3); }
