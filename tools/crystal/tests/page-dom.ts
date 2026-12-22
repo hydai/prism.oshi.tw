@@ -3,9 +3,9 @@
  * it, with the browser features the pages lean on swapped for stubs a test can drive: `matchMedia`
  * (the OS colour scheme), `localStorage`, `fetch`, `turnstile` and the clipboard.
  *
- * It lives here, not in tools/shared/web, because nothing under tools/shared/web imports an npm
- * package and happy-dom is a devDependency of this package alone. The tests reach the shared modules
- * by relative path.
+ * tools/nova/tests/page-dom.ts is a copy of this file: keep the two in step. Each worker has
+ * its own because nothing under tools/shared/web imports an npm package, and happy-dom is a
+ * devDependency of the worker's package. The tests reach the shared modules by relative path.
  */
 import { Window, type Document } from 'happy-dom';
 import { topLevelNames } from '../../shared/web/client-module-rules';

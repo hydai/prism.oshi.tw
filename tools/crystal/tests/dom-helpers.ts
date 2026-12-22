@@ -2,6 +2,8 @@
  * What every `*.dom.test.ts` shares, so that a new DOM test imports it instead of copying it: the
  * assertion, element lookups, event dispatch, timer and text-write recorders, the page runner
  * (`pageRunner`) and the test runner (`runTests`). The happy-dom page loader itself is ./page-dom.
+ *
+ * tools/nova/tests/dom-helpers.ts is a copy of this file: keep the two in step.
  */
 import type { Document, HTMLElement } from 'happy-dom';
 import { loadPage, type LoadedPage, type LoadPageOptions, type PageWindow } from './page-dom';
