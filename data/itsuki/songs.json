@@ -554,10 +554,12 @@
   },
   {
     "id": "song-6271c269",
-    "workId": "work-song-6271c269",
+    "workId": "work-song-1844",
     "title": "你的行李",
     "originalArtist": "謝震廷 feat. 徐靖玟",
-    "tags": [],
+    "tags": [
+      "language:zh"
+    ],
     "performances": [
       {
         "id": "p-993b7ed4",
@@ -638,7 +640,7 @@
   },
   {
     "id": "song-68673518",
-    "workId": "work-song-307",
+    "workId": "work-song-0b948d3f",
     "title": "忘れじの言の葉",
     "originalArtist": "未来古代楽団 ft.安次嶺希和子",
     "tags": [
