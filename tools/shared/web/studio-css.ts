@@ -326,7 +326,11 @@ fieldset.field { margin: 0; padding: 0; border: 0; }
 .cf-turnstile { min-height: 65px; }
 `;
 
-/** Buttons and the Segmented group (which also styles the theme control). */
+/**
+ * Buttons and the Segmented group (which also styles the theme control). The primary button's gradient
+ * starts at the edge of its transparent border: from inside the border it would repeat there, as a
+ * hairline of the far end's colour at each end.
+ */
 const BUTTON_CSS = `
 .btn {
   display: inline-flex;
@@ -352,6 +356,7 @@ const BUTTON_CSS = `
   padding: 0 22px;
   border-color: transparent;
   background: var(--accent-gradient);
+  background-origin: border-box;
   color: #fff;
   font-size: 15px;
   font-weight: 750;

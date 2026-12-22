@@ -337,6 +337,11 @@ function testStylesheetRules(): void {
 
   assert(hasRule('.btn', 'min-height: 44px'), '.btn is at least 44 px tall');
   assert(hasRule('.btn-primary', 'background: var(--accent-gradient)'), 'the primary button wears the accent gradient');
+  const primary = RULES.find((rule) => rule.at.length === 0 && rule.selectors.includes('.btn-primary'))?.declarations ?? [];
+  assert(
+    primary.indexOf('background-origin: border-box') > primary.indexOf('background: var(--accent-gradient)'),
+    'drawn from the edge of its border, which is set after `background`, since that resets it',
+  );
   assert(hasRule('.btn-primary', 'color: #fff'), 'with white text');
   assert(
     RULES.some(
