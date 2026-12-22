@@ -25,6 +25,38 @@ import {
   type Doc,
   type El,
 } from './dom-helpers';
+import {
+  aMoment,
+  answerQuestion,
+  draftStorage,
+  draftWith,
+  FAILED,
+  heldAnswer,
+  isShown,
+  json,
+  labels,
+  leave,
+  line,
+  MINE,
+  mineOf,
+  mineWith,
+  OFFLINE,
+  passTurnstile,
+  plain,
+  question,
+  recordScrolls,
+  REFILL,
+  sendAndRead,
+  submitButton,
+  submitOnce,
+  textOf,
+  type,
+  UNKNOWN,
+  waitFor,
+  type Answer,
+  type Field,
+  type StoredDraft,
+} from './form-helpers';
 import type { PageWindow } from './page-dom';
 
 const STREAMERS: PickerStreamer[] = [
@@ -40,22 +72,11 @@ const withPage = pageRunner(PAGE, PAGE_URL);
 /** The page under `/vod?resend=<id>`, as 重新提交 on the status page opens it. */
 const resending = (id: string): ReturnType<typeof pageRunner> => pageRunner(PAGE, `${PAGE_URL}?resend=${id}`);
 
-/** A form control as the tests use it. */
-type Field = El & { value: string };
-
-/** Sets a control's value, then fires the bubbling event a browser would. */
-function type(win: PageWindow, target: Field, text: string, event = 'input'): void {
-  target.value = text;
-  target.dispatchEvent(new win.Event(event, { bubbles: true }));
-}
-
 /** The control of the form that sends `name`, whatever kind of control it is. */
 function named(doc: Doc, name: string): Field {
   const form = byId(doc, 'vod-form') as unknown as { elements: { namedItem(name: string): unknown } };
   return must(form.elements.namedItem(name) as Field | null, `the form's ${name}`);
 }
-
-const leave = (win: PageWindow, target: El): boolean => target.dispatchEvent(new win.Event('blur'));
 
 /** Chooses a VTuber as a visitor does: a press on the button, then on the option. */
 function choose(doc: Doc, slug: string): void {
@@ -69,42 +90,6 @@ function enterUrl(win: PageWindow, doc: Doc, url: string): void {
   leave(win, named(doc, 'video_url'));
 }
 
-/** What Turnstile's widget does once the visitor has passed it: it adds the token to the form. */
-function passTurnstile(doc: Doc, token = 'tok'): void {
-  const input = doc.createElement('input');
-  input.setAttribute('type', 'hidden');
-  input.setAttribute('name', 'cf-turnstile-response');
-  input.setAttribute('value', token);
-  must(doc.querySelector('.cf-turnstile'), '.cf-turnstile').appendChild(input);
-}
-
-/** A value the page built, copied into the test's own realm (happy-dom runs scripts in another one). */
-const plain = (value: unknown): unknown => structuredClone(value);
-
-const json = (status: number, body: unknown): Response =>
-  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-
-/** Polls (on the test's own clock) until `condition` holds; the page's promise chains need a few turns. */
-async function waitFor(condition: () => boolean, what: string): Promise<void> {
-  for (let turn = 0; turn < 250; turn += 1) {
-    if (condition()) return;
-    await new Promise<void>((resolve) => setTimeout(resolve, 2));
-  }
-  throw new Error(`timed out waiting for ${what}`);
-}
-
-/** Time for whatever the page has started to finish, for a test of what does not happen. */
-const aMoment = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 25));
-
-/** An answer that comes when the test gives it. */
-function heldAnswer(): { answer: Promise<Response>; give(response: Response): void } {
-  let give: (response: Response) => void = () => undefined;
-  const answer = new Promise<Response>((resolve) => {
-    give = resolve;
-  });
-  return { answer, give: (response) => give(response) };
-}
-
 // --- Nova, as the page sees it -----------------------------------------------------------------------
 
 /** What `/vod/api/check` says of a video nobody has sent. */
@@ -116,8 +101,6 @@ interface Lookup {
   slug: string | null;
   videoId: string | null;
 }
-
-type Answer = Response | Promise<Response>;
 
 /** How Nova answers; each may be replaced while the page is open. */
 interface Answers {
@@ -171,26 +154,6 @@ function novaWith(answers: Partial<Answers> = {}): Nova {
 const lookupsOf = (nova: Nova, path: string): Lookup[] => nova.lookups.filter((lookup) => lookup.path === path);
 
 const songsField = (doc: Doc): Field => byId(doc, 'songs-textarea') as Field;
-const submitButton = (doc: Doc): El => byId(doc, 'submit-btn');
-
-/** Presses the submit button, waits for the request and for the button to come back, and gives the body. */
-async function submitOnce(nova: Nova, doc: Doc): Promise<Record<string, unknown>> {
-  const before = nova.submits.length;
-  submitButton(doc).click();
-  await waitFor(() => nova.submits.length === before + 1, 'the submission');
-  await waitFor(() => !isBusy(submitButton(doc)), 'the answer');
-  return nova.submits[before].body;
-}
-
-const isShown = (element: El): boolean => element.closest('[hidden]') === null;
-const textOf = (doc: Doc, id: string): string => byId(doc, id).textContent ?? '';
-const labels = (doc: Doc): string => submitButtons(doc).map((button) => button.textContent).join();
-
-/** A line of 送出前檢查, as its state and its text. */
-const line = (doc: Doc, name: string): string => {
-  const item = must(doc.querySelector(`#precheck > li[data-check="${name}"]`), `the line ${name}`);
-  return `${item.getAttribute('data-state')} ${item.textContent}`;
-};
 
 /** The rows of the songs table, each as the texts of its cells. */
 const rowsOf = (doc: Doc): string[][] =>
@@ -199,53 +162,10 @@ const rowsOf = (doc: Doc): string[][] =>
 const checksOf = (doc: Doc): string[][] =>
   all(doc, '#songs-tbody > tr').map((row) => (Array.from(row.querySelectorAll('.song-checks > .pill')) as El[]).map((pill) => pill.textContent));
 
-/** The open question, or null. */
-const question = (doc: Doc): El | null => doc.querySelector('.confirm-pop') as El | null;
-/** Waits for the question `text`, then answers it. */
-async function answerQuestion(doc: Doc, text: string, answer: '取代' | '取消'): Promise<void> {
-  await waitFor(() => question(doc) !== null, `the question ${text}`);
-  const pop = must(question(doc), 'the question');
-  assert(pop.querySelector('p')?.textContent === text, `it asks ${text} (saw ${pop.querySelector('p')?.textContent})`);
-  buttonLabelled(pop, answer).click();
-  await waitFor(() => question(doc) === null, 'the question to close');
-}
-
-/** Records, by id, each element the page scrolls into view from now on (happy-dom has no layout to scroll). */
-function recordScrolls(win: PageWindow): string[] {
-  const scrolled: string[] = [];
-  win.Element.prototype.scrollIntoView = function (this: El): void {
-    scrolled.push(this.id);
-  };
-  return scrolled;
-}
-
 // --- What the browser keeps --------------------------------------------------------------------------
 
 const DRAFT = 'nova:draft:vod';
-const MINE = 'nova:mine';
-
-interface StoredDraft {
-  fields: Record<string, string>;
-  extra: unknown;
-}
-
-const stored = <T>(win: PageWindow, key: string): T | null => {
-  const raw: string | null = win.localStorage.getItem(key);
-  return raw === null ? null : (JSON.parse(raw) as T);
-};
-const draftOf = (win: PageWindow): StoredDraft | null => stored<StoredDraft>(win, DRAFT);
-const mineOf = (win: PageWindow): Array<Record<string, unknown>> => stored<Array<Record<string, unknown>>>(win, MINE) ?? [];
-
-/** Goes away from the page, and gives what `localStorage` holds then, to open the next page with. */
-function goAway(win: PageWindow): Record<string, string> {
-  win.dispatchEvent(new win.Event('pagehide'));
-  const kept: Record<string, string> = {};
-  for (const key of [DRAFT, MINE]) {
-    const value: string | null = win.localStorage.getItem(key);
-    if (value !== null) kept[key] = value;
-  }
-  return kept;
-}
+const { draftOf, goAway } = draftStorage(DRAFT);
 
 const VIDEO = 'abc-DEF_123';
 const OTHER = 'xyz-UVW_789';
@@ -273,9 +193,6 @@ function fillIn(win: PageWindow, doc: Doc, songs = LIST): void {
   passTurnstile(doc);
 }
 
-/** A draft of the form, as an earlier visit stored it. */
-const draftWith = (fields: Record<string, string>, extra: unknown = null): string => JSON.stringify({ v: 1, savedAt: 1766400000000, fields, extra });
-
 /** What the visitor has typed since: a draft that has nothing to do with `OWN`. */
 const TYPED = { streamer_slug: 'mizuki', video_url: watch(VIDEO), stream_title: '新的歌回', stream_date: '', submitter_note: '', songs: LIST };
 
@@ -302,7 +219,6 @@ const OWN = {
   resend: SENT,
   resentAs: null,
 };
-const mineWith = (...entries: unknown[]): string => JSON.stringify(entries);
 
 const NEW_ID = 'vod-89abcdef';
 const taken = (kind: 'new' | 'correction' = 'new', id = NEW_ID): Response => json(201, { id, kind });
@@ -1141,8 +1057,6 @@ async function testHeldEnterIsOnePress(): Promise<void> {
 }
 
 const CHANGED = '目前歌單在你載入之後更新過了。請重新載入（會取代欄位裡的內容），再修正一次。';
-const FAILED = '提交失敗，請稍後再試';
-const OFFLINE = '網路錯誤，請檢查連線後再試';
 
 async function testRefusals(): Promise<void> {
   const text = (status: number, body: string): Response => new Response(body, { status, headers: { 'Content-Type': 'text/plain' } });
@@ -1708,16 +1622,6 @@ async function testClearDraftResetsEverything(): Promise<void> {
 }
 
 // --- ?resend= ----------------------------------------------------------------------------------------
-
-const REFILL = '要用上次送出的內容取代目前的草稿嗎？';
-const UNKNOWN = '這個瀏覽器沒有這筆提交的內容，請重新填寫。';
-
-async function sendAndRead(win: PageWindow, doc: Doc): Promise<{ title: string; mine: Array<Record<string, unknown>> }> {
-  if (doc.querySelector('[name="cf-turnstile-response"]') === null) passTurnstile(doc);
-  submitButton(doc).click();
-  await waitFor(() => doc.querySelector('.receipt') !== null, 'the receipt');
-  return { title: String(doc.querySelector('.receipt h2')?.textContent), mine: mineOf(win) };
-}
 
 const resentAsOf = (mine: Array<Record<string, unknown>>, id: string): unknown => must(mine.find((entry) => entry.id === id), id).resentAs;
 
