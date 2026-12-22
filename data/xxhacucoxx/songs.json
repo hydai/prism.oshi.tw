@@ -125,11 +125,12 @@
   },
   {
     "id": "song-6d8cd13c",
-    "workId": "work-song-4",
+    "workId": "work-song-fbff3b8e",
     "title": "Dear",
     "originalArtist": "19's Sound Factory",
     "tags": [
-      "language:ja"
+      "language:ja",
+      "source:vocaloid"
     ],
     "performances": [
       {
