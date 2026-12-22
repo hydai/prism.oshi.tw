@@ -341,6 +341,16 @@ async function testAnnounce(): Promise<void> {
   console.log('announce writes the polite or the alert region and empties it first');
 }
 
+async function testCloseIcon(): Promise<void> {
+  await withPage({}, ({ win, doc }) => {
+    const icon = win.closeIcon(doc) as El;
+    assert(icon.namespaceURI === 'http://www.w3.org/2000/svg' && icon.getAttribute('aria-hidden') === 'true', 'an svg that a screen reader skips');
+    assert(icon.getAttribute('width') === '16' && icon.querySelectorAll('path').length === 2, 'the two strokes of a 16 px ×');
+    assert(win.closeIcon(doc) !== icon, 'a new one each time, so each button gets its own');
+  });
+  console.log('closeIcon draws the × of a close button');
+}
+
 async function testToast(): Promise<void> {
   await withPage({}, ({ win, doc }) => {
     const timers = recordTimers(win);
@@ -525,6 +535,7 @@ const TESTS: Array<() => Promise<void>> = [
   testTabOutClosesTheSheetWithoutPullingFocusBack,
   testWideScreenClosesTheSheet,
   testAnnounce,
+  testCloseIcon,
   testToast,
   testConfirmFocusesTheSafeChoice,
   testCopyText,

@@ -6,6 +6,8 @@
  * - `announce(doc, message, kind)`: writes `message` to the shell's `#live-alert` when `kind` is
  *   `'alert'` and to `#live-polite` otherwise. The region is emptied first, so the same message said
  *   twice is announced twice.
+ * - `closeIcon(doc)`: a new 16 px × as an `svg`, `aria-hidden`, for a button that closes or removes
+ *   something; the button names itself.
  * - `showToast(doc, message)`: appends a `.toast` to the shell's `.toast-region`, with a 44 px icon
  *   button labelled 關閉 that removes it, and says the message through `announce`. The toast removes
  *   itself after 4000 ms. `announce` is what a screen reader hears: `.toast-region` is not a live
@@ -48,7 +50,7 @@ function feedbackButton(doc, label, className) {
   return button;
 }
 
-function feedbackCloseIcon(doc) {
+function closeIcon(doc) {
   var ns = 'http://www.w3.org/2000/svg';
   var svg = doc.createElementNS(ns, 'svg');
   svg.setAttribute('width', '16');
@@ -98,7 +100,7 @@ function showToast(doc, message) {
   closeButton.setAttribute('type', 'button');
   closeButton.className = 'icon-btn';
   closeButton.setAttribute('aria-label', '關閉');
-  closeButton.appendChild(feedbackCloseIcon(doc));
+  closeButton.appendChild(closeIcon(doc));
   toast.appendChild(text);
   toast.appendChild(closeButton);
   region.appendChild(toast);
