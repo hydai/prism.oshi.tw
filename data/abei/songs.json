@@ -164,5 +164,21 @@
         "endTimestamp": 211
       }
     ]
+  },
+  {
+    "id": "song-20d599d0-d277-4e4b-a983-8e2346092575",
+    "workId": "work-8d047f95-b047-40b9-98f5-346f24e1029d",
+    "title": "シャルル",
+    "originalArtist": "須田景凪バルーン",
+    "tags": [],
+    "performances": [
+      {
+        "id": "p-90509b60-bce6-4882-bb9d-12745fe0b2c2",
+        "streamId": "stream-2026-12-19",
+        "videoId": "h0TbUmEJEvg",
+        "timestamp": 0,
+        "endTimestamp": 227
+      }
+    ]
   }
 ]
