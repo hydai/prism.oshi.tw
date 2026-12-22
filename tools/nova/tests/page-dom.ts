@@ -30,6 +30,12 @@ export interface LoadPageOptions {
   prefersDark?: boolean;
   /** Answers the page's `fetch` calls. Without it a call throws `unexpected fetch <url>`. */
   fetch?: (url: string, init?: RequestInit) => Promise<Response>;
+  /**
+   * Runs on the window once the stubs are in place and before the page is written, so before any of
+   * its scripts: for a test that has to be there first, such as one that records the timers a page
+   * arms while it loads.
+   */
+  beforeScripts?: (win: PageWindow) => void;
 }
 
 export interface LoadedPage {
@@ -226,6 +232,7 @@ export async function loadPage(html: string, options: LoadPageOptions): Promise<
   };
   Object.defineProperty(win.navigator, 'clipboard', { value: clipboard, configurable: true });
 
+  options.beforeScripts?.(win);
   win.document.write(exposeScriptNames(html));
   await win.happyDOM.waitUntilComplete();
 
