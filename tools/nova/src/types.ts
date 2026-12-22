@@ -1,3 +1,5 @@
+import type { ToolOriginEnv } from '../../shared/web/tool-nav';
+
 export type Bindings = {
   DB: D1Database;
   ADMIN_DB: D1Database;
@@ -12,7 +14,7 @@ export type Bindings = {
    * still comes from the validated canonical channel URL.
    */
   YOUTUBE_ORIGIN?: string;
-};
+} & ToolOriginEnv;
 
 export type SubmissionStatus = 'pending' | 'approved' | 'rejected';
 

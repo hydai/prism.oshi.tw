@@ -1234,12 +1234,53 @@ async function testPipelineCorrectionReadsLikeAnUnknownVideo() {
       assert.deepEqual(answers[1], answers[0], `${label}: the submit answer`);
       assert.deepEqual(await check(piped, 'mizuki', DIFF_VIDEO), await check(unknown, 'mizuki', DIFF_VIDEO), `${label}: check`);
       assert.deepEqual(await current(piped, 'mizuki', DIFF_VIDEO), await current(unknown, 'mizuki', DIFF_VIDEO), `${label}: current`);
+      // Each row prints its submission's id, which each database drew at random.
       for (const vod of VOD_FILTERS) {
-        assertSamePage(await statusPage(piped, vod), await statusPage(unknown, vod), `${label}: /status?vod=${vod}`);
+        assertSamePage(
+          (await statusPage(piped, vod)).replaceAll(ids[1], 'vod-ID'),
+          (await statusPage(unknown, vod)).replaceAll(ids[0], 'vod-ID'),
+          `${label}: /status?vod=${vod}`,
+        );
       }
       close(unknown);
       close(piped);
     }
+  }
+}
+
+// --- GET /status and the edge cache ---
+
+async function testTrackAndViewShareTheCachedCopy() {
+  // ?track= and ?view= are the browser's: the cache key holds only the validated filters, so a link
+  // with them is served the copy already stored, and cannot be used to get round the cache.
+  const f = fixture();
+  addNovaVod(f, 'vod-0123abcd', 'mizuki', 'vidNEW00001', 'pending');
+  const globals = globalThis as unknown as { caches?: unknown };
+  const saved = globals.caches;
+  const store = new Map<string, Response>();
+  globals.caches = {
+    default: {
+      match: async (request: Request) => store.get(request.url)?.clone(),
+      put: async (request: Request, response: Response) => { store.set(request.url, response); },
+    },
+  };
+  const scheduled: Array<Promise<unknown>> = [];
+  const ctx = {
+    waitUntil: (promise: Promise<unknown>) => { scheduled.push(promise); },
+    passThroughOnException: () => {},
+    props: {},
+  } as unknown as ExecutionContext;
+  try {
+    const miss = await app.request('/status', {}, f.env, ctx);
+    await Promise.all(scheduled);
+    assert.equal(miss.headers.get('X-Status-Cache'), 'MISS');
+    const hit = await app.request('/status?track=vod-0123abcd&view=vtuber', {}, f.env, ctx);
+    await Promise.all(scheduled);
+    assert.equal(hit.headers.get('X-Status-Cache'), 'HIT');
+    assert.equal(store.size, 1, 'one copy serves both');
+  } finally {
+    globals.caches = saved;
+    close(f);
   }
 }
 
@@ -1473,6 +1514,7 @@ const tests = [
   testAListThatChangedSinceItWasLoadedIsRefused,
   testAMalformedRevisionIsRefusedBeforeTurnstile,
   testARevisionReadsAlikeForAPipelineStreamAndNone,
+  testTrackAndViewShareTheCachedCopy,
 ];
 
 async function main() {

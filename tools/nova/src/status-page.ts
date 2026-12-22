@@ -1,137 +1,451 @@
-import { html, raw } from 'hono/html';
-import type { SubmissionSummary, VodSubmissionKind, VodSubmissionSummary, AdminStreamSummary } from './types';
-import { publicVodKind } from './vod-db';
-import { DARK_MODE_CSS, SPARKLE_SVG, svgIcon, themeToggleHTML } from './theme';
+/**
+ * Nova's `/status` page, server side: every public submission in two flat tables, VOD 提交 and
+ * VTuber 推薦, newest first, each row carrying its data in attributes for the browser to search,
+ * filter and track by; the 我的提交 card, hidden until a script fills it; and the status chips, plain
+ * links that filter on the server and work without one. On a phone the tables stack row by row, so
+ * that a row's state shows without scrolling. All stored text is data (AGENTS.md) and goes in escaped.
+ */
 import { escapeHtml as esc } from '../../shared/web/html';
-import { pageShell } from '../../shared/web/page-shell';
-
-const PAGE_CSS = `    .vt-row { grid-template-columns: 40px minmax(0, 1fr) 160px 140px 140px; }
-    .vod-row { grid-template-columns: 64px minmax(0, 1fr) 80px 110px 140px 140px; }
-    .vt-list { padding: 0 24px 8px; }
-    .vt-list .prism-list { margin-top: 4px; }
-    .vod-row .thumb { align-self: center; }
-
-    .empty-msg {
-      text-align: center;
-      padding: 32px 16px;
-      color: var(--text-tertiary);
-      font-size: 14px;
-    }
-    .empty-link { color: var(--accent-pink); text-decoration: none; font-size: 13px; font-weight: 600; }
-
-    @media (max-width: 640px) {
-      .vt-row { grid-template-columns: 40px minmax(0, 1fr); padding: 10px 12px; }
-      .vod-row { grid-template-columns: 56px minmax(0, 1fr); }
-      .vod-row .thumb { width: 56px; height: 32px; }
-      .vt-list { padding: 0 16px 8px; }
-      .prism-card-body { padding: 6px 4px 8px; }
-    }
-`;
-
-/** `kind` is the kind the public may see (publicVodKind), never a submission's stored kind. */
-function statusBadge(status: string, kind: VodSubmissionKind = 'new'): string {
-  const labels = kind === 'correction' ? CORRECTION_LABELS : STATUS_LABELS;
-  const s = labels[status] ? status : 'pending';
-  return `<span class="badge badge-${s}">${labels[s]}</span>`;
-}
-
-function formatDate(iso: string | null): string {
-  if (!iso) return '—';
-  return iso.replace('T', ' ').slice(0, 16);
-}
-
-function countByStatus(items: Array<{ status: string }>): { pending: number; approved: number; rejected: number } {
-  let pending = 0, approved = 0, rejected = 0;
-  for (const item of items) {
-    if (item.status === 'pending') pending++;
-    else if (item.status === 'approved') approved++;
-    else if (item.status === 'rejected') rejected++;
-  }
-  return { pending, approved, rejected };
-}
+import { studioShell } from '../../shared/web/studio-shell';
+import { svgIcon } from '../../shared/web/theme';
+import type { ToolOrigins } from '../../shared/web/tool-nav';
+import { avatarHtml } from './avatar-markup';
+import { IMAGE_FALLBACK_JS } from './client/image-fallback';
+import type { AdminStreamSummary, SubmissionStatus, SubmissionSummary, VodSubmissionKind, VodSubmissionSummary } from './types';
+import { publicVodKind } from './vod-db';
 
 export const VTUBER_FILTERS = ['all', 'pending', 'approved', 'rejected'] as const;
 export const VOD_FILTERS = ['all', 'pending', 'approved', 'rejected', 'admin_done'] as const;
 export type VtuberFilter = typeof VTUBER_FILTERS[number];
 export type VodFilter = typeof VOD_FILTERS[number];
 
-const STATUS_LABELS: Record<string, string> = {
+/** What a row reads as. 已收錄 (admin_done) is a VOD's alone. */
+type RowStatus = SubmissionStatus | 'admin_done';
+
+const STATUS_LABELS: Record<RowStatus, string> = {
   pending: '審核中',
   approved: '已通過',
-  rejected: '已拒絕',
   admin_done: '已收錄',
+  rejected: '未通過',
 };
 
-// A correction's states read as the review of a change to an archived list. The
-// badge keeps the CSS class of its base status; there is no 已收錄 here, because a
-// correction is never promoted to it. An approval does not always change the list
-// (the curator can approve without applying), so it says 通過, not 套用.
-const CORRECTION_LABELS: Record<string, string> = {
-  pending: '修正審核中',
-  approved: '修正已通過',
-  rejected: '修正未採用',
+const STATUS_TONES: Record<RowStatus, string> = {
+  pending: 'warn',
+  approved: 'ok',
+  admin_done: 'info',
+  rejected: 'danger',
 };
 
-const YOUTUBE_VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
+/** The chips of each table, in the order they are drawn. */
+const VOD_CHIPS = ['all', 'pending', 'approved', 'admin_done', 'rejected'] as const;
+const VTUBER_CHIPS = ['all', 'pending', 'approved', 'rejected'] as const;
+
+/** A row of the VOD table: a submission, or an archived VOD that no submission stands for. */
+interface VodRow {
+  /** The submission's id. An archived VOD's own row has none: admin's ids stay private. */
+  id: string | null;
+  /** The kind the public may see (publicVodKind), never the stored one. */
+  kind: VodSubmissionKind;
+  status: RowStatus;
+  slug: string;
+  videoId: string;
+  title: string;
+  date: string;
+  songs: number;
+  submittedAt: string | null;
+  reviewedAt: string | null;
+  /** The reviewer's note on a rejected submission, '' for none. */
+  reason: string;
+}
+
+/** A status the page has words for; anything else reads as still under review. */
+function knownStatus(status: string): RowStatus {
+  return Object.hasOwn(STATUS_LABELS, status) ? (status as RowStatus) : 'pending';
+}
+
+/** `YYYY-MM-DD HH:MM`, or '' for none. D1 writes a space between date and time, JSON a `T`. */
+function formatDate(iso: string | null): string {
+  return iso ? iso.replace('T', ' ').slice(0, 16) : '';
+}
+
+function countByStatus(rows: ReadonlyArray<{ status: RowStatus }>): Record<RowStatus, number> {
+  const counts = { pending: 0, approved: 0, admin_done: 0, rejected: 0 };
+  for (const row of rows) counts[row.status] += 1;
+  return counts;
+}
+
+/** Whether a server filter lists a row of this status. */
+function matchesFilter(status: RowStatus, filter: RowStatus | 'all'): boolean {
+  return filter === 'all' || status === filter;
+}
+
+/** Orders dates and times newest first; equal ones keep their order. */
+function newestFirst(a: string, b: string): number {
+  return a < b ? 1 : a > b ? -1 : 0;
+}
+
+/** Submissions newest first, one with no time last; a `T` and a space between date and time read alike. */
+function bySubmittedAt<T extends { submitted_at: string }>(submissions: readonly T[]): T[] {
+  const time = (submission: T): string => (submission.submitted_at ?? '').replace('T', ' ');
+  return [...submissions].sort((a, b) => newestFirst(time(a), time(b)));
+}
+
+const vodKey = (slug: string, videoId: string): string => `${slug}::${videoId}`;
 
 /**
- * Avatar image with the prism gradient fallback tile when the URL is empty or
- * fails to load. `data-fallback` opts the image into FALLBACK_SCRIPT below, which
- * does what an inline `onerror` used to — the CSP forbids inline handlers.
+ * The VOD table's rows: the submissions, newest first, then the archived VODs that no submission
+ * stands for, newest stream first. Where the database lets a column be NULL, whatever its type
+ * says, the row reads it as empty: one odd row must not cost everyone the page.
  */
-function avatarHtml(url: string, extraClass = ''): string {
-  const fallback = `<div class="avatar avatar-fallback ${extraClass}" aria-hidden="true"${url ? ' style="display:none"' : ''}>${SPARKLE_SVG}</div>`;
-  if (!url) return fallback;
-  return `<img class="avatar ${extraClass}" src="${esc(url)}" alt="" loading="lazy" data-fallback>${fallback}`;
+function vodRowsOf(submissions: VodSubmissionSummary[], adminStreams: AdminStreamSummary[]): VodRow[] {
+  // Only an approved stream is public; listAdminStreams loads no other, and none other shows here.
+  const archived = adminStreams.filter((stream) => stream.status === 'approved');
+  const archivedByKey = new Map(archived.map((stream) => [vodKey(stream.streamer_id, stream.video_id), stream]));
+  const archivedStreamOf = (v: VodSubmissionSummary): AdminStreamSummary | undefined =>
+    archivedByKey.get(vodKey(v.streamer_slug, v.video_id));
+  // A correction of a stream still in the pipeline reads as an ordinary submission, exactly like one
+  // for a video admin has never seen, and takes the correction labels once that stream is approved.
+  const publicKindOf = (v: VodSubmissionSummary): VodSubmissionKind =>
+    publicVodKind(v.kind, archivedStreamOf(v)?.status ?? null);
+  // A new submission that was itself approved, of a VOD now archived, stands for that VOD and reads
+  // 已收錄. Nothing else is promoted: a correction's status is the review of its change, and the
+  // archived VOD keeps its own 已收錄 row; a new submission still pending or rejected is a review
+  // still open or turned down, which 已收錄 would misreport.
+  const effectiveStatusOfVod = (v: VodSubmissionSummary): RowStatus =>
+    publicKindOf(v) === 'new' && v.status === 'approved' && archivedStreamOf(v) ? 'admin_done' : knownStatus(v.status);
+
+  const submitted = bySubmittedAt(submissions).map((v): VodRow => {
+    const status = effectiveStatusOfVod(v);
+    // A submission that stands for the archived VOD reads the stream's song count; any other row is
+    // a proposed list, so it reads its own.
+    const standsFor = status === 'admin_done' ? archivedStreamOf(v) : undefined;
+    return {
+      id: v.id,
+      kind: publicKindOf(v),
+      status,
+      slug: v.streamer_slug,
+      videoId: v.video_id,
+      title: v.stream_title ?? '',
+      date: v.stream_date ?? '',
+      songs: standsFor ? standsFor.song_count : v.song_count,
+      submittedAt: v.submitted_at,
+      reviewedAt: v.reviewed_at,
+      reason: v.status === 'rejected' ? v.reviewer_note ?? '' : '',
+    };
+  });
+
+  const stoodFor = new Set(
+    submitted.filter((row) => row.status === 'admin_done').map((row) => vodKey(row.slug, row.videoId)),
+  );
+  const own = archived
+    .filter((stream) => !stoodFor.has(vodKey(stream.streamer_id, stream.video_id)))
+    .sort((a, b) => newestFirst(a.date, b.date))
+    .map((stream): VodRow => ({
+      id: null,
+      kind: 'new',
+      status: 'admin_done',
+      slug: stream.streamer_id,
+      videoId: stream.video_id,
+      title: stream.title,
+      date: stream.date,
+      songs: stream.song_count,
+      submittedAt: null,
+      reviewedAt: null,
+      reason: '',
+    }));
+  return [...submitted, ...own];
 }
 
-/** YouTube thumbnail for well-formed video ids; gradient tile otherwise. */
-function thumbHtml(videoId: string): string {
-  const fallback = `<div class="thumb avatar-fallback" aria-hidden="true"${YOUTUBE_VIDEO_ID.test(videoId) ? ' style="display:none"' : ''}>${svgIcon('film', 14)}</div>`;
-  if (!YOUTUBE_VIDEO_ID.test(videoId)) return fallback;
-  return `<img class="thumb" src="https://i.ytimg.com/vi/${videoId}/mqdefault.jpg" alt="" loading="lazy" data-fallback>${fallback}`;
+/** The VTuber table's rows, newest first, a NULL column read as empty as in the VOD table. */
+function vtuberRowsOf(submissions: SubmissionSummary[]): SubmissionSummary[] {
+  return bySubmittedAt(submissions).map((s) => ({
+    ...s,
+    id: s.id ?? '',
+    avatar_url: s.avatar_url ?? '',
+    reviewer_note: s.reviewer_note ?? '',
+  }));
+}
+
+/** ` data-<name>="value"` for each pair; a null value leaves its attribute out. */
+function dataAttributes(pairs: Array<[name: string, value: string | null]>): string {
+  return pairs.map(([name, value]) => (value === null ? '' : ` data-${name}="${esc(value)}"`)).join('');
 }
 
 /**
- * The broken-image fallback for every `data-fallback` image on the page: hide the
- * image, reveal the gradient tile that follows it. One delegated listener instead
- * of one handler per row — `error` does not bubble, but it does reach a listener
- * registered on the document in the capture phase.
- *
- * The sweep matters as much as the listener: this script runs at the end of the
- * body, so images that already failed while the document was parsing fired their
- * error before it existed. `complete && naturalWidth === 0` is exactly that set.
- *
- * Writing to element.style is a CSSOM write, which `style-src` does not govern.
+ * The state's pill, after the 修正 tag on a correction. A rejected correction was not used (未採用):
+ * the list it meant to change stays as it was.
  */
-const FALLBACK_SCRIPT = `
-    (function() {
-      function showFallback(img) {
-        img.style.display = 'none';
-        var next = img.nextElementSibling;
-        if (next) next.style.display = 'flex';
-      }
-      document.addEventListener('error', function(e) {
-        var target = e.target;
-        if (target instanceof HTMLImageElement && target.dataset.fallback !== undefined) {
-          showFallback(target);
-        }
-      }, true);
-      document.querySelectorAll('img[data-fallback]').forEach(function(img) {
-        if (img.complete && img.naturalWidth === 0) showFallback(img);
-      });
-    })();
-  `;
-
-function monoCell(value: string, muted = false): string {
-  return `<span class="mono${muted ? ' mono-muted' : ''}">${esc(value)}</span>`;
+function pillsHtml(status: RowStatus, correction: boolean): string {
+  const [tone, label] = correction && status === 'rejected'
+    ? ['neutral', '未採用']
+    : [STATUS_TONES[status], STATUS_LABELS[status]];
+  const tag = correction ? '<span class="pill tone-violet">修正</span>' : '';
+  return `${tag}<span class="pill tone-${tone}">${label}</span>`;
 }
 
-function summaryLine(parts: Array<[number, string]>): string {
-  return parts
-    .map(([n, label]) => `${n} ${label}`)
-    .join(' <span class="dot">·</span> ');
+/** The avatar, the title and the facts under it; an untitled row shows — without calling it a title. */
+function nameCell(avatar: string, title: string, facts: string[]): string {
+  const heading = title ? `<p class="row-title" data-field="title">${esc(title)}</p>` : '<p class="row-title">—</p>';
+  const meta = facts.filter(Boolean).join(' <span aria-hidden="true">·</span> ');
+  return `<td role="cell" class="cell-name"><div class="row-head"><span class="row-avatar" data-field="avatar">${avatar}</span><div class="row-text">${heading}<p class="row-meta">${meta}</p></div></div></td>`;
 }
+
+/** The pills, then the notes under them. The pills alone are the status that tracking copies. */
+function statusCell(pills: string, waiting: boolean, reason: string): string {
+  const notes = [
+    waiting ? '<p class="row-note">尚未收錄</p>' : '',
+    reason ? `<p class="row-note">原因：<span data-field="reason">${esc(reason)}</span></p>` : '',
+  ].join('');
+  return `<td role="cell" class="cell-status"><span class="status-pills" data-field="status">${pills}</span>${notes}</td>`;
+}
+
+/** A time, or —. A phone leaves an empty one out of the row's quiet line. */
+function timeCell(time: string, which: 'submitted' | 'reviewed'): string {
+  return `<td role="cell" class="mono cell-time cell-${which}${time ? '' : ' cell-empty'}">${esc(time) || '—'}</td>`;
+}
+
+function vodRowHtml(row: VodRow, name: string, avatarUrl: string): string {
+  const submitted = formatDate(row.submittedAt);
+  const reviewed = formatDate(row.reviewedAt);
+  const correction = row.kind === 'correction';
+  const attributes = dataAttributes([
+    ['id', row.id],
+    ['kind', correction ? 'correction' : 'vod'],
+    ['status', row.status],
+    ['vtuber', row.slug],
+    ['video', row.videoId],
+    ['songs', String(row.songs)],
+    ['submitted', submitted],
+    ['reviewed', reviewed],
+  ]);
+  const facts = [
+    `<span data-field="vtuber-name">${esc(name)}</span>`,
+    esc(row.date),
+    row.id === null ? '' : `<code class="mono">${esc(row.id)}</code>`,
+  ];
+  // Approved and not a correction: the VOD is not archived yet, or it would read 已收錄.
+  const waiting = !correction && row.status === 'approved';
+  return `<tr role="row"${attributes}>
+        ${nameCell(avatarHtml(name, avatarUrl, row.slug || (row.id ?? '')), row.title, facts)}
+        <td role="cell" class="cell-songs mono">${row.songs}</td>
+        ${statusCell(pillsHtml(row.status, correction), waiting, row.reason)}
+        ${timeCell(submitted, 'submitted')}
+        ${timeCell(reviewed, 'reviewed')}
+      </tr>`;
+}
+
+function vtuberRowHtml(submission: SubmissionSummary): string {
+  const status = knownStatus(submission.status);
+  const submitted = formatDate(submission.submitted_at);
+  const reviewed = formatDate(submission.reviewed_at);
+  const attributes = dataAttributes([
+    ['id', submission.id || null],
+    ['kind', 'vtuber'],
+    ['status', status],
+    ['vtuber', submission.slug],
+    ['submitted', submitted],
+    ['reviewed', reviewed],
+  ]);
+  const facts = [
+    submission.slug ? `<span class="mono">${esc(submission.slug)}</span>` : '',
+    submission.id ? `<code class="mono">${esc(submission.id)}</code>` : '',
+  ];
+  const avatar = avatarHtml(submission.display_name, submission.avatar_url, submission.slug || submission.id);
+  return `<tr role="row"${attributes}>
+        ${nameCell(avatar, submission.display_name, facts)}
+        ${statusCell(pillsHtml(status, false), false, status === 'rejected' ? submission.reviewer_note : '')}
+        ${timeCell(submitted, 'submitted')}
+        ${timeCell(reviewed, 'reviewed')}
+      </tr>`;
+}
+
+/** `/status` with each filter that is not 'all', and `view`, the table a link is for where it has to say. */
+function statusHref(vtuber: VtuberFilter, vod: VodFilter, view?: 'vtuber' | 'vod'): string {
+  const params = new URLSearchParams();
+  if (vtuber !== 'all') params.set('vtuber', vtuber);
+  if (vod !== 'all') params.set('vod', vod);
+  if (view !== undefined) params.set('view', view);
+  const query = params.toString();
+  return query === '' ? '/status' : `/status?${query}`;
+}
+
+/**
+ * One table's chips: a link per status, each with how many rows have it, the server's current filter
+ * marked. The table's name opens the set, for a page with no script, where both sets show.
+ */
+function chipsHtml(
+  table: 'vod' | 'vtuber',
+  name: string,
+  chips: ReadonlyArray<{ filter: RowStatus | 'all'; href: string }>,
+  current: RowStatus | 'all',
+  rows: ReadonlyArray<{ status: RowStatus }>,
+  extra = '',
+): string {
+  const counts = countByStatus(rows);
+  const links = chips.map(({ filter, href }) => {
+    const label = filter === 'all' ? '全部' : STATUS_LABELS[filter];
+    const count = filter === 'all' ? rows.length : counts[filter];
+    const mark = filter === current ? ' aria-current="page"' : '';
+    return `<a class="chip" href="${esc(href)}" data-chip-status="${filter}"${mark}>${label} · <span class="count">${count}</span></a>`;
+  });
+  return `<nav class="chips" data-chips-for="${table}" aria-label="${table === 'vod' ? 'VOD' : 'VTuber'} 提交狀態篩選">
+        <span class="chips-name" data-no-js>${name}</span>
+        ${links.join('\n        ')}${extra}
+      </nav>`;
+}
+
+/** 全部 VTuber, then each VTuber that a listed VOD row carries, by name. */
+function vtuberOptions(rows: VodRow[], nameOf: (slug: string) => string): string {
+  const options = [...new Set(rows.map((row) => row.slug))]
+    .filter((slug) => slug !== '')
+    .map((slug) => ({ slug, name: nameOf(slug) }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant'))
+    .map(({ slug, name }) => `<option value="${esc(slug)}">${esc(name)}</option>`);
+  return `<option value="">全部 VTuber</option>${options.join('')}`;
+}
+
+/**
+ * The one row of a table with nothing to list: under a filter that hides every row, which filter, and
+ * a way out of it; with no row at all, that there is none.
+ */
+function emptyRowHtml(
+  columns: number,
+  noun: 'VOD' | 'VTuber',
+  total: number,
+  filter: RowStatus | 'all',
+  clearHref: string,
+): string {
+  const content = total === 0 || filter === 'all'
+    ? `<p>尚無 ${noun} 提交紀錄</p>`
+    : `<p>沒有符合「${STATUS_LABELS[filter]}」的 ${noun} 提交</p><a href="${esc(clearHref)}">清除篩選</a>`;
+  return `<tr role="row" class="empty-row"><td role="cell" colspan="${columns}">${content}</td></tr>`;
+}
+
+/**
+ * A table in a card that scrolls sideways where it does not fit, by keyboard too, and stacks on a
+ * phone, its roles named (the shell's .table-stack). `filter` is the server's, which a script cannot
+ * filter past: the other rows are not in the page.
+ */
+function tableHtml(
+  table: 'vod' | 'vtuber',
+  caption: string,
+  columns: string[],
+  filter: RowStatus | 'all',
+  rows: string,
+): string {
+  const captionId = `${table}-caption`;
+  return `<div class="card table-wrap" role="region" tabindex="0" aria-labelledby="${captionId}" data-server-filter="${filter}">
+      <table class="table table-stack" id="${table}-table" role="table">
+        <caption class="sr-only" id="${captionId}">${caption}</caption>
+        <thead role="rowgroup"><tr role="row">${columns.map((column) => `<th scope="col" role="columnheader">${column}</th>`).join('')}</tr></thead>
+        <tbody role="rowgroup">
+      ${rows}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+const PAGE_CSS = `
+/* 所有提交. Its heading sits on the canvas, where text is --fg. */
+.all { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.all > h2 { margin-bottom: -6px; font-size: 16px; font-weight: 750; }
+.mine:not([hidden]) + .all { margin-top: 8px; }
+
+/* 我的提交: the head, the list and the form run edge to edge, parted by lines. */
+.card.mine { gap: 0; padding: 0; }
+.mine > .card-head { gap: 6px 10px; padding: 14px 16px 12px; }
+#mine-count:empty, #mine-empty:empty { display: none; }
+#mine-list { margin: 0; padding: 0; list-style: none; }
+#mine-empty { padding: 18px 16px; border-top: 1px solid var(--line-soft); color: var(--fg-muted); }
+#track-form { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 12px; padding: 14px 16px 12px; border-top: 1px solid var(--line-soft); }
+#track-form > label { display: flex; align-items: center; min-height: 44px; font-weight: 650; }
+.track-field { flex: 1 1 380px; min-width: 0; }
+#track-msg { min-height: 18px; margin-top: 4px; }
+
+/* The filters: the Segmented, the search and the VTuber select on a line, the chips under them. */
+.card.filters { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px 10px; padding: 14px 16px; }
+.filters > .seg { align-self: center; }
+.seg .count { color: var(--fg-subtle); font-weight: 600; }
+.search { position: relative; flex: 1 1 320px; min-width: 0; }
+.search > svg { position: absolute; top: 50%; left: 14px; transform: translateY(-50%); color: var(--fg-subtle); pointer-events: none; }
+.search > .input { padding-left: 40px; }
+/* A select is as wide as its longest option unless told otherwise, so this one has a width. */
+.filter-vtuber { position: relative; flex: 0 1 220px; min-width: 0; }
+.filter-vtuber > select {
+  appearance: none;
+  width: 100%;
+  text-overflow: ellipsis;
+  min-height: 44px;
+  padding: 0 38px 0 14px;
+  border: 1px solid var(--field-line);
+  border-radius: 14px;
+  background: var(--field);
+  font-weight: 600;
+}
+.filter-vtuber > svg { position: absolute; top: 50%; right: 14px; transform: translateY(-50%); color: var(--fg-subtle); pointer-events: none; }
+.chips { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: 6px; }
+.chips-name { margin-right: 4px; color: var(--fg-muted); font-size: 12.5px; font-weight: 650; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--field-line);
+  border-radius: 999px;
+  color: var(--fg-muted);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.chip:hover { color: var(--fg); }
+.chip[aria-current]:not([aria-current="false"]) { border-color: var(--accent-fg); background: var(--selected-bg); color: var(--fg); font-weight: 700; }
+.chips > .hint { margin-left: auto; }
+
+/* The tables: the card pads nothing, so the rows reach its edges. */
+.card.table-wrap { gap: 0; padding: 0; }
+#vod-table th:nth-child(1) { width: 50%; }
+#vod-table th:nth-child(2) { width: 8%; }
+#vod-table th:nth-child(3) { width: 18%; }
+#vod-table th:nth-child(n+4), #vtuber-table th:nth-child(n+3) { width: 12%; }
+#vtuber-table th:nth-child(1) { width: 58%; }
+#vtuber-table th:nth-child(2) { width: 18%; }
+.row-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.row-avatar { display: inline-flex; flex-shrink: 0; }
+.row-text { min-width: 0; overflow-wrap: anywhere; }
+.row-title { font-weight: 650; }
+.row-meta, .row-note { color: var(--fg-subtle); font-size: 12px; }
+.row-meta code { white-space: nowrap; }
+.row-note { margin-top: 3px; overflow-wrap: anywhere; }
+.status-pills { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.table td.cell-time { color: var(--fg-muted); font-size: 12.5px; white-space: nowrap; }
+.empty-row td { padding: 32px 16px; color: var(--fg-muted); text-align: center; }
+.empty-row a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 650; }
+
+@media (max-width: 639px) {
+  .filters > .seg { width: 100%; }
+  .filters > .seg button { flex: 1 1 auto; padding: 0 8px; }
+  .filter-vtuber { flex: 1 1 100%; }
+  /* The label takes its own line, so that the field and 加入 share the next one. */
+  #track-form { gap: 6px 8px; padding: 12px 14px 14px; }
+  #track-form > label { flex: 1 1 100%; min-height: 0; }
+  .track-field { flex: 1 1 0; }
+  /* The shell stacks each row into blocks. Here the name takes the row, the state goes under the
+     title (the avatar and its gap in: 36 px and 12 px), and one quiet line wraps below. */
+  .table-stack tr[data-kind] { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; padding-left: 62px; }
+  .table-stack .cell-name { order: -2; flex: 0 0 calc(100% + 48px); margin-left: -48px; }
+  .table-stack .cell-status { order: -1; flex: 0 0 100%; }
+  .table-stack .row-head { align-items: flex-start; }
+  .table-stack td.cell-songs, .table-stack td.cell-time { color: var(--fg-subtle); font-size: 12px; }
+  .table-stack .cell-songs::after { content: ' 首'; content: ' 首' / ''; }
+  .table-stack .cell-submitted::before { content: '提交 '; content: '提交 ' / ''; }
+  .table-stack .cell-reviewed::before { content: '審核 '; content: '審核 ' / ''; }
+  .table-stack .cell-empty { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+}
+@media (forced-colors: active) {
+  .chip[aria-current]:not([aria-current="false"]) { border: 2px solid; padding: 0 13px; }
+}
+`;
 
 export function renderStatusPage(
   submissions: SubmissionSummary[],
@@ -139,314 +453,112 @@ export function renderStatusPage(
   adminStreams: AdminStreamSummary[],
   filters: { vtuber: VtuberFilter; vod: VodFilter },
   nonce: string,
-): ReturnType<typeof html> {
-  // URL builder: preserves the other section's filter when one axis changes.
-  const buildHref = (opts: { vtuber?: VtuberFilter; vod?: VodFilter }): string => {
-    const v = opts.vtuber ?? filters.vtuber;
-    const d = opts.vod ?? filters.vod;
-    const params = new URLSearchParams();
-    if (v !== 'all') params.set('vtuber', v);
-    if (d !== 'all') params.set('vod', d);
-    const qs = params.toString();
-    return qs ? `/status?${qs}` : '/status';
-  };
-
-  const renderFilterChip = (
-    param: 'vtuber' | 'vod',
-    value: string,
-    label: string,
-    active: boolean,
-  ): string =>
-    `<a href="${esc(buildHref({ [param]: value } as { vtuber?: VtuberFilter; vod?: VodFilter }))}" class="chip${active ? ' active' : ''}"${active ? ' aria-current="page"' : ''}>${label}</a>`;
-
-  // `submissions` is the full set: the VTuber list applies the filter here so the
-  // VOD section (and the section totals) keep every streamer's name and avatar.
-  const visibleSubmissions = filters.vtuber === 'all'
-    ? submissions
-    : submissions.filter((s) => s.status === filters.vtuber);
-
-  // Resolve display names + avatars from the full submissions array
-  const slugToName = new Map<string, string>();
-  const slugToAvatar = new Map<string, string>();
+  origins: ToolOrigins,
+): string {
+  // Names and avatars come from every recommendation, whatever the filters hide.
+  const nameBySlug = new Map<string, string>();
+  const avatarBySlug = new Map<string, string>();
   for (const s of submissions) {
-    if (s.slug && s.display_name) {
-      slugToName.set(s.slug, s.display_name);
-    }
-    if (s.slug && s.avatar_url) {
-      slugToAvatar.set(s.slug, s.avatar_url);
-    }
+    if (s.slug && s.display_name) nameBySlug.set(s.slug, s.display_name);
+    if (s.slug && s.avatar_url) avatarBySlug.set(s.slug, s.avatar_url);
   }
+  const nameOf = (slug: string): string => nameBySlug.get(slug) ?? slug;
 
-  // Build VTuber submission rows
-  const subStats = countByStatus(submissions);
-  const subRows = visibleSubmissions.map((s) => {
-    const reason = s.status === 'rejected' && s.reviewer_note
-      ? `<div class="cell-note">原因：${esc(s.reviewer_note)}</div>`
-      : '';
-    return `
-        <div class="prism-row vt-row">
-          ${avatarHtml(s.avatar_url)}
-          <div class="cell cell-stack">
-            <div class="cell-title">${esc(s.display_name)}</div>
-            <span class="mono">${esc(s.slug || '—')}</span>
-            <div class="cell-meta only-mobile">${statusBadge(s.status)}${monoCell(`提交 ${formatDate(s.submitted_at).slice(0, 10)}`)}${monoCell(`審核 ${s.reviewed_at ? formatDate(s.reviewed_at).slice(0, 10) : '—'}`, !s.reviewed_at)}</div>
-            ${reason ? `<div class="only-mobile">${reason}</div>` : ''}
-          </div>
-          <div class="cell cell-stack hide-mobile" style="align-items:flex-start;gap:4px;">${statusBadge(s.status)}${reason}</div>
-          <div class="cell hide-mobile">${monoCell(formatDate(s.submitted_at))}</div>
-          <div class="cell hide-mobile">${monoCell(formatDate(s.reviewed_at), !s.reviewed_at)}</div>
-        </div>`;
-  }).join('');
+  // The chips and the Segmented count every row; a server filter narrows only the rows listed.
+  const vodRows = vodRowsOf(vodSubmissions, adminStreams);
+  const vtuberRows = vtuberRowsOf(submissions);
+  const listedVods = vodRows.filter((row) => matchesFilter(row.status, filters.vod));
+  const listedVtubers = vtuberRows.filter((s) => matchesFilter(knownStatus(s.status), filters.vtuber));
+  // The description counts VODs, not rows: a correction is another submission of one already counted.
+  const vodCount = new Set(vodRows.map((row) => vodKey(row.slug, row.videoId))).size;
+  // A VOD link that keeps a VTuber filter says it is one, or the page it opens shows the VTuber table.
+  const vodView = filters.vtuber === 'all' ? undefined : 'vod';
 
-  // Build admin stream lookup by (streamer_id, video_id)
-  const adminKey = (slug: string, videoId: string) => `${slug}::${videoId}`;
-  const adminMap = new Map<string, AdminStreamSummary>();
-  for (const a of adminStreams) {
-    adminMap.set(adminKey(a.streamer_id, a.video_id), a);
-  }
+  const vodChips = chipsHtml(
+    'vod',
+    'VOD 提交',
+    VOD_CHIPS.map((filter) => ({ filter, href: statusHref(filters.vtuber, filter, vodView) })),
+    filters.vod,
+    vodRows,
+    '\n        <span class="hint">修正投稿會標上「修正」</span>',
+  );
+  const vtuberChips = chipsHtml(
+    'vtuber',
+    'VTuber 推薦',
+    VTUBER_CHIPS.map((filter) => ({ filter, href: statusHref(filter, filters.vod, 'vtuber') })),
+    filters.vtuber,
+    vtuberRows.map((s) => ({ status: knownStatus(s.status) })),
+  );
 
-  // A submission's VOD is archived when its admin stream is approved; any other status
-  // is pipeline state, which this page never shows (listAdminStreams loads no other).
-  // Its kind is read through publicVodKind alone: a correction filed against a stream
-  // still in the pipeline reads as an ordinary submission, exactly like one for a video
-  // admin has never seen, and takes the correction labels once that stream is approved.
-  const archivedStreamOf = (v: VodSubmissionSummary): AdminStreamSummary | undefined => {
-    const am = adminMap.get(adminKey(v.streamer_slug, v.video_id));
-    return am?.status === 'approved' ? am : undefined;
-  };
-  const publicKindOf = (v: VodSubmissionSummary): VodSubmissionKind =>
-    publicVodKind(v.kind, archivedStreamOf(v)?.status ?? null);
+  const vodTable = tableHtml(
+    'vod',
+    'VOD 提交列表',
+    ['影片', '歌曲', '狀態', '提交', '審核'],
+    filters.vod,
+    listedVods.map((row) => vodRowHtml(row, nameOf(row.slug), avatarBySlug.get(row.slug) ?? '')).join('\n      ')
+      || emptyRowHtml(5, 'VOD', vodRows.length, filters.vod, statusHref(filters.vtuber, 'all', vodView)),
+  );
+  const vtuberTable = tableHtml(
+    'vtuber',
+    'VTuber 推薦列表',
+    ['VTuber', '狀態', '提交', '審核'],
+    filters.vtuber,
+    listedVtubers.map(vtuberRowHtml).join('\n      ')
+      || emptyRowHtml(4, 'VTuber', vtuberRows.length, filters.vtuber, statusHref('all', filters.vod, 'vtuber')),
+  );
 
-  // A VOD row's *effective* status merges admin_done: a new submission that was itself
-  // approved, of a VOD now archived, stands for that VOD and reads 已收錄. Nothing else
-  // is promoted. A correction's own status says how the review of its change is going,
-  // and the archived VOD keeps its own 已收錄 row; a new submission still pending or
-  // rejected is a review still open or turned down, which 已收錄 would misreport.
-  const effectiveStatusOfVod = (v: VodSubmissionSummary): string =>
-    publicKindOf(v) === 'new' && v.status === 'approved' && archivedStreamOf(v) ? 'admin_done' : v.status;
-  const matchesVodFilter = (eff: string): boolean =>
-    filters.vod === 'all' || eff === filters.vod;
-
-  // Group VOD submissions by streamer_slug
-  const vodGroups = new Map<string, VodSubmissionSummary[]>();
-  for (const v of vodSubmissions) {
-    const group = vodGroups.get(v.streamer_slug) ?? [];
-    group.push(v);
-    vodGroups.set(v.streamer_slug, group);
-  }
-
-  // Group remaining admin-only streams by streamer_id
-  const adminOnlyGroups = new Map<string, AdminStreamSummary[]>();
-  for (const a of adminStreams) {
-    // Check if a NOVA submission takes over this stream's row: one that stands for the
-    // archived VOD (effective admin_done) does. Any other sits beside the archived VOD,
-    // which keeps its own 已收錄 row (and its place in the 已收錄 filter and count).
-    const hasNovaMatch = vodSubmissions.some(
-      (v) => v.streamer_slug === a.streamer_id && v.video_id === a.video_id && effectiveStatusOfVod(v) === 'admin_done',
-    );
-    if (!hasNovaMatch) {
-      const group = adminOnlyGroups.get(a.streamer_id) ?? [];
-      group.push(a);
-      adminOnlyGroups.set(a.streamer_id, group);
-    }
-  }
-
-  // Count totals: NOVA submissions + admin-only streams
-  const adminOnlyCount = Array.from(adminOnlyGroups.values()).reduce((s, g) => s + g.length, 0);
-  const totalVodCount = vodSubmissions.length + adminOnlyCount;
-  // The hero counts VODs, not rows: a correction is another submission of a VOD already counted.
-  const distinctVodCount = new Set([
-    ...vodSubmissions.map((v) => adminKey(v.streamer_slug, v.video_id)),
-    ...Array.from(adminOnlyGroups.values()).flat().map((a) => adminKey(a.streamer_id, a.video_id)),
-  ]).size;
-  // The summary counts rows as they read, so each figure is what its filter lists: a
-  // submission by its effective status, and 已收錄 both the archived VODs' own rows and
-  // the submissions that stand for one.
-  const vodEffective = vodSubmissions.map((v) => ({ status: effectiveStatusOfVod(v) }));
-  const vodStats = countByStatus(vodEffective);
-  const adminDoneCount = vodEffective.filter((v) => v.status === 'admin_done').length + adminOnlyCount;
-
-  // Helper to render a VOD row
-  const vodRow = (videoId: string, title: string, date: string, songCount: number, badge: string, note: string, submittedAt: string, reviewedAt: string | null) => `
-          <div class="prism-row vod-row">
-            ${thumbHtml(videoId)}
-            <div class="cell cell-stack">
-              <div class="cell-title">${esc(title || '—')}</div>
-              <span class="mono hide-mobile">${esc(date || '—')}</span>
-              <div class="cell-meta only-mobile"><span class="badge badge-pink">${songCount} 首</span>${badge}${monoCell(date || '—')}</div>
-              ${note ? `<div class="only-mobile">${note}</div>` : ''}
-            </div>
-            <div class="cell hide-mobile"><span class="badge badge-pink">${songCount} 首</span></div>
-            <div class="cell cell-stack hide-mobile" style="align-items:flex-start;gap:4px;">${badge}${note}</div>
-            <div class="cell hide-mobile">${monoCell(formatDate(submittedAt))}</div>
-            <div class="cell hide-mobile">${monoCell(formatDate(reviewedAt), !reviewedAt)}</div>
-          </div>`;
-
-  const vodColumnHead = `
-          <div class="prism-row-head vod-row hide-mobile">
-            <div></div>
-            <div class="cell">直播</div>
-            <div class="cell">歌曲數</div>
-            <div class="cell">狀態</div>
-            <div class="cell">提交時間</div>
-            <div class="cell">審核時間</div>
-          </div>`;
-
-  const groupCard = (slug: string, totalItems: number, pendingCount: number, open: boolean, rows: string): string => {
-    const displayName = slugToName.get(slug) ?? slug;
-    return `
-      <details class="prism-card vod-group"${open ? ' open' : ''}>
-        <summary class="prism-card-head">
-          ${avatarHtml(slugToAvatar.get(slug) ?? '', 'avatar-lg')}
-          <div class="prism-card-head-text">
-            <div class="cell-title">${esc(displayName)}</div>
-            <span class="mono">${esc(slug)}</span>
-          </div>
-          <div class="prism-card-pills"><span class="badge badge-pink">${totalItems} 筆</span>${pendingCount > 0 ? `<span class="badge badge-pending">${pendingCount} 審核中</span>` : ''}</div>
-          <span class="prism-card-chevron">${svgIcon('chevronRight', 20)}</span>
-        </summary>
-        <div class="prism-card-body">${vodColumnHead}
-          <div class="prism-list">${rows}
-          </div>
+  // The controls marked data-js-only need a script, which unhides them.
+  const body = `    <section id="mine" class="card mine" aria-labelledby="mine-heading" hidden>
+      <div class="card-head">
+        <h2 class="card-title" id="mine-heading">我的提交</h2>
+        <span class="pill tone-neutral" id="mine-count"></span>
+        <p class="card-sub">本機紀錄：只存在這個瀏覽器，不會上傳</p>
+      </div>
+      <ol id="mine-list"></ol>
+      <p id="mine-empty"></p>
+      <form id="track-form">
+        <label for="track-input">追蹤其他提交</label>
+        <div class="track-field">
+          <input id="track-input" class="input" type="text" placeholder="提交編號或影片網址，例如 vod-9c04a7f2" autocomplete="off" aria-describedby="track-msg">
+          <p id="track-msg" class="hint" aria-live="polite"></p>
         </div>
-      </details>`;
-  };
-
-  let vodSections = '';
-  let vodVisibleCount = 0;
-  for (const [slug, vods] of vodGroups) {
-    const adminOnly = adminOnlyGroups.get(slug);
-
-    const visibleVods = vods.filter((v) => matchesVodFilter(effectiveStatusOfVod(v)));
-    const visibleAdmin = (adminOnly ?? []).filter(() => matchesVodFilter('admin_done'));
-    const totalItems = visibleVods.length + visibleAdmin.length;
-    adminOnlyGroups.delete(slug);
-    if (totalItems === 0) continue;
-    vodVisibleCount += totalItems;
-
-    const pendingCount = visibleVods.filter((v) => effectiveStatusOfVod(v) === 'pending').length;
-    const open = filters.vod !== 'all' || pendingCount > 0;
-
-    let rows = '';
-    for (const v of visibleVods) {
-      const effective = effectiveStatusOfVod(v);
-      const badge = statusBadge(effective, publicKindOf(v));
-      const rejectionNote = v.status === 'rejected' && v.reviewer_note
-        ? `<div class="cell-note">原因：${esc(v.reviewer_note)}</div>`
-        : '';
-      // A submission that stands for the archived VOD reads the stream's count; any other
-      // row is a proposed list, so it reads its own.
-      const standsFor = effective === 'admin_done' ? archivedStreamOf(v) : undefined;
-      const songCount = standsFor ? standsFor.song_count : v.song_count;
-      rows += vodRow(v.video_id, v.stream_title, v.stream_date, songCount, badge, rejectionNote, v.submitted_at, v.reviewed_at);
-    }
-    for (const a of visibleAdmin) {
-      const badge = a.status === 'approved' ? statusBadge('admin_done') : statusBadge(a.status);
-      rows += vodRow(a.video_id, a.title, a.date, a.song_count, badge, '', a.created_at, null);
-    }
-
-    vodSections += groupCard(slug, totalItems, pendingCount, open, rows);
-  }
-
-  // Render admin-only streams (not submitted via NOVA)
-  for (const [slug, streams] of adminOnlyGroups) {
-    if (vodGroups.has(slug)) continue;
-    const visible = streams.filter(() => matchesVodFilter('admin_done'));
-    if (visible.length === 0) continue;
-    vodVisibleCount += visible.length;
-
-    let rows = '';
-    for (const a of visible) {
-      const badge = a.status === 'approved' ? statusBadge('admin_done') : statusBadge(a.status);
-      rows += vodRow(a.video_id, a.title, a.date, a.song_count, badge, '', a.created_at, null);
-    }
-    vodSections += groupCard(slug, visible.length, 0, filters.vod !== 'all', rows);
-  }
-
-  const vtuberEmpty = filters.vtuber === 'all'
-    ? '<div class="empty-msg">尚無 VTuber 提交紀錄</div>'
-    : `<div class="empty-msg">沒有符合「${STATUS_LABELS[filters.vtuber]}」的 VTuber 提交<div style="margin-top:12px;"><a href="${esc(buildHref({ vtuber: 'all' }))}" class="empty-link">清除篩選</a></div></div>`;
-  const vodEmpty = filters.vod === 'all'
-    ? '<div class="empty-msg">尚無 VOD 提交紀錄</div>'
-    : `<div class="empty-msg">沒有符合「${STATUS_LABELS[filters.vod]}」的 VOD 提交<div style="margin-top:12px;"><a href="${esc(buildHref({ vod: 'all' }))}" class="empty-link">清除篩選</a></div></div>`;
-
-  const vodSummary: Array<[number, string]> = [
-    [vodStats.pending, '審核中'],
-    [vodStats.approved, '已通過'],
-    [vodStats.rejected, '已拒絕'],
-  ];
-  if (adminDoneCount > 0) vodSummary.push([adminDoneCount, '已收錄']);
-
-  const hero = String(html`      <div class="prism-hero">
-        <div class="prism-hero-tile">${raw(svgIcon('nova', 30))}</div>
-        <div class="prism-hero-stack">
-          <div class="prism-badge">${raw(SPARKLE_SVG)}提交狀態</div>
-          <h1 class="prism-title">Prism Nova</h1>
-          <p class="prism-desc">提交狀態總覽 <span class="dot">·</span> <strong>${submissions.length} 位 VTuber、${distinctVodCount} 場 VOD</strong></p>
-        </div>
-        <div class="prism-hero-actions">${raw(themeToggleHTML(nonce))}</div>
-      </div>`);
-
-  const body = String(html`      <!-- VTuber Submissions -->
-      <div class="prism-section">
-        <span class="prism-section-title">VTuber 提交</span>
-        <span class="badge badge-pink">${submissions.length} 筆</span>
-        <span class="prism-section-summary">${raw(summaryLine([[subStats.pending, '審核中'], [subStats.approved, '已通過'], [subStats.rejected, '已拒絕']]))}</span>
-        <nav class="prism-section-tools chip-row" aria-label="VTuber 提交狀態篩選">
-          ${raw(renderFilterChip('vtuber', 'all', '全部', filters.vtuber === 'all'))}
-          ${raw(renderFilterChip('vtuber', 'pending', '審核中', filters.vtuber === 'pending'))}
-          ${raw(renderFilterChip('vtuber', 'approved', '已通過', filters.vtuber === 'approved'))}
-          ${raw(renderFilterChip('vtuber', 'rejected', '已拒絕', filters.vtuber === 'rejected'))}
-        </nav>
+        <button type="submit" class="btn">加入</button>
+      </form>
+    </section>
+    <section id="all" class="all" aria-labelledby="all-heading">
+      <h2 id="all-heading">所有提交</h2>
+      <div class="card filters">
+      <div class="seg" id="kind-seg" role="group" aria-label="提交類型" data-js-only hidden>
+        <button type="button" data-kind-view="vod" aria-pressed="true">VOD 提交 <span class="count mono">${vodRows.length}</span></button>
+        <button type="button" data-kind-view="vtuber" aria-pressed="false">VTuber 推薦 <span class="count mono">${vtuberRows.length}</span></button>
       </div>
-      <div class="vt-list">
-        ${visibleSubmissions.length > 0
-          ? raw(`<div class="prism-row-head vt-row hide-mobile">
-            <div></div>
-            <div class="cell">VTuber</div>
-            <div class="cell">狀態</div>
-            <div class="cell">提交時間</div>
-            <div class="cell">審核時間</div>
-          </div>
-          <div class="prism-list">${subRows}
-          </div>`)
-          : raw(vtuberEmpty)
-        }
+      <div class="search" data-js-only hidden>
+        ${svgIcon('search', 16)}
+        <label class="sr-only" for="status-search">搜尋提交</label>
+        <input id="status-search" class="input" type="search" placeholder="搜尋提交編號、影片網址、標題或 VTuber" autocomplete="off">
       </div>
-
-      <!-- VOD Submissions -->
-      <div class="prism-section">
-        <span class="prism-section-title">VOD 提交</span>
-        <span class="badge badge-pink">${totalVodCount} 筆</span>
-        <span class="prism-section-summary">${raw(summaryLine(vodSummary))}</span>
-        <nav class="prism-section-tools chip-row" aria-label="VOD 提交狀態篩選">
-          ${raw(renderFilterChip('vod', 'all', '全部', filters.vod === 'all'))}
-          ${raw(renderFilterChip('vod', 'pending', '審核中', filters.vod === 'pending'))}
-          ${raw(renderFilterChip('vod', 'approved', '已通過', filters.vod === 'approved'))}
-          ${raw(renderFilterChip('vod', 'rejected', '已拒絕', filters.vod === 'rejected'))}
-          ${raw(renderFilterChip('vod', 'admin_done', '已收錄', filters.vod === 'admin_done'))}
-        </nav>
+      <div class="filter-vtuber" data-js-only hidden>
+        <label class="sr-only" for="vtuber-filter">VTuber</label>
+        <select id="vtuber-filter" class="select">${vtuberOptions(listedVods, nameOf)}</select>
+        ${svgIcon('chevronDown', 16)}
       </div>
-      <div class="prism-card-stack">
-        ${vodVisibleCount > 0 ? raw(vodSections) : raw(vodEmpty)}
-      </div>`);
+      ${vodChips}
+      ${vtuberChips}
+      </div>
+      ${vodTable}
+      ${vtuberTable}
+    </section>`;
 
-  const footer = String(html`    <!-- Cross-links -->
-    <div class="footer-links">
-      <a class="link-pill" href="/">${raw(svgIcon('plus', 14))}推薦新的 VTuber</a>
-      <a class="link-pill" href="/vod">${raw(svgIcon('film', 14))}提交歌回 VOD</a>
-      <a class="link-pill" href="https://prism.oshi.tw" target="_blank" rel="noopener noreferrer">${raw(svgIcon('external', 14))}前往 Prism 歌單</a>
-    </div>
-    <p class="footer-tagline">Prism &mdash; 為你喜愛的 VTuber 打造歌單頁面</p>`);
-
-  return raw(pageShell({
+  return studioShell({
     title: 'Prism Nova — 提交狀態',
-    darkCss: DARK_MODE_CSS,
-    pageCss: PAGE_CSS,
-    hero,
+    page: 'nova-status',
+    origins,
+    eyebrow: 'Nova · 投稿',
+    heading: '提交狀態',
+    description: `提交狀態總覽 · ${submissions.length} 位 VTuber、${vodCount} 場 VOD`,
     body,
-    footer,
-    script: FALLBACK_SCRIPT,
+    pageCss: PAGE_CSS,
+    script: `${IMAGE_FALLBACK_JS}\ninitImageFallback(document);\n`,
     nonce,
-  }));
+  });
 }

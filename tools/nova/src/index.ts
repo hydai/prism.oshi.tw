@@ -31,6 +31,7 @@ import {
 import { NOVA_IMAGE_HOSTS, sanitizeNovaUrl, type NovaUrlProvider } from '../../../admin/shared/nova-url-safety';
 import { ALLOWED_ORIGINS, isTrustedRequest } from './origins';
 import { parseJsonBody } from '../../shared/web/json-body';
+import { toolOriginsFrom } from '../../shared/web/tool-nav';
 
 // Public-form URL fields → the host allow-list each one must satisfy.
 const SUBMISSION_URL_FIELDS: ReadonlyArray<{ field: 'avatar_url' | 'link_youtube' | 'link_twitter' | 'link_facebook' | 'link_instagram' | 'link_twitch'; provider: NovaUrlProvider }> = [
@@ -748,8 +749,8 @@ app.get('/status', async (c) => {
     return res;
   }
 
-  // The page filters the VTuber list itself; the full set keeps VOD group names
-  // and avatars (and the section totals) intact under any filter.
+  // The page filters both lists itself; the full sets keep the VOD rows' names and
+  // avatars, and every count, intact under any filter.
   const [submissions, vodSubmissions, adminStreams] = await Promise.all([
     listAllSubmissions(c.env.DB),
     listAllVodSubmissions(c.env.DB),
@@ -757,7 +758,7 @@ app.get('/status', async (c) => {
   ]);
   c.header('Cache-Control', `public, max-age=${STATUS_CACHE_TTL_SECONDS}`);
   c.header('X-Status-Cache', 'MISS');
-  const res = await c.html(renderStatusPage(submissions, vodSubmissions, adminStreams, filters, nonce));
+  const res = await c.html(renderStatusPage(submissions, vodSubmissions, adminStreams, filters, nonce, toolOriginsFrom(c.env)));
   // Only the stored copy carries the nonce marker; the client's response does not.
   const stored = res.clone();
   stored.headers.set('X-Status-Nonce', nonce);
