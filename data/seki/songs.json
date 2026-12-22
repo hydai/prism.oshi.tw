@@ -2618,10 +2618,12 @@
   },
   {
     "id": "song-f0222499",
-    "workId": "work-song-f0222499",
+    "workId": "work-song-298",
     "title": "失落沙洲",
     "originalArtist": "徐佳瑩 LaLa",
-    "tags": [],
+    "tags": [
+      "language:zh"
+    ],
     "performances": [
       {
         "id": "p-d6e6289f",
@@ -4244,10 +4246,12 @@
   },
   {
     "id": "song-d180613f",
-    "workId": "work-song-d180613f",
+    "workId": "work-song-1941",
     "title": "我把我的青春給你",
     "originalArtist": "好樂團 GoodBand",
-    "tags": [],
+    "tags": [
+      "language:zh"
+    ],
     "performances": [
       {
         "id": "p-3987477f",
@@ -4827,10 +4831,12 @@
   },
   {
     "id": "song-80683680",
-    "workId": "work-song-671",
+    "workId": "work-song-2816",
     "title": "身後",
     "originalArtist": "aMEI張惠妹",
-    "tags": [],
+    "tags": [
+      "language:zh"
+    ],
     "performances": [
       {
         "id": "p-5f5748af",
@@ -8640,10 +8646,12 @@
   },
   {
     "id": "song-d6093d15",
-    "workId": "work-song-1314",
+    "workId": "work-song-383",
     "title": "連名帶姓",
     "originalArtist": "aMEI張惠妹",
-    "tags": [],
+    "tags": [
+      "language:zh"
+    ],
     "performances": [
       {
         "id": "p-b367f8e5",
