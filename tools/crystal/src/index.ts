@@ -57,10 +57,9 @@ function requireNonce(c: Context<AppEnv>): string {
 // is not enabled on either host; if it ever is, script-src needs
 // https://static.cloudflareinsights.com and connect-src https://cloudflareinsights.com.
 //
-// Images: Crystal renders no remote images, so img-src is just 'self', plus data:,
-// which no page needs any more.
-// Style *attributes* are allowed: each icon and sparkle SVG carries a fixed one
-// (flex-shrink:0), and an attribute cannot run script. style-src-attr is a CSP3
+// Images: Crystal renders no remote images, so img-src is just 'self'.
+// Style *attributes* are allowed: each SVG from `svgIcon()`, and the sparkle, carries
+// a fixed one (flex-shrink:0), and an attribute cannot run script. style-src-attr is a CSP3
 // directive, so browsers that predate it (Safari < 15.4, Firefox < 116) ignore it
 // and apply the nonce-only style-src to style="…" instead, dropping those
 // attributes — cosmetic on this site (an icon squeezed in a narrow row) and
@@ -84,7 +83,7 @@ app.use('*', secureHeaders({
     styleSrc: [NONCE, "'self'", 'https://fonts.googleapis.com'],
     styleSrcAttr: ["'unsafe-inline'"],
     fontSrc: ['https://fonts.gstatic.com'],
-    imgSrc: ["'self'", 'data:'],
+    imgSrc: ["'self'"],
     connectSrc: ["'self'"],
     frameSrc: ['https://challenges.cloudflare.com'],
   },

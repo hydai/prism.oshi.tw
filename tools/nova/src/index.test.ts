@@ -8,6 +8,7 @@ import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import app, { fetchYoutubeVideoInfo } from './index';
 import type { Bindings } from './types';
+import { NOVA_IMAGE_HOSTS } from '../../../admin/shared/nova-url-safety';
 
 declare const process: { exitCode?: number };
 
@@ -412,12 +413,17 @@ function assertCsp(res: Response, label: string): void {
   // that script dies on every production page load — nothing local would notice.
   assert(scriptSrc.includes("'self'"), `${label}: script-src allows this origin (${scriptSrc})`);
   assertEqual(cspDirective(csp, 'frame-src'), 'https://challenges.cloudflare.com', `${label}: frame-src`);
-  // Images: the same YouTube CDNs the submit routes accept, plus data:, which no
-  // page needs any more.
+  // Images: this origin and the YouTube CDNs the submit routes accept, and nothing else. In particular not
+  // data:, which no page draws with.
   const imgSrc = cspDirective(csp, 'img-src');
-  for (const source of ["'self'", 'data:', 'https://i.ytimg.com', 'https://yt3.googleusercontent.com', 'https://yt3.ggpht.com']) {
+  for (const source of ["'self'", 'https://i.ytimg.com', 'https://yt3.googleusercontent.com', 'https://yt3.ggpht.com']) {
     assert(imgSrc.includes(source), `${label}: img-src allows ${source} (${imgSrc})`);
   }
+  assertEqual(
+    imgSrc,
+    ["'self'", ...NOVA_IMAGE_HOSTS.map((host) => `https://${host}`)].join(' '),
+    `${label}: img-src allows no other source, data: among them`,
+  );
 }
 
 function assertSecureHeaders(res: Response, label: string): void {
