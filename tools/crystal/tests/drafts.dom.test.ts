@@ -55,6 +55,9 @@ const KINDS_FORM =
   '<input type="password" name="pw"><input type="submit" name="send" value="Send"><input id="nameless">' +
   '<input name="cf-turnstile-response" value="tok"><input id="contact" name="contact"></form>';
 
+/** The first field sits in a closed popup, as a picker's search box does, ahead of the one that shows. */
+const POPUP_FORM = '<form id="f"><div hidden><label><input id="q" name="q"></label></div><input id="a" name="a"></form>';
+
 const INIT =
   "var draft = initFormDraft({ win: window, doc: document, form: document.getElementById('f'), key: 't:draft', " +
   "skip: ['contact'], noteHost: document.getElementById('f') });";
@@ -138,6 +141,7 @@ const withDefaultsPage = pageRunner(pageOf(DEFAULTS_FORM, INIT), PAGE_URL);
 const withDefaultsCallbacksPage = pageRunner(pageOf(DEFAULTS_FORM, INIT_WITH_CALLBACKS), PAGE_URL);
 const withNoisyRestorePage = pageRunner(pageOf(DEFAULTS_FORM, INIT_NOISY_RESTORE), PAGE_URL);
 const withLeaveListenersPage = pageRunner(pageOf(SIMPLE_FORM, INIT_COUNTING_LEAVE_LISTENERS), PAGE_URL);
+const withPopupPage = pageRunner(pageOf(POPUP_FORM, INIT), PAGE_URL);
 
 const NOTE_TEXT = /^已還原你上次沒送出的內容（\d{1,2}\/\d{1,2} \d\d:\d\d 存在這個瀏覽器，不會上傳）清除草稿$/;
 
@@ -629,6 +633,15 @@ async function testClearFocusesTheFirstFieldThatTakesInput(): Promise<void> {
   console.log('清除草稿 resets every control and focuses the first one that takes input');
 }
 
+async function testClearFocusesAVisibleField(): Promise<void> {
+  await withPopupPage({}, ({ win, doc }) => {
+    win.draft.clear();
+    // happy-dom would focus the hidden field; a browser leaves focus() on one without effect.
+    assert(doc.activeElement === byId(doc, 'a'), 'focus passes over a field inside a [hidden] element and lands on the next one');
+  });
+  console.log('清除草稿 focuses a field that can take focus, not one in a closed popup');
+}
+
 async function testRestoredAndHasDraftFlags(): Promise<void> {
   await withPage({}, ({ win, doc }) => {
     assert(win.draft.restored === false && win.draft.hasDraft() === false, 'a first visit has no draft');
@@ -790,6 +803,7 @@ const TESTS: Array<() => Promise<void>> = [
   testClearCancelsAWaitingSave,
   testEventsFromTheRestoreHookAreNotEdits,
   testClearFocusesTheFirstFieldThatTakesInput,
+  testClearFocusesAVisibleField,
   testRestoredAndHasDraftFlags,
   testLeavePromptOnlyWithoutStorage,
   testQuotaMidTypingFallsBackToLeavePrompt,

@@ -49,8 +49,9 @@
  *     and sets `returnValue = ''`. It is detached as soon as no save waits. There is no `unload` listener:
  *     like a `beforeunload` one that stays, it can keep the page out of the back/forward cache.
  *   - 清除草稿 runs `clear()`: `form.reset()`, `setExtra(null)`, what `deleteDraft()` does, `onRestore()`,
- *     then focus on the first field that takes input. `input` and `change` events that `onRestore()`
- *     itself fires (a page re-running its handlers) are not edits, so they cannot save the draft again.
+ *     then focus on the first field that takes input and is not inside a `[hidden]` element, where
+ *     `focus()` does nothing. `input` and `change` events that `onRestore()` itself fires (a page
+ *     re-running its handlers) are not edits, so they cannot save the draft again.
  *   - `saveNow()` saves at once and returns whether it did; with no storage it returns `false`.
  *   - `deleteDraft()` removes the key and the Note, cancels a save that is waiting and clears the dirty
  *     flag. A page calls it after a successful send.
@@ -192,8 +193,9 @@ function fillDraftFields(form, fields) {
 function draftFocusFirst(form) {
   var controls = form.querySelectorAll('input, textarea, select');
   for (var i = 0; i < controls.length; i++) {
-    if (controls[i].type !== 'hidden' && !controls[i].disabled) {
-      controls[i].focus();
+    var control = controls[i];
+    if (control.type !== 'hidden' && !control.disabled && !control.closest('[hidden]')) {
+      control.focus();
       return;
     }
   }
