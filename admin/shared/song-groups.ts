@@ -17,6 +17,17 @@ export interface SongGroupingOptions {
   threshold: number | undefined;
 }
 
+/** What `songName` needs of a song or of a global work. */
+export interface NamedSong {
+  title: string;
+  originalArtist: string;
+}
+
+/** A song by title and artist, where a sentence has to tell two songs of one title apart. */
+export function songName({ title, originalArtist }: NamedSong): string {
+  return `${title} / ${originalArtist || 'unknown artist'}`;
+}
+
 /** Tells whether two songs are on works marked as different songs. A song without a work never is. */
 function markLookup(
   distinctPairs: readonly DistinctWorkPair[],

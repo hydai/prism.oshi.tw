@@ -1817,7 +1817,7 @@ import { normalizeForMatching, normalizeAggressive } from '../shared/normalize';
 import { unionSimilarKeys } from '../shared/fuzzy-grouping';
 import { groupSimilarSongs } from '../shared/song-groups';
 import { UnionFind } from '../shared/union-find';
-import { distinctPairsOf, distinctPairsStatement } from './distinct-works';
+import { distinctPairsOf, distinctPairsStatement, findMarkedPair, markedDifferentMessage } from './distinct-works';
 
 interface StatusCountRow {
   status: Status;
@@ -2138,7 +2138,8 @@ type SongMergeErrorCode =
   | 'song_not_found'
   | 'work_not_linked'
   | 'work_merge_required'
-  | 'work_merge_stale';
+  | 'work_merge_stale'
+  | 'works_marked_different';
 
 export class SongMergeError extends Error {
   constructor(
@@ -2287,7 +2288,8 @@ export interface MergeSongsInput {
  *
  * `revision` is the `work_match_state` revision the Harmonizer scan that
  * produced this request displayed; any catalog write since then fails the
- * merge closed with `work_merge_stale`.
+ * merge closed with `work_merge_stale`. Works marked as different songs are not
+ * merged at all, confirmed or not (`works_marked_different`).
  */
 export async function mergeSongs({
   db,
@@ -2397,6 +2399,15 @@ export async function mergeSongs({
         'Selected song or global work data changed after review; scan again before merging',
       );
     }
+  }
+
+  const markedPair = await findMarkedPair(db, [canonicalWorkId, ...sourceWorkIds]);
+  if (markedPair) {
+    const [low, high] = markedPair.map((workId) => {
+      const row = workId === canonicalWorkId ? canonical : sourceWorks.get(workId)!;
+      return { title: row.title, originalArtist: row.original_artist };
+    });
+    throw new SongMergeError('works_marked_different', markedDifferentMessage(low, high));
   }
 
   const tags = [...new Set(allRows.flatMap((row) => parseSongTags(row.tags)))];

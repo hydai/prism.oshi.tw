@@ -4,7 +4,7 @@ import { distinctPairsStatement } from '../src/distinct-works';
 import { REQUEST_AUTHENTICITY_HEADER, REQUEST_AUTHENTICITY_VALUE } from '../shared/csrf';
 import type {
   DistinctWorkPair, HarmonizeDistinctResponse, HarmonizeDistinctUndoResponse, HarmonizeMergeResponse,
-  HarmonizeSongsResponse,
+  HarmonizeSongsResponse, WorkMatchCandidatesResponse,
 } from '../shared/types';
 import { SQLiteD1 } from './sqlite-d1';
 
@@ -60,6 +60,7 @@ function fixture() {
 
   return {
     db,
+    send,
     scan: async (streamer: string, mode: 'exact' | 'fuzzy') => {
       const response = await send<HarmonizeSongsResponse>(
         'GET', `/api/harmonize/songs?streamer=${streamer}&mode=${mode}&threshold=0.85`,
@@ -68,9 +69,9 @@ function fixture() {
       return response.body;
     },
     /** Marks alice's two works as different songs, unless told which ones. */
-    mark: (revision: number, workIds = ['w-mga'], otherWorkIds = ['w-19']) =>
+    mark: (revision: number, workIds = ['w-mga'], otherWorkIds = ['w-19'], streamer = 'alice') =>
       send<HarmonizeDistinctResponse>(
-        'POST', '/api/harmonize/distinct-works?streamer=alice', { workIds, otherWorkIds, revision },
+        'POST', `/api/harmonize/distinct-works?streamer=${streamer}`, { workIds, otherWorkIds, revision },
       ),
     undo: (revision: number, workIds = ['w-mga', 'w-19']) =>
       send<HarmonizeDistinctUndoResponse>(
@@ -243,6 +244,89 @@ async function testAMergeThatLandedAnswersSo(): Promise<void> {
   db.sqlite.close();
 }
 
+async function testTheHarmonizerRefusesMarkedSongs(): Promise<void> {
+  const { db, scan, mark, undo, merge, catalog } = fixture();
+  const marked = await mark((await scan('alice', 'exact')).revision);
+  const refused = {
+    status: 409,
+    body: {
+      error: '"Dear / 19-iku-" and "Dear / Mrs. GREEN APPLE" are marked as different songs. To merge them, undo that mark under Kept apart in the Harmonizer.',
+      code: 'works_marked_different',
+    },
+  };
+  let before = catalog();
+  assert.deepEqual(await merge('alice', marked.body.revision, ['a-mga', 'w-mga'], ['a-19', 'w-19']), refused);
+  assert.equal(catalog(), before, 'a refused merge changes nothing');
+
+  // Nor do they become one song through a third: here both marked ones are merged into it.
+  db.sqlite.exec(`
+    INSERT INTO songs (id,streamer_id,title,original_artist,status) VALUES ('a-19-b','alice','Dear','19 iku','approved');
+    INSERT INTO song_work_links (song_id,work_id,link_method,linked_by) VALUES ('a-19-b','w-19-b','manual','${CURATOR}');
+  `);
+  before = catalog();
+  const { revision } = await scan('alice', 'exact');
+  assert.deepEqual(
+    await merge('alice', revision, ['a-19-b', 'w-19-b'], ['a-mga', 'w-mga'], ['a-19', 'w-19']),
+    refused,
+  );
+  assert.equal(catalog(), before);
+
+  const undone = await undo(revision);
+  assert.equal((await merge('alice', undone.body.revision, ['a-mga', 'w-mga'], ['a-19', 'w-19'])).status, 200, 'after the undo the same merge goes through');
+  db.sqlite.close();
+}
+
+/** Works review finds pairs by itself, and its merge reaches every channel too. */
+async function testWorksReviewRefusesMarkedSongs(): Promise<void> {
+  const { db, send, scan, mark, undo, catalog } = fixture();
+  /** Merges w-19 into w-19-b, as Works review asks for it with the candidate it has just read. */
+  const mergeCandidate = async () => {
+    const { data } = (await send<WorkMatchCandidatesResponse>('GET', '/api/work-matches')).body;
+    const candidate = data[0]!;
+    assert.deepEqual([data.length, candidate.works.map((work) => work.id).sort()], [1, ['w-19', 'w-19-b']]);
+    return send<{ code?: string; error?: string }>('POST', '/api/work-matches/merge', {
+      candidateKey: candidate.candidateKey,
+      fingerprint: candidate.fingerprint,
+      catalogRevision: candidate.catalogRevision,
+      expectedReviewVersion: candidate.reviewVersion,
+      canonicalWorkId: 'w-19-b',
+      sourceWorkIds: ['w-19'],
+    });
+  };
+
+  await mark((await scan('bob', 'exact')).revision, ['w-19'], ['w-19-b'], 'bob');
+  const before = catalog();
+  assert.deepEqual(await mergeCandidate(), {
+    status: 409,
+    body: {
+      error: '"Dear / 19-iku-" and "Dear / 19 iku" are marked as different songs. To merge them, undo that mark under Kept apart in the Harmonizer.',
+      code: 'works_marked_different',
+    },
+  });
+  assert.equal(catalog(), before, 'a refused merge changes nothing');
+
+  // An edit takes bob's song off w-19. alice has the one song now and bob the other, and both still find the mark.
+  db.sqlite.exec(`
+    INSERT INTO works (id,title,original_artist) VALUES ('w-other','Dear','Someone Else');
+    UPDATE song_work_links SET work_id = 'w-other' WHERE song_id = 'b-19';
+  `);
+  assert.equal((await mergeCandidate()).status, 409);
+  for (const channel of ['alice', 'bob']) {
+    assert.deepEqual(idsOf((await scan(channel, 'exact')).distinctPairs), [['w-19', 'w-19-b']], `${channel} finds the mark`);
+  }
+  const undone = await undo((await scan('bob', 'exact')).revision, ['w-19', 'w-19-b']);
+  assert.equal(undone.status, 200);
+
+  await mark(undone.body.revision);
+  assert.equal((await mergeCandidate()).status, 200, 'after the undo the same merge goes through');
+  assert.deepEqual(
+    idsOf((await scan('alice', 'exact')).distinctPairs),
+    [['w-19-b', 'w-mga']],
+    'and moves the other mark of the retired work to the one that stays',
+  );
+  db.sqlite.close();
+}
+
 async function main(): Promise<void> {
   await testMarkAndUndo();
   await testMarksOnTheSongsOfTheChannelNewestFirst();
@@ -250,7 +334,9 @@ async function main(): Promise<void> {
   await testAMergeAnswersWithTheMarksItMoved();
   await testAMergeRightAfterAMark();
   await testAMergeThatLandedAnswersSo();
-  console.log('✓ marks of different songs: marked, listed in every channel with either song, moved by merges and undone, each against the scanned revision');
+  await testTheHarmonizerRefusesMarkedSongs();
+  await testWorksReviewRefusesMarkedSongs();
+  console.log('✓ marks of different songs: marked, listed in every channel with either song, moved by both merges, undone, and refused by both until then');
 }
 
 main().catch((error: unknown) => {

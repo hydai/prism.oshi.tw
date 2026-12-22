@@ -1,13 +1,16 @@
 /**
  * Pairs of global works that a curator marked as different songs in the
  * Harmonizer (table `distinct_work_pairs`, migration 0014). The scan does not
- * suggest a marked pair. A mark is about works, so it holds in every channel.
+ * suggest a marked pair, and both merges refuse it until the mark is undone. A
+ * mark is about works, so it holds in every channel.
  *
  * Both writes are bound to the catalog revision of the scan that the curator
  * judged, as a merge is: they answer `null`, and write nothing, once the
  * catalog has changed. The revision they return is read in the same batch, so
  * the scan on screen stays usable for the next request.
  */
+import { songName } from '../shared/song-groups';
+import type { NamedSong } from '../shared/song-groups';
 import type { DistinctWorkPair, HarmonizeDistinctBody, HarmonizeDistinctUndoBody } from '../shared/types';
 
 interface DistinctPairRow {
@@ -108,4 +111,32 @@ export async function undoDistinctWorks(
   ]);
   if (revisionOf(before) !== revision) return null;
   return { revision: revisionOf(after) };
+}
+
+/**
+ * The first marked pair among the works a merge would join, the lower ID first.
+ * A merge looks before its batch: a mark written in between raises the catalog
+ * revision, which the batch refuses.
+ */
+export async function findMarkedPair(
+  db: D1Database,
+  workIds: readonly string[],
+): Promise<[low: string, high: string] | null> {
+  if (workIds.length < 2) return null;
+  const ids = JSON.stringify(workIds);
+  const { results } = await db.prepare(
+    `SELECT low_work_id, high_work_id
+     FROM distinct_work_pairs
+     WHERE low_work_id IN (SELECT value FROM json_each(?))
+       AND high_work_id IN (SELECT value FROM json_each(?))
+     ORDER BY low_work_id, high_work_id
+     LIMIT 1`,
+  ).bind(ids, ids).all<{ low_work_id: string; high_work_id: string }>();
+  const pair = results[0];
+  return pair ? [pair.low_work_id, pair.high_work_id] : null;
+}
+
+/** Why a merge of two marked songs is refused, and what lifts it. */
+export function markedDifferentMessage(a: NamedSong, b: NamedSong): string {
+  return `"${songName(a)}" and "${songName(b)}" are marked as different songs. To merge them, undo that mark under Kept apart in the Harmonizer.`;
 }
