@@ -259,7 +259,7 @@
   },
   {
     "id": "song-89bd956b",
-    "workId": "work-song-89bd956b",
+    "workId": "work-song-422",
     "title": "光年之外",
     "originalArtist": "G.E.M. 鄧紫棋",
     "tags": [],
@@ -759,10 +759,12 @@
   },
   {
     "id": "song-c00a619b",
-    "workId": "work-song-1314",
+    "workId": "work-song-383",
     "title": "連名帶姓",
     "originalArtist": "aMEI (張惠妹)",
-    "tags": [],
+    "tags": [
+      "language:zh"
+    ],
     "performances": [
       {
         "id": "p-bbe0ea32",
