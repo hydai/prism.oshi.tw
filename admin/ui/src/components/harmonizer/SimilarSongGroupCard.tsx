@@ -1,9 +1,11 @@
+import { songName } from '../../../../shared/song-groups';
 import { HARMONIZE_MERGE_SOURCE_LIMIT } from '../../../../shared/types';
 import type { HarmonizeSongEntry, SimilarityGroup } from '../../../../shared/types';
 import { distinctMarkFor, groupWorkIds } from '../../lib/harmonizer-distinct-works';
 import { mergeActionLabel } from '../../lib/harmonizer-presentation';
 import { getWorkAwareMergeBatch, getWorkMergePlan } from '../../lib/harmonizer-work-merge';
 import { Button } from '../ui/Button';
+import { Checkbox } from '../ui/Fields';
 import { Note } from '../ui/Note';
 import { StatusPill } from '../ui/Pill';
 import { HeadCell, Table, THead } from '../ui/Table';
@@ -19,6 +21,10 @@ const WAIT_FOR_WRITE = 'Wait for the change in flight to finish; the next one ne
 interface SimilarSongGroupCardProps {
   group: SimilarityGroup<HarmonizeSongEntry>;
   canonicalId: string | undefined;
+  /** The works ticked as another song, in a group of three works or more. */
+  ticked: ReadonlySet<string>;
+  /** Two of the group's songs that are marked as different, which blocks the merge. */
+  markedRows: [HarmonizeSongEntry, HarmonizeSongEntry] | null;
   /** This group's own merge request is in flight. */
   isApplying: boolean;
   /** This group's own mark is in flight. */
@@ -28,8 +34,10 @@ interface SimilarSongGroupCardProps {
   /** A scan is running: its list is about to replace this one, so the writes wait for it too. */
   scanPending?: boolean;
   onSelectCanonical: (songId: string) => void;
+  /** Ticks or unticks every row of a work as another song than the rest. */
+  onTickOtherSong: (workId: string, ticked: boolean) => void;
   onMerge: () => void;
-  /** Marks the two works of the group as different songs. */
+  /** Marks the two works of the group, or the ticked ones and the rest, as different songs. */
   onMarkDistinct: () => void;
   /** Leaves the group in the queue and selects the next one. */
   onSkip: () => void;
@@ -39,17 +47,22 @@ interface SimilarSongGroupCardProps {
   onNext?: () => void;
 }
 
-/** One variant of the group: the USE radio, its title and artist against the canonical's, work ID, status, performances. */
+/**
+ * One variant of the group: the USE radio, its title and artist against the canonical's, work ID,
+ * status, performances and, where the table has that column, the box that ticks it as another song.
+ */
 function VariantRow({
   item,
   canonical,
   radioName,
   onChoose,
+  otherSong,
 }: {
   item: HarmonizeSongEntry;
   canonical: HarmonizeSongEntry | undefined;
   radioName: string;
   onChoose: () => void;
+  otherSong?: { ticked: boolean; disabled: boolean; onTick: (ticked: boolean) => void };
 }) {
   const isCanonical = item.id === canonical?.id;
   return (
@@ -84,19 +97,98 @@ function VariantRow({
       <td className={`${CELL_X} py-2`}>
         <StatusPill status={item.status} />
       </td>
-      <td className={`${LAST_CELL_X} py-2 text-right font-[650] tabular-nums text-fg`}>{item.performanceCount}</td>
+      <td className={`${otherSong ? CELL_X : LAST_CELL_X} py-2 text-right font-[650] tabular-nums text-fg`}>
+        {item.performanceCount}
+      </td>
+      {otherSong ? (
+        <td className={`${LAST_CELL_X} py-2`}>
+          <div className="flex justify-center">
+            <Checkbox
+              label={`Other song: ${songName(item)} (record ${item.id})`}
+              checked={otherSong.ticked}
+              disabled={otherSong.disabled}
+              onChange={otherSong.onTick}
+              className={otherSong.disabled ? 'pointer-events-none opacity-50' : undefined}
+            />
+          </div>
+        </td>
+      ) : null}
     </tr>
   );
 }
 
-/** "Not the same song": marks the two works of the group as different songs. */
+/**
+ * The group's variants. From three works on they get a column to tick the rows that are another song: the
+ * rows of one work together, and never all of them.
+ */
+function VariantsTable({
+  group,
+  canonical,
+  ticked,
+  busy,
+  onSelectCanonical,
+  onTickOtherSong,
+}: Pick<SimilarSongGroupCardProps, 'group' | 'ticked' | 'onSelectCanonical' | 'onTickOtherSong'> & {
+  canonical: HarmonizeSongEntry | undefined;
+  /** A write or a scan is in flight, so no tick changes. */
+  busy: boolean;
+}) {
+  const workIds = groupWorkIds(group.items);
+  const hasTicks = workIds.length > 2;
+  const unticked = workIds.filter((workId) => !ticked.has(workId));
+  const otherSongOf = ({ workId }: HarmonizeSongEntry) => ({
+    ticked: workId !== null && ticked.has(workId),
+    disabled: busy || workId === null || (unticked.length === 1 && unticked[0] === workId),
+    onTick: (checked: boolean) => {
+      if (workId !== null) onTickOtherSong(workId, checked);
+    },
+  });
+
+  // Inside the queue detail the head does not stick: stuck under the page header it would float over
+  // the notice and the detail's own header.
+  return (
+    <Table className={`table-fixed text-[12px] ${hasTicks ? 'max-xl:min-w-[660px]' : 'max-xl:min-w-[560px]'}`}>
+      <THead sticky={false}>
+        <tr>
+          <HeadCell className={`w-11 ${FIRST_CELL_X}`}>Use</HeadCell>
+          <HeadCell className={CELL_X}>Title</HeadCell>
+          <HeadCell className={CELL_X}>Artist</HeadCell>
+          <HeadCell className={`w-36 ${CELL_X}`}>Work ID</HeadCell>
+          <HeadCell className={`w-24 ${CELL_X}`}>Status</HeadCell>
+          <HeadCell align="end" className={`w-14 ${hasTicks ? CELL_X : LAST_CELL_X}`}>
+            Perf.
+          </HeadCell>
+          {hasTicks ? <HeadCell className={`w-24 ${LAST_CELL_X}`}>Other song</HeadCell> : null}
+        </tr>
+      </THead>
+      <tbody>
+        {group.items.map((item) => (
+          <VariantRow
+            key={item.id}
+            item={item}
+            canonical={canonical}
+            radioName={`canonical-${group.id}`}
+            onChoose={() => onSelectCanonical(item.id)}
+            otherSong={hasTicks ? otherSongOf(item) : undefined}
+          />
+        ))}
+      </tbody>
+    </Table>
+  );
+}
+
+/** "Not the same song": marks the two works of the group, or the ticked ones against the rest (`distinctMarkFor`). */
 function MarkDistinctButton({
   group,
+  ticked,
   isMarking,
   writePending,
   scanPending,
   onMarkDistinct,
-}: Pick<SimilarSongGroupCardProps, 'group' | 'isMarking' | 'writePending' | 'scanPending' | 'onMarkDistinct'>) {
+}: Pick<
+  SimilarSongGroupCardProps,
+  'group' | 'ticked' | 'isMarking' | 'writePending' | 'scanPending' | 'onMarkDistinct'
+>) {
   return (
     <Button
       size="sm"
@@ -110,8 +202,10 @@ function MarkDistinctButton({
         // Space clicks when it is let go, and Tab, J and K have to repeat.
         if (event.repeat && event.key === 'Enter') event.preventDefault();
       }}
-      disabled={writePending || scanPending || distinctMarkFor(group.items, new Set()) === null}
-      title={whyNoMark(group, writePending && !isMarking)}
+      disabled={writePending || scanPending}
+      // `disabled` would drop the focus that the group before this one left on the button.
+      aria-disabled={distinctMarkFor(group.items, ticked) === null || undefined}
+      title={whyNoMark(group, ticked, writePending && !isMarking)}
     >
       {isMarking ? 'Marking...' : 'Not the same song'}
     </Button>
@@ -122,17 +216,22 @@ function MarkDistinctButton({
  * The songs queue's detail for one group (spec §8.7), in the shared `GroupDetailCard` frame (the
  * group key with its variant count and match type, previous / next group): the work merge notice;
  * the variants, whose USE radio picks the canonical record and whose titles and artists show what
- * the merge rewrites; then how many performances the merge keeps, Skip, "Not the same song" for a
- * group of two works, and the merge itself.
+ * the merge rewrites; then how many performances the merge keeps, Skip, "Not the same song", and the
+ * merge itself. "Not the same song" needs two works: of exactly two it marks one against the other, and
+ * from three on the variants get a column to tick the rows that are another song. The merge takes the
+ * whole group, so it waits while a row is ticked or two of the songs are marked as different.
  */
 export default function SimilarSongGroupCard({
   group,
   canonicalId,
+  ticked,
+  markedRows,
   isApplying,
   isMarking,
   writePending,
   scanPending = false,
   onSelectCanonical,
+  onTickOtherSong,
   onMerge,
   onMarkDistinct,
   onSkip,
@@ -140,6 +239,7 @@ export default function SimilarSongGroupCard({
   onNext,
 }: SimilarSongGroupCardProps) {
   const { canonical, workPlan, deferredSourceCount, mergeBlocked, performanceCount } = songMergeDetails(group, canonicalId);
+  const busy = writePending || scanPending;
 
   return (
     <GroupDetailCard group={group} onPrevious={onPrevious} onNext={onNext}>
@@ -154,33 +254,21 @@ export default function SimilarSongGroupCard({
         </Note>
       ) : null}
 
-      {/* Inside the queue detail the head does not stick: stuck under the page header it would
-          float over the notice and the detail's own header. */}
-      <Table className="table-fixed text-[12px] max-xl:min-w-[560px]">
-        <THead sticky={false}>
-          <tr>
-            <HeadCell className={`w-11 ${FIRST_CELL_X}`}>Use</HeadCell>
-            <HeadCell className={CELL_X}>Title</HeadCell>
-            <HeadCell className={CELL_X}>Artist</HeadCell>
-            <HeadCell className={`w-36 ${CELL_X}`}>Work ID</HeadCell>
-            <HeadCell className={`w-24 ${CELL_X}`}>Status</HeadCell>
-            <HeadCell align="end" className={`w-14 ${LAST_CELL_X}`}>
-              Perf.
-            </HeadCell>
-          </tr>
-        </THead>
-        <tbody>
-          {group.items.map((item) => (
-            <VariantRow
-              key={item.id}
-              item={item}
-              canonical={canonical}
-              radioName={`canonical-${group.id}`}
-              onChoose={() => onSelectCanonical(item.id)}
-            />
-          ))}
-        </tbody>
-      </Table>
+      {markedRows ? (
+        <Note tone="warn">
+          {songName(markedRows[0])} and {songName(markedRows[1])} are marked as different songs. Tick one of them
+          as another song to merge the rest.
+        </Note>
+      ) : null}
+
+      <VariantsTable
+        group={group}
+        canonical={canonical}
+        ticked={ticked}
+        busy={busy}
+        onSelectCanonical={onSelectCanonical}
+        onTickOtherSong={onTickOtherSong}
+      />
 
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-token-sm text-fg-muted">
@@ -190,9 +278,10 @@ export default function SimilarSongGroupCard({
           <Button size="sm" onClick={onSkip}>
             Skip
           </Button>
-          {groupWorkIds(group.items).length === 2 ? (
+          {groupWorkIds(group.items).length > 1 ? (
             <MarkDistinctButton
               group={group}
+              ticked={ticked}
               isMarking={isMarking}
               writePending={writePending}
               scanPending={scanPending}
@@ -205,12 +294,10 @@ export default function SimilarSongGroupCard({
             icon="merge"
             busy={isApplying}
             onClick={onMerge}
-            disabled={writePending || scanPending || mergeBlocked}
-            title={mergeBlocked
-              ? 'Link every selected song to a workId before merging'
-              : writePending && !isApplying
-                ? WAIT_FOR_WRITE
-                : undefined}
+            disabled={busy || mergeBlocked}
+            // As on the button before it, `disabled` would drop the focus.
+            aria-disabled={markedRows !== null || ticked.size > 0 || undefined}
+            title={whyNoMerge(mergeBlocked, writePending && !isApplying, markedRows !== null, ticked.size > 0)}
           >
             {isApplying
               ? 'Merging...'
@@ -223,9 +310,29 @@ export default function SimilarSongGroupCard({
 }
 
 /** Why "Not the same song" is off, for its tooltip. */
-function whyNoMark(group: SimilarityGroup<HarmonizeSongEntry>, otherWritePending: boolean): string | undefined {
+function whyNoMark(
+  group: SimilarityGroup<HarmonizeSongEntry>,
+  ticked: ReadonlySet<string>,
+  otherWritePending: boolean,
+): string | undefined {
   if (group.items.some((item) => item.workId === null)) return 'Link every selected song to a workId before marking';
-  return otherWritePending ? WAIT_FOR_WRITE : undefined;
+  if (otherWritePending) return WAIT_FOR_WRITE;
+  if (distinctMarkFor(group.items, ticked) !== null) return undefined;
+  if (ticked.size === 0) return 'Tick the rows that are another song first';
+  return `A mark takes at most ${HARMONIZE_MERGE_SOURCE_LIMIT} works on each side; a higher threshold gives smaller groups`;
+}
+
+/** Why the merge is off, for its tooltip. */
+function whyNoMerge(
+  mergeBlocked: boolean,
+  otherWritePending: boolean,
+  hasMarkedPair: boolean,
+  hasTicks: boolean,
+): string | undefined {
+  if (mergeBlocked) return 'Link every selected song to a workId before merging';
+  if (otherWritePending) return WAIT_FOR_WRITE;
+  if (hasMarkedPair) return 'Two of these songs are marked as different';
+  return hasTicks ? 'Mark the ticked rows first, or untick them' : undefined;
 }
 
 /** Resolve the selected merge batch once before presenting its notices, counts, and action. */

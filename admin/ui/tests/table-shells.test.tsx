@@ -128,10 +128,13 @@ const card = renderToStaticMarkup(
   <SimilarSongGroupCard
     group={group}
     canonicalId="song-1"
+    ticked={new Set()}
+    markedRows={null}
     isApplying={false}
     isMarking={false}
     writePending={false}
     onSelectCanonical={() => undefined}
+    onTickOtherSong={() => undefined}
     onMerge={() => undefined}
     onMarkDistinct={() => undefined}
     onSkip={() => undefined}
