@@ -20,6 +20,9 @@ import type { PublicTicketRow } from './types';
  * a browser without backdrop-filter) a card's 90% fill would show their text through it, so it takes
  * `--glass-pop` twice (99%), as the shell's top bar does there.
  *
+ * Forced colors repaint the border colour and the tint that mark the pager's current page. It takes a 2 px border
+ * there and 1 px less padding on each side, so it keeps its size and the other links their places.
+ *
  * Text a visitor wrote (a title, a nickname, a search) can be one long word. `overflow-wrap` is inherited, so it
  * is set once, on `.ticket` and on `.empty`, and everything inside breaks: `anywhere`, as the shell has it for the
  * long values of a receipt.
@@ -99,6 +102,9 @@ const PAGE_CSS = `
 }
 @media (prefers-reduced-transparency: reduce) {
   .toolbar { background: linear-gradient(var(--glass-pop), var(--glass-pop)), var(--glass-pop); }
+}
+@media (forced-colors: active) {
+  .pager a[aria-current="page"] { border: 2px solid; padding: 0 11px; }
 }
 @media (max-width: 1099px) {
   .toolbar { top: 124px; }

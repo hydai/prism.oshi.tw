@@ -74,6 +74,10 @@ const PAGE_CSS = `
   outline-offset: 2px;
   box-shadow: inset 0 0 0 1px var(--accent-fg), var(--focus-ring);
 }
+/* Forced colors drop the tint and the inset ring as well, so there the checked tile has a thicker border. */
+@media (forced-colors: active) {
+  .type-tile > input:checked + .type-face { border-width: 3px; }
+}
 .type-icon {
   width: 32px;
   height: 32px;

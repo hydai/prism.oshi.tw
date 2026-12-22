@@ -404,6 +404,20 @@ test('pagination links every page, marks the current one, and is absent for a si
   assert.ok(!mainOf(render([makeTicket()])).includes('class="pager"'), 'one page needs no pager');
 });
 
+// Forced colors repaint the border colour and the tint that mark the current page. Its border gets thicker there,
+// and its padding gives up the difference, so the link keeps its size and its neighbours their places.
+test('in forced colors the pager’s current page has a 2 px border in the room it already had', () => {
+  const css = pageCssOf(renderPage([makeTicket()], { total: 45, page: 2 }));
+  const at = css.indexOf('@media (forced-colors: active)');
+  assert.ok(at >= 0, 'the page has a forced-colors block');
+  const block = css.slice(at, css.indexOf('\n}\n', at));
+  const rule = /\.pager a\[aria-current="page"\]\s*\{([^}]*)\}/.exec(block)?.[1] ?? '';
+  const declarations = rule.split(';').map((declaration) => declaration.trim()).filter((declaration) => declaration !== '');
+  // 1 px more border and 1 px less padding on each side than `.pager a` with the button's 1 px border.
+  assert.deepEqual(declarations, ['border: 2px solid', 'padding: 0 11px']);
+  assert.ok(/\.pager a \{[^}]*padding:\s*0 12px/.test(css), 'from the 12 px every page link has');
+});
+
 test('the empty state keeps today’s copy and the clear-search link', () => {
   const none = render([]);
   assert.ok(none.includes('目前還沒有已回覆的問題'), 'no-tickets message unchanged');

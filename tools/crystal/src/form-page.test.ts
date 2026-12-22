@@ -234,6 +234,14 @@ test('the focused type tile keeps an outline for forced colors, which drop its b
   }
 });
 
+test('the checked type tile has a thicker border in forced colors, which drop its tint and inset ring', () => {
+  const rules = [...html.matchAll(/<style(?:\s[^>]*)?>([\s\S]*?)<\/style>/g)].flatMap((style) => cssRules(style[1] ?? ''));
+  const declarations = rules
+    .filter((rule) => rule.at.includes('@media (forced-colors: active)') && rule.selectors.includes('.type-tile > input:checked + .type-face'))
+    .flatMap((rule) => rule.declarations);
+  assert.deepEqual(declarations, ['border-width: 3px']);
+});
+
 test('Turnstile widget receives the site key and the submit labels survive', () => {
   assert.ok(html.includes('class="cf-turnstile" data-sitekey="test-site-key"'), 'turnstile site key');
   assert.ok(html.includes('src="https://challenges.cloudflare.com/turnstile/v0/api.js"'), 'the widget script is loaded');

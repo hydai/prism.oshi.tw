@@ -397,6 +397,26 @@ function testFormRulesAreShared(): void {
   console.log("STUDIO_CSS carries the rules of a form's aside, its Turnstile widget and its phone bar");
 }
 
+/** Forced colors drop backgrounds and shadows, which are all that mark the current nav link and the selected segment. */
+function testSelectedStateInForcedColors(): void {
+  const forced = '@media (forced-colors: active)';
+  const marked = [
+    '.nav a[aria-current="page"]',
+    '.sheet nav a[aria-current="page"]',
+    '.seg button[aria-pressed="true"]',
+    '.seg a[aria-current]:not([aria-current="false"])',
+  ];
+  for (const selector of marked) {
+    assert(hasRule(selector, 'border: 2px solid', forced), `${selector} has a border of its own in forced colors`);
+  }
+  // The focus ring is an outline there, so the rules that mark these controls must not set one.
+  const outlines = RULES.filter((rule) => rule.at.includes(forced) && rule.selectors.some((selector) => marked.includes(selector)))
+    .flatMap((rule) => rule.declarations)
+    .filter((declaration) => declaration.startsWith('outline'));
+  assert(outlines.length === 0, `marking them leaves the focus ring's outline alone (found ${outlines.join('; ')})`);
+  console.log('STUDIO_CSS marks the current nav link and the selected segment with a border in forced colors');
+}
+
 function testTargetsAreAtLeast44px(): void {
   for (const selector of ['.btn', '.menu-btn', '.nav a', '.seg button', '.footer a', '.wordmark', '.page-action']) {
     assert(hasRule(selector, 'min-height: 44px'), `${selector} is at least 44 px tall`);
@@ -434,6 +454,7 @@ try {
   testStylesheetRules();
   testAsideKeepsTurnstileWidthAndThePhoneBarIsScrolledClear();
   testFormRulesAreShared();
+  testSelectedStateInForcedColors();
   testTargetsAreAtLeast44px();
   testStylesheetUsesOnlyTokenColours();
   console.log('studio-shell.test: all passed');

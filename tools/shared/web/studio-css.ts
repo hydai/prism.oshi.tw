@@ -684,9 +684,10 @@ const FOCUS_CSS = `
  * Glass falls back to the solid `--glass-pop` where the blur is missing, under reduced transparency
  * and below 640 px. The top bar and the sheet float over text, which would show through 90% crisply
  * once the blur is gone, so they take `--glass-pop` twice (99%); a card has only the canvas under it.
- * Then motion stops under reduced motion, and the breakpoints follow, widest first. On a phone the
- * sticky bottom bar covers 73 px (more by the safe-area inset), so the page scrolls to what it focuses
- * or announces with that room at the bottom.
+ * Then motion stops under reduced motion, and forced colors, which drop the backgrounds and shadows
+ * that mark the current nav link and the selected segment, give those a border. The breakpoints
+ * follow, widest first. On a phone the sticky bottom bar covers 73 px (more by the safe-area inset),
+ * so the page scrolls to what it focuses or announces with that room at the bottom.
  */
 const MEDIA_CSS = `
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -706,6 +707,10 @@ const MEDIA_CSS = `
     scroll-behavior: auto !important;
   }
   .flash { animation: none; background-color: var(--selected-bg); }
+}
+@media (forced-colors: active) {
+  .nav a[aria-current="page"], .sheet nav a[aria-current="page"],
+  .seg button[aria-pressed="true"], .seg a[aria-current]:not([aria-current="false"]) { border: 2px solid; }
 }
 @media (min-width: 860px) {
   .sheet { display: none !important; }
