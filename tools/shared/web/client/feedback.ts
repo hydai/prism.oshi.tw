@@ -30,6 +30,17 @@
  *   `scrollIntoView({ block: 'nearest' })`, the least scrolling, so the page's `scroll-padding` (the
  *   room under a sticky bar) decides where the message rests; with no such message, or no
  *   `scrollIntoView`, it only focuses.
+ * - `setBusy(buttons, busy)`: sets or removes `aria-disabled="true"` on each button of an array or a
+ *   NodeList, for buttons that wait for an answer. Not `disabled`: the button that was just pressed
+ *   would lose focus to `<body>`. The shell draws both alike. A press still arrives (for a submit
+ *   button, Enter in a field too), so the page ignores one while it is busy.
+ * - `ignoreHeldEnter(part)`: takes the default action from the repeats of a held Enter in `part`, a part of
+ *   the page such as a form, so that they press and submit nothing. The button that was pressed keeps focus
+ *   while it waits (`setBusy`), and the first repeat after the answer would press it again: a refusal would
+ *   be gone before it is read, or the form sent once more. The repeats still type line breaks in the
+ *   textarea in which the key went down, but in no other: a press on a button can move focus to a textarea
+ *   that is not filled in, where a line break would clear the message that says so. A handler that acts on
+ *   the key itself still gets the repeats.
  *
  * Helpers carry the `feedback` prefix. Callbacks are anonymous function expressions, so every named
  * function is a top-level one.
@@ -208,5 +219,21 @@ function focusFirstError(form) {
     if (message && typeof message.scrollIntoView === 'function') message.scrollIntoView({ block: 'nearest' });
   }
   return first;
+}
+
+function setBusy(buttons, busy) {
+  for (var i = 0; i < buttons.length; i++) {
+    if (busy) buttons[i].setAttribute('aria-disabled', 'true');
+    else buttons[i].removeAttribute('aria-disabled');
+  }
+}
+
+function ignoreHeldEnter(part) {
+  var pressedIn = null;
+  part.addEventListener('keydown', function (event) {
+    if (event.key !== 'Enter') return;
+    if (!event.repeat) pressedIn = event.target;
+    else if (event.target !== pressedIn || pressedIn.tagName !== 'TEXTAREA') event.preventDefault();
+  });
 }
 `;

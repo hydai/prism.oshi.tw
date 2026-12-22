@@ -1,7 +1,8 @@
 /**
  * What every `*.dom.test.ts` shares, so that a new DOM test imports it instead of copying it: the
- * assertion, element lookups, event dispatch, timer and text-write recorders, the page runner
- * (`pageRunner`) and the test runner (`runTests`). The happy-dom page loader itself is ./page-dom.
+ * assertion, element lookups, event dispatch, a form's submit buttons, timer and text-write recorders,
+ * the page runner (`pageRunner`) and the test runner (`runTests`). The happy-dom page loader itself is
+ * ./page-dom.
  *
  * tools/nova/tests/dom-helpers.ts is a copy of this file: keep the two in step.
  */
@@ -59,9 +60,12 @@ export function buttonLabelled(scope: El, text: string): El {
   );
 }
 
-/** A key press on `target`: a bubbling, cancelable keydown. */
-export function press(win: PageWindow, target: El, key: string): boolean {
-  return target.dispatchEvent(new win.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+/**
+ * A key press on `target`: a bubbling, cancelable keydown, or with `repeat` one of those that follow while the
+ * key is held down. Returns whether nothing cancelled it.
+ */
+export function press(win: PageWindow, target: El, key: string, repeat = false): boolean {
+  return target.dispatchEvent(new win.KeyboardEvent('keydown', { key, repeat, bubbles: true, cancelable: true }));
 }
 
 /** One pointer event on `target`; returns whether nothing cancelled it. */
@@ -72,6 +76,26 @@ export function pointer(win: PageWindow, target: El, type: 'pointerdown' | 'poin
 /** A click on `target` that, unlike `.click()`, says whether anything cancelled it. */
 export function clickOn(win: PageWindow, target: El): boolean {
   return target.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true }));
+}
+
+export const submitButtons = (doc: Doc): El[] => all(doc, 'button[type="submit"]');
+
+/** Whether a button waits for an answer, as `setBusy` marks it. */
+export const isBusy = (button: El): boolean => button.getAttribute('aria-disabled') === 'true';
+
+/** Presses a submit button, the page's own or (1) the phone bar's, as the keyboard does: with focus on it. */
+export function pressSubmit(doc: Doc, at = 0): El {
+  const button = submitButtons(doc)[at];
+  button.focus();
+  button.click();
+  return button;
+}
+
+/** Tries to send `form` once more: a press on each of its submit buttons, then a submit, as Enter in a field brings. */
+export function submitAgain(win: PageWindow, form: El): void {
+  for (const button of Array.from(form.querySelectorAll('button[type="submit"]')) as El[]) button.click();
+  const isLeftToTheBrowser = form.dispatchEvent(new win.Event('submit', { bubbles: true, cancelable: true }));
+  assert(!isLeftToTheBrowser, 'the browser does not send the form itself');
 }
 
 /** Records every value assigned to `element.textContent` from now on, without changing what it does. */

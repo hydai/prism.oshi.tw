@@ -1,5 +1,6 @@
 // The shell's own behaviour, tested on a rendered page in happy-dom: the three-state theme control,
-// the 選單 sheet and the in-page feedback helpers (announce, toast, confirm, copy, field errors).
+// the 選單 sheet and the in-page feedback helpers (announce, toast, confirm, copy, field errors, busy buttons,
+// a held Enter).
 import { studioShell } from '../../shared/web/studio-shell';
 import { DEFAULT_TOOL_ORIGINS } from '../../shared/web/tool-nav';
 import {
@@ -522,6 +523,60 @@ async function testFieldErrorIsLinked(): Promise<void> {
   console.log('showFieldError links the message to the field; focusFirstError focuses the first one and brings its message into view; clearFieldError undoes it');
 }
 
+async function testBusyButtonsAreNotDisabled(): Promise<void> {
+  await withPage({}, ({ win, doc }) => {
+    const go = byId(doc, 'go') as El & { disabled: boolean };
+    const buttons = [go, menuButton(doc)];
+    const look = (): string => `${win.getComputedStyle(go).opacity} ${win.getComputedStyle(go).cursor}`;
+    go.className = 'btn';
+    const atRest = look();
+    go.disabled = true;
+    const disabled = look();
+    go.disabled = false;
+    assert(atRest === look() && atRest !== disabled, 'the shell draws a disabled button as one');
+    let presses = 0;
+    go.addEventListener('click', (event) => {
+      event.preventDefault();
+      presses += 1;
+    });
+
+    win.setBusy(buttons, true);
+    assert(buttons.every((button) => button.getAttribute('aria-disabled') === 'true'), 'every button of an array is busy');
+    // A browser takes focus from a button that is disabled. happy-dom does not, so the attribute has to tell.
+    assert(!buttons.some((button) => button.hasAttribute('disabled')), 'and none is disabled');
+    assert(look() === disabled, `though it is drawn alike (saw ${look()})`);
+    go.click();
+    assert(presses === 1, 'a press still arrives');
+
+    win.setBusy(doc.querySelectorAll('button'), false);
+    assert(all(doc, '[aria-disabled]').length === 0, 'and the buttons of a NodeList are free again');
+  });
+  console.log('setBusy marks buttons busy without disabling them');
+}
+
+async function testHeldEnterIsOnePress(): Promise<void> {
+  await withPage({}, ({ win, doc }) => {
+    const part = byId(doc, 'f');
+    const [button, input, outside] = [byId(doc, 'go'), byId(doc, 'a'), byId(doc, 'away')];
+    win.ignoreHeldEnter(part);
+    const [lines, otherLines] = [doc.createElement('textarea'), doc.createElement('textarea')];
+    const addedLater = doc.createElement('button');
+    part.append(lines, otherLines, addedLater);
+
+    // The browser acts on a keydown that nothing cancels: it types the line break, presses the button, submits the form.
+    assert(press(win, lines, 'Enter') && press(win, lines, 'Enter', true), 'held down in a textarea, Enter types line breaks');
+    assert(!press(win, otherLines, 'Enter', true), 'but not in another one that focus moves to');
+    assert(press(win, button, 'Enter'), 'a first press on a button goes through');
+    assert(!press(win, button, 'Enter', true), 'and its repeats do not press the button again');
+    assert(!press(win, addedLater, 'Enter', true), 'nor one that came since');
+    assert(!press(win, lines, 'Enter', true), 'nor type in a textarea that the press moved focus to');
+    assert(press(win, input, 'Enter') && !press(win, input, 'Enter', true), 'from a text field the form is submitted once');
+    assert(press(win, input, 'a', true) && press(win, button, ' ', true), 'another key repeats as ever');
+    assert(press(win, outside, 'Enter', true), 'and so does Enter outside the part');
+  });
+  console.log('ignoreHeldEnter keeps the repeats of a held Enter from doing anything but typing on where the key went down');
+}
+
 const TESTS: Array<() => Promise<void>> = [
   testStoredChoiceIsReflected,
   testClickingStoresAndApplies,
@@ -540,6 +595,8 @@ const TESTS: Array<() => Promise<void>> = [
   testConfirmFocusesTheSafeChoice,
   testCopyText,
   testFieldErrorIsLinked,
+  testBusyButtonsAreNotDisabled,
+  testHeldEnterIsOnePress,
 ];
 
 runTests('shell.dom.test', TESTS);

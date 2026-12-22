@@ -3,7 +3,22 @@
 import { deepStrictEqual } from 'node:assert/strict';
 import { renderFormPage } from '../src/form-page';
 import { DEFAULT_TOOL_ORIGINS } from '../../shared/web/tool-nav';
-import { all, assert, buttonLabelled, byId, must, pageRunner, runTests, type Doc, type El } from './dom-helpers';
+import {
+  all,
+  assert,
+  buttonLabelled,
+  byId,
+  isBusy,
+  must,
+  pageRunner,
+  press,
+  pressSubmit,
+  runTests,
+  submitAgain,
+  submitButtons,
+  type Doc,
+  type El,
+} from './dom-helpers';
 import type { PageWindow } from './page-dom';
 
 const SITE_KEY = 'test-site-key';
@@ -69,7 +84,7 @@ interface Sent {
  * A server for the page's `fetch`: it answers each submit with `answer()` and records it in `sent`, and
  * answers the similar-reports lookup that typing a title starts with no matches, recording it in `lookups`.
  */
-function answering(answer: () => Response): {
+function answering(answer: () => Response | Promise<Response>): {
   sent: Sent[];
   lookups: string[];
   fetch: (url: string, init?: RequestInit) => Promise<Response>;
@@ -111,10 +126,6 @@ async function settle(win: PageWindow): Promise<void> {
 
 const tile = (doc: Doc, value: string): Field => field(doc, `input[name="type"][value="${value}"]`);
 const replyButton = (doc: Doc, mode: 'public' | 'private'): El => field(doc, `button[data-reply="${mode}"]`);
-/** A button as the tests use it. */
-type Button = El & { disabled: boolean };
-
-const submitButtons = (doc: Doc): Button[] => all(doc, 'button[type="submit"]') as Button[];
 const isPressed = (button: El): boolean => button.getAttribute('aria-pressed') === 'true';
 const isShown = (element: El): boolean => !element.hasAttribute('hidden');
 
@@ -342,7 +353,7 @@ async function testRefusalShowsANote(): Promise<void> {
       passTurnstile(doc);
       const note = byId(doc, 'form-alert');
       assert(!isShown(note), 'the Note starts hidden');
-      field(doc, '#submit-btn').click();
+      const pressed = pressSubmit(doc);
 
       await waitFor(() => isShown(note), `the Note for ${shown}`);
       assert(note.textContent === shown, `the Note carries the server's words (saw ${note.textContent})`);
@@ -353,7 +364,7 @@ async function testRefusalShowsANote(): Promise<void> {
       assert(win.turnstile.resets === 1, 'Turnstile is reset, since its token is spent');
       assert(win.turnstile.removed.length === 0, 'and its widget stays, for the next try');
       assert(storedDraft(win) !== null, 'a refused report stays a draft');
-      assert(submitButtons(doc).every((button) => !button.disabled), 'the buttons work again');
+      assert(!submitButtons(doc).some(isBusy) && doc.activeElement === pressed, 'the buttons work again, and focus is on the pressed one');
     });
   }
   console.log('a refusal shows the server’s words in a danger Note, resets Turnstile and keeps the form');
@@ -363,11 +374,11 @@ async function testNetworkErrorShowsANote(): Promise<void> {
   await withPage({ fetch: () => Promise.reject(new Error('offline')) }, async ({ win, doc }) => {
     fillRequired(win, doc);
     passTurnstile(doc);
-    field(doc, '#submit-btn').click();
+    const pressed = pressSubmit(doc);
     await waitFor(() => isShown(byId(doc, 'form-alert')), 'the Note');
     assert(byId(doc, 'form-alert').textContent === '網路錯誤，請稍後再試', 'a failed request says so');
     assert(doc.getElementById('crystal-form') !== null, 'and the form stays');
-    assert(submitButtons(doc).every((button) => !button.disabled), 'with the buttons enabled again');
+    assert(!submitButtons(doc).some(isBusy) && doc.activeElement === pressed, 'the buttons work again, and focus is on the pressed one');
     assert(win.turnstile.resets === 1, 'Turnstile starts over: the server may have used the token before the line went');
   });
   console.log('a request that fails outright shows 網路錯誤, resets Turnstile and leaves the form usable');
@@ -380,7 +391,7 @@ async function testServerErrorWithoutJsonShowsANote(): Promise<void> {
     fillRequired(win, doc);
     await win.happyDOM.waitUntilComplete();
     passTurnstile(doc);
-    field(doc, '#submit-btn').click();
+    const pressed = pressSubmit(doc);
 
     await waitFor(() => isShown(byId(doc, 'form-alert')), 'the Note');
     assert(server.sent.length === 1, 'the report was sent once');
@@ -391,27 +402,66 @@ async function testServerErrorWithoutJsonShowsANote(): Promise<void> {
     assert(win.turnstile.resets === 1, 'Turnstile is reset: the server may already have spent the token');
     assert(win.turnstile.removed.length === 0, 'and its widget stays, for the next try');
     assert(storedDraft(win) !== null, 'the report stays a draft');
-    assert(submitButtons(doc).every((button) => !button.disabled), 'the buttons work again');
+    assert(!submitButtons(doc).some(isBusy) && doc.activeElement === pressed, 'the buttons work again, and focus is on the pressed one');
   });
   console.log('a 500 with a plain-text body shows 網路錯誤 like a lost connection, resets Turnstile and keeps the form');
 }
 
+/**
+ * A button that waits is not `disabled`: a browser would take focus from the one that was pressed. So presses, and Enter
+ * in a field, still reach the page while a request is out, and it lets them pass.
+ */
 async function testBothSubmitButtonsWaitForTheAnswer(): Promise<void> {
-  let release: (answer: Response) => void = () => undefined;
-  const pending = new Promise<Response>((resolve) => {
-    release = resolve;
+  for (const at of [0, 1]) {
+    let release: (answer: Response) => void = () => undefined;
+    const server = answering(
+      () =>
+        new Promise<Response>((resolve) => {
+          release = resolve;
+        }),
+    );
+    await withPage({ fetch: server.fetch }, async ({ win, doc }) => {
+      fillRequired(win, doc);
+      passTurnstile(doc);
+      const buttons = submitButtons(doc);
+      assert(buttons.length === 2 && buttons[1].getAttribute('form') === 'crystal-form', 'the page and the phone bar each have one');
+      const pressed = pressSubmit(doc, at);
+      assert(buttons.every(isBusy), 'both wait while the request is out');
+      // happy-dom leaves focus on a disabled button, so the attribute has to tell.
+      assert(!buttons.some((button) => button.hasAttribute('disabled')) && doc.activeElement === pressed, 'and the pressed one keeps focus');
+
+      submitAgain(win, byId(doc, 'crystal-form'));
+      await settle(win);
+      assert(server.sent.length === 1, 'neither a second press nor a second submit sends anything');
+      type(win, field(doc, '#title'), '');
+      submitAgain(win, byId(doc, 'crystal-form'));
+      await settle(win);
+      assert(all(doc, '.field-error').length === 0, 'or has the form checked again');
+
+      type(win, field(doc, '#title'), '登入失敗');
+      release(json(400, { error: 'no' }));
+      await waitFor(() => !buttons.some(isBusy), 'the buttons to work again');
+      assert(doc.activeElement === pressed, 'focus is still on the pressed one');
+      pressed.click();
+      assert(server.sent.length === 2, 'which sends the report again');
+    });
+  }
+  console.log('both submit buttons wait while a request is out, without losing focus, and work again after');
+}
+
+async function testHeldEnterIsOnePress(): Promise<void> {
+  await withPage({}, ({ win, doc }) => {
+    const controls = all(doc, '#crystal-form :is(a, button, input, textarea)');
+    assert(submitButtons(doc).every((button) => controls.includes(button)), 'the form holds both submit buttons');
+    assert(controls.every((control) => press(win, control, 'Enter')), 'a first press of Enter goes through');
+    // Where the browser would still act on a repeat of the key.
+    const repeating = (): string[] => controls.filter((control) => press(win, control, 'Enter', true)).map((control) => control.id);
+    press(win, byId(doc, 'body'), 'Enter');
+    deepStrictEqual(repeating(), ['body'], 'held down in 描述, it types line breaks there and does nothing elsewhere');
+    press(win, byId(doc, 'submit-btn'), 'Enter');
+    deepStrictEqual(repeating(), [], 'held down on a button, it does nothing more anywhere');
   });
-  await withPage({ fetch: () => pending }, async ({ win, doc }) => {
-    fillRequired(win, doc);
-    passTurnstile(doc);
-    const buttons = submitButtons(doc);
-    assert(buttons.length === 2 && buttons[1].getAttribute('form') === 'crystal-form', 'the page and the phone bar each have one');
-    buttons[0].click();
-    assert(buttons.every((button) => button.disabled), 'both are disabled while the request is out');
-    release(json(400, { error: 'no' }));
-    await waitFor(() => buttons.every((button) => !button.disabled), 'the buttons to work again');
-  });
-  console.log('both submit buttons are disabled while a request is out, and work again after');
+  console.log('the repeats of a held Enter do nothing but type line breaks in 描述, when the key went down there');
 }
 
 // --- What the page checks before it sends --------------------------------------------------------------
@@ -696,6 +746,7 @@ const TESTS: Array<() => Promise<void>> = [
   testNetworkErrorShowsANote,
   testServerErrorWithoutJsonShowsANote,
   testBothSubmitButtonsWaitForTheAnswer,
+  testHeldEnterIsOnePress,
   testRequiredFieldsAreReportedInPage,
   testLengthLimitsAreChecked,
   testTurnstileIsRequired,

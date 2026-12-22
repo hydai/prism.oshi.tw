@@ -299,8 +299,11 @@ const FORM_SCRIPT = `
   });
 
   // --- Sending ---
-  function setSending(sending) {
-    for (var i = 0; i < submitButtons.length; i++) submitButtons[i].disabled = sending;
+  var sending = false;
+
+  function setSending(next) {
+    sending = next;
+    setBusy(submitButtons, next);
   }
 
   function selectText(node) {
@@ -369,8 +372,11 @@ const FORM_SCRIPT = `
     return (data && data.error) || '提交失敗';
   }
 
+  ignoreHeldEnter(form);
+
   form.addEventListener('submit', async function (event) {
     event.preventDefault();
+    if (sending) return;
     hideAlert();
     if (!validateFields()) {
       focusFirstError(form);
