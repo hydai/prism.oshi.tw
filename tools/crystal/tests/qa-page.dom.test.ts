@@ -230,7 +230,7 @@ async function testTheChecksCanFail(): Promise<void> {
 async function testToolbarStaysInView(): Promise<void> {
   await pageRunner(VARIANTS[0].html, URL_OF_PAGE)({}, ({ win, doc }) => {
     const toolbar = must(doc.querySelector('main > section.card.toolbar') as El | null, 'the toolbar card');
-    for (const width of WIDTHS) {
+    for (const width of WIDTHS.filter((one) => one >= 640)) {
       resize(win, doc, width, 800);
       const style = win.getComputedStyle(toolbar);
       assert(style.position === 'sticky', `the toolbar is sticky at ${width}px (${style.position})`);
@@ -238,7 +238,20 @@ async function testToolbarStaysInView(): Promise<void> {
       assert(Number(style.zIndex) > 0 && Number(style.zIndex) < 30, `above the cards and below the top bar (z-index: ${style.zIndex})`);
     }
   });
-  console.log('the toolbar card is sticky at every width, over the cards and under the top bar');
+  console.log('the toolbar card is sticky at every width from 640 px, over the cards and under the top bar');
+}
+
+// With the top bar it would keep a quarter of an upright phone's screen from the answers, and more of one on its side.
+async function testToolbarScrollsAwayOnAPhone(): Promise<void> {
+  await pageRunner(VARIANTS[0].html, URL_OF_PAGE)({}, ({ win, doc }) => {
+    const toolbar = must(doc.querySelector('main > section.card.toolbar') as El | null, 'the toolbar card');
+    for (const [width, height] of [[639, 800], [390, 844], [320, 568], [667, 375], [844, 390], [932, 430]]) {
+      resize(win, doc, width, height);
+      const { position } = win.getComputedStyle(toolbar);
+      assert(position === 'static', `the toolbar scrolls with the page at ${width}x${height} (${position})`);
+    }
+  });
+  console.log('the toolbar scrolls away on a phone, upright or on its side');
 }
 
 async function testLongWordsDoNotBreakTheCards(): Promise<void> {
@@ -269,6 +282,7 @@ const TESTS: Array<() => Promise<void>> = [
   testBareCanvasTextIsFgOrFgMuted,
   testTheChecksCanFail,
   testToolbarStaysInView,
+  testToolbarScrollsAwayOnAPhone,
   testLongWordsDoNotBreakTheCards,
 ];
 

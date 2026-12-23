@@ -488,10 +488,10 @@ test('the toolbar is the one rule that keeps a card in view', () => {
 
 // The toolbar floats over the cards as they scroll. A card's 90% fill would show their text through it
 // where the glass has no blur, so there it takes --glass-pop twice (99%), as the shell's top bar does.
-test('the toolbar goes solid where the glass has no blur: no backdrop-filter, reduced transparency, a phone', () => {
+test('the toolbar goes solid where the glass has no blur: no backdrop-filter, reduced transparency', () => {
   const css = pageCssOf(render([makeTicket()]));
   const solid = /\.toolbar\s*\{[^}]*background:\s*linear-gradient\(var\(--glass-pop\),\s*var\(--glass-pop\)\),\s*var\(--glass-pop\)/;
-  for (const query of ['@supports not', '@media (prefers-reduced-transparency: reduce)', '@media (max-width: 639px)']) {
+  for (const query of ['@supports not', '@media (prefers-reduced-transparency: reduce)']) {
     const at = css.indexOf(query);
     assert.ok(at >= 0, `${query}: the page has the block`);
     const end = css.indexOf('\n}\n', at);
@@ -501,13 +501,11 @@ test('the toolbar goes solid where the glass has no blur: no backdrop-filter, re
 });
 
 // Forced colors keep a fill's alpha and drop its gradient, so the cards' text would show through the toolbar.
-// The rule is as specific as the fill the phone's block gives the toolbar, so it has to follow that block.
-test('in forced colors the toolbar is opaque, by a rule after the ≤639 px block so that it wins there too', () => {
+// The rule is as specific as the fills of the blocks above, so it has to follow the last of them.
+test('in forced colors the toolbar is opaque, by a rule after its other fills so that it wins over them', () => {
   const css = pageCssOf(render([makeTicket()]));
-  const phone = css.indexOf('@media (max-width: 639px)');
-  assert.ok(phone >= 0, 'the page has a phone block');
-  const at = css.indexOf('@media (forced-colors: active)', css.indexOf('\n}\n', phone));
-  assert.ok(at >= 0, 'a forced-colors block follows it');
+  const at = css.indexOf('@media (forced-colors: active)');
+  assert.ok(at > css.lastIndexOf('.toolbar { background: linear-gradient('), 'the forced-colors block follows the fills');
   const block = css.slice(at, css.indexOf('\n}\n', at));
   assert.ok(/\.toolbar\s*\{\s*background:\s*Canvas;\s*\}/.test(block), 'where the toolbar takes the opaque Canvas');
 });

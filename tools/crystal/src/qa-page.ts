@@ -11,15 +11,16 @@ import type { PublicTicketRow } from './types';
  * `--fg-muted`, never `--fg-subtle` or `--accent-fg`, which are for glass.
  *
  * The toolbar rests below the top bar, whose height follows the shell's breakpoints: 65 px in one row (the
- * theme control is 48 px tall), 115 px in two where the nav and the controls no longer fit, then 61 px (57 px
- * on a phone) once the nav is in 選單. Each `top` is that height and a small gap. The second row starts near
- * 1030 px but depends on the font, so the offset switches at 1099 px, as the shell's `.aside` does: a little
- * too much room is better than a toolbar half under the bar.
+ * theme control is 48 px tall), 115 px in two where the nav and the controls no longer fit, then 61 px once the
+ * nav is in 選單. Each `top` is that height and a small gap. The second row starts near 1030 px but depends on
+ * the font, so the offset switches at 1099 px, as the shell's `.aside` does: a little too much room is better
+ * than a toolbar half under the bar. On a phone the two would keep a quarter of the screen, and more of one on
+ * its side, so there the toolbar scrolls away with the page.
  *
- * The toolbar floats over the cards as they scroll. Where the glass has no blur (a phone, reduced transparency,
- * a browser without backdrop-filter) a card's 90% fill would show their text through it, so it takes
- * `--glass-pop` twice (99%), as the shell's top bar does there. Forced colors keep a fill's alpha and drop its
- * gradient, so there it takes the opaque `Canvas`, by a rule after the phone's block, whose fill is as specific.
+ * Where it stays, the toolbar floats over the cards as they scroll. Where the glass has no blur (reduced
+ * transparency, a browser without backdrop-filter) a card's 90% fill would show their text through it, so it
+ * takes `--glass-pop` twice (99%), as the shell's top bar does there. Forced colors keep a fill's alpha and drop
+ * its gradient, so there it takes the opaque `Canvas`, by a rule after those fills, which are as specific.
  *
  * Forced colors repaint the border colour and the tint that mark the pager's current page. It takes a 2 px border
  * there and 1 px less padding on each side, so it keeps its size and the other links their places.
@@ -111,10 +112,12 @@ const PAGE_CSS = `
   .toolbar { top: 76px; }
 }
 @media (max-width: 639px) {
-  .toolbar { top: 68px; background: linear-gradient(var(--glass-pop), var(--glass-pop)), var(--glass-pop); }
   .tickets { gap: 12px; }
   .toolbar > .seg { width: 100%; }
   .toolbar > .seg a { flex: 1 1 auto; padding: 0 8px; }
+}
+@media not all and (min-width: 640px) and (min-height: 500px) {
+  .toolbar { position: static; }
 }
 @media (forced-colors: active) {
   .toolbar { background: Canvas; }

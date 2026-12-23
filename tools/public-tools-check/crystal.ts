@@ -10,6 +10,7 @@ import {
   nextDialog,
   open,
   PHONE,
+  PHONE_ON_ITS_SIDE,
   refuseByKeyboard,
   RESTORED_NOTE,
   restoredNotes,
@@ -164,10 +165,10 @@ export async function dimmedPageOnlyClosesTheSheet(env: Env): Promise<void> {
   });
 }
 
-// --- 3c. The Q&A toolbar clears the top bar -------------------------------------------------------------
+// --- 3c. The Q&A toolbar clears the top bar, and scrolls away on a phone --------------------------------
 
 export async function toolbarClearsTopBar(env: Env): Promise<void> {
-  for (const viewport of [DESKTOP, PHONE]) {
+  for (const viewport of [DESKTOP, PHONE, PHONE_ON_ITS_SIDE]) {
     await withPage(env, { viewport }, async (page) => {
       await open(page, `${env.crystal}/qa`);
       // The local Q&A may hold nothing to scroll: a spacer gives the sticky toolbar its distance.
@@ -180,10 +181,15 @@ export async function toolbarClearsTopBar(env: Env): Promise<void> {
       const edges = await page.evaluate(() => ({
         barBottom: document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? NaN,
         toolbarTop: document.querySelector('.toolbar')?.getBoundingClientRect().top ?? NaN,
+        toolbarBottom: document.querySelector('.toolbar')?.getBoundingClientRect().bottom ?? NaN,
         scrolled: window.scrollY,
       }));
       const where = `${viewport.width}x${viewport.height}`;
       must(edges.scrolled > 0, `${where}: the page did not scroll`);
+      if (viewport !== DESKTOP) {
+        must(edges.toolbarBottom <= 0, `${where}: the toolbar is still in view (its bottom is at ${edges.toolbarBottom}px)`);
+        return;
+      }
       must(
         edges.toolbarTop >= edges.barBottom,
         `${where}: the toolbar's top (${edges.toolbarTop}px) is above the top bar's bottom (${edges.barBottom}px)`,

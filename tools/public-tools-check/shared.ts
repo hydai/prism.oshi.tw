@@ -24,6 +24,7 @@ export type GateWindow = Window & {
 
 export const DESKTOP = { width: 1280, height: 800 };
 export const PHONE = { width: 390, height: 844 };
+export const PHONE_ON_ITS_SIDE = { width: 844, height: 390 };
 const TURNSTILE_WAIT_MS = 15_000;
 export const RESTORED_NOTE = /^已還原你上次沒送出的內容（\d{1,2}\/\d{1,2} \d\d:\d\d 存在這個瀏覽器，不會上傳）清除草稿$/;
 export const TURNSTILE_NEEDED = `Turnstile did not complete within ${TURNSTILE_WAIT_MS / 1000}s (it needs network access to challenges.cloudflare.com)`;

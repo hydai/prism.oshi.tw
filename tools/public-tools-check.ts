@@ -131,7 +131,7 @@ const SCENARIOS: Scenario[] = [
   { name: '2 theme without a flash', run: themeWithoutFlash },
   { name: '3 nav', run: nav },
   { name: '3b a click on the dimmed page only closes the sheet', run: dimmedPageOnlyClosesTheSheet },
-  { name: '3c the Q&A toolbar clears the top bar', run: toolbarClearsTopBar },
+  { name: '3c the Q&A toolbar clears the top bar, and scrolls away on a phone', run: toolbarClearsTopBar },
   { name: '4 draft round trip', run: draftRoundTrip },
   { name: '4b the last edit survives an instant nav click', run: lastEditSurvivesInstantNavClick },
   { name: '4c an erased form keeps no draft', run: erasedFormKeepsNoDraft },
