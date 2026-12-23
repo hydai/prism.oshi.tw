@@ -10,6 +10,7 @@ import { DRAFTS_JS } from '../../shared/web/client/drafts';
 import { studioShell } from '../../shared/web/studio-shell';
 import { SPARKLE_SVG, svgIcon, type IconName } from '../../shared/web/theme';
 import { PRISM_URL, type ToolOrigins } from '../../shared/web/tool-nav';
+import { AUTOFILL_JS } from './client/autofill';
 import { CHANNEL_URL_JS } from './client/channel-url';
 import { DOM_JS } from './client/dom';
 import { FORM_SEND_JS } from './client/form-send';
@@ -121,10 +122,8 @@ const VTUBER_SCRIPT = String.raw`
   // What Nova has of a channel, { channel, pill, tone, sentence, open }, open being whether it can be
   // recommended; or null.
   var checked = null;
-  // The URL whose channel page was last read to fill the form in: each once.
+  // The URL whose channel page was last read to fill the form in: each once, until the field names another channel.
   var filledFrom = '';
-  // Whether the name is the visitor's own, typed or brought back, so that a lookup leaves it.
-  var nameTyped = false;
   // What the URL field named when the Note was shown, or null while it is hidden.
   var noteOf = null;
   // The address the preview's picture was given, '' for none.
@@ -135,6 +134,9 @@ const VTUBER_SCRIPT = String.raw`
   var draft = null;
 
   var pressOver = domPressGuard(document);
+  // Which of the name, the avatar and the YouTube link hold what the channel's page gave, and so go with the channel
+  // (client/autofill.ts).
+  var autofill = initAutofill([nameInput, avatarInput, youtubeInput]);
 
   // --- The channel ---
 
@@ -198,9 +200,8 @@ const VTUBER_SCRIPT = String.raw`
     if (isNews) announce(document, reading.sentence);
   }
 
-  // Reads the channel's page for the name, the avatar and the YouTube link, and writes over nothing typed: the
-  // name only until the visitor has one of their own, the rest only into an empty field. Any answer of Nova's
-  // gives the link, which needs nothing from the page.
+  // Reads the channel's page for the name, the avatar and the YouTube link, and writes over nothing typed. Any
+  // answer of Nova's gives the link, which needs nothing from the page.
   async function fillFromChannel(asked) {
     var info = null;
     try {
@@ -211,13 +212,8 @@ const VTUBER_SCRIPT = String.raw`
     }
     await pressOver();
     if (!info || !isStill(asked)) return;
-    if (info.displayName && !nameTyped) {
-      nameInput.value = info.displayName;
-      clearFieldError(nameInput);
-    }
-    if (info.avatarUrl && !avatarInput.value) avatarInput.value = info.avatarUrl;
     // Nova refuses a bare handle as a link, so the channel's address is written out.
-    if (!youtubeInput.value) youtubeInput.value = readableChannelUrl(asked.canonical);
+    autofill.fill({ display_name: info.displayName, avatar_url: info.avatarUrl, link_youtube: readableChannelUrl(asked.canonical) });
     syncPreview();
     // No event tells the draft of these, and a restore reads no channel page to bring them back.
     if (draft.hasDraft()) draft.saveNow();
@@ -279,7 +275,9 @@ const VTUBER_SCRIPT = String.raw`
 
   form.addEventListener('input', function (event) {
     if (event.target.getAttribute('aria-invalid') === 'true') clearFieldError(event.target);
-    if (event.target === nameInput) nameTyped = true;
+    // What the last channel's page gave goes as soon as the URL field names another one: Enter sends the form from
+    // there. Back at the first, its page is read again.
+    if (autofill.follow(target().channel)) filledFrom = '';
     syncPreview();
     showChannel();
   });
@@ -348,7 +346,7 @@ const VTUBER_SCRIPT = String.raw`
     // are sent as they are, save the URL, trimmed as it was read.
     var fields = collectDraftFields(form, []);
     fields.youtube_channel_url = now.url;
-    var sent = { target: now, fields: fields, resendOf: resend.id() };
+    var sent = { target: now, fields: fields, filled: autofill.kept(), resendOf: resend.id() };
 
     setSending(true);
     var answer = await postForm(window, document, '/api/submit', Object.assign({}, fields, { turnstile_token: token }));
@@ -406,7 +404,7 @@ const VTUBER_SCRIPT = String.raw`
       label: name,
       songCount: null,
       videoId: null,
-      resend: sent.fields,
+      resend: Object.assign({}, sent.fields, sent.filled),
       resentAs: null
     });
     if (sent.resendOf) store.markResent(sent.resendOf, id);
@@ -437,7 +435,7 @@ const VTUBER_SCRIPT = String.raw`
     hideNote();
     checked = null;
     filledFrom = '';
-    nameTyped = nameInput.value !== '';
+    autofill.follow(target().channel);
     syncPreview();
     showChannel();
     // What Nova has of the channel is asked again; its page is not read again.
@@ -456,7 +454,10 @@ const VTUBER_SCRIPT = String.raw`
       var entry = store.get(id);
       return entry && entry.kind === 'vtuber' ? entry.resend : null;
     },
-    onFill: resync
+    onFill: function (fields) {
+      autofill.take(fields);
+      resync();
+    }
   });
   draft = initFormDraft({
     win: window,
@@ -467,9 +468,13 @@ const VTUBER_SCRIPT = String.raw`
     noteHost: channelCard,
     getExtra: function () {
       var answering = resend.id();
-      return answering ? { resendOf: answering } : null;
+      var filled = autofill.kept();
+      return answering || filled ? Object.assign({ resendOf: answering }, filled) : null;
     },
-    setExtra: resend.take,
+    setExtra: function (extra) {
+      autofill.take(extra);
+      resend.take(extra);
+    },
     onRestore: resync
   });
   resend.start(draft);
@@ -605,7 +610,7 @@ export function renderPage(siteKey: string, nonce: string, origins: ToolOrigins)
     headerAction: `<a href="/status">查看我的提交狀態${svgIcon('arrowRight', 15)}</a>`,
     body: formBody(siteKey),
     pageCss: `${PAGE_CSS}${FORM_PARTS_CSS}`,
-    script: `${DRAFTS_JS}${DOM_JS}${IMAGE_FALLBACK_JS}${TRACKING_JS}${STEPS_JS}${RECEIPT_JS}${CHANNEL_URL_JS}${PRECHECK_JS}${FORM_SEND_JS}${RESEND_JS}${VTUBER_SCRIPT}`,
+    script: `${DRAFTS_JS}${DOM_JS}${IMAGE_FALLBACK_JS}${TRACKING_JS}${STEPS_JS}${RECEIPT_JS}${CHANNEL_URL_JS}${PRECHECK_JS}${AUTOFILL_JS}${FORM_SEND_JS}${RESEND_JS}${VTUBER_SCRIPT}`,
     turnstile: true,
     nonce,
   });

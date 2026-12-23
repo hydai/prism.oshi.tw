@@ -1170,6 +1170,315 @@ async function testAnAnswerSurvivesTheTrip(): Promise<void> {
   console.log('what a form answers travels with its draft');
 }
 
+// --- What a lookup filled in -------------------------------------------------------------------------
+
+/** What the page of each channel gives, by the fields that a lookup fills in. */
+const OF_CHANNEL = { display_name: '浠Mizuki Ch.', avatar_url: AVATAR, link_youtube: CHANNEL };
+const OF_OTHER = { display_name: 'Gabu ch.', avatar_url: 'https://yt3.googleusercontent.com/avatar-b', link_youtube: OTHER };
+const pageOf = (url: string): Response => {
+  const given = url === OTHER ? OF_OTHER : OF_CHANNEL;
+  return json(200, { displayName: given.display_name, avatarUrl: given.avatar_url });
+};
+/** A Nova that reads both pages, unless `answers` says otherwise. */
+const knowing = (answers: Partial<Answers> = {}): Nova => novaWith({ info: pageOf, ...answers });
+/** One that reads the page of `CHANNEL` alone: there is no answer about any other. */
+const knowingOne = (): Nova => knowing({ info: (url) => (url === CHANNEL ? pageOf(url) : Promise.reject(new Error('offline'))) });
+
+/** What a draft and a stored submission keep of it: the names of the fields and their channel, and none of the values. */
+const FROM_CHANNEL = { from: CHANNEL.toLowerCase(), fields: ['display_name', 'avatar_url', 'link_youtube'] };
+
+const nameIs = (doc: Doc, name: string): Promise<void> => waitFor(() => named(doc, 'display_name').value === name, `the name ${name}`);
+
+/**
+ * A name, an avatar and a link that a lookup filled in are about its channel. They go as soon as the URL names another
+ * one, while its field still has focus, and the next answer fills them in again.
+ */
+async function testFilledFieldsGoWithTheChannel(): Promise<void> {
+  const nova = knowing();
+  await withPage({ fetch: nova.fetch }, async ({ win, doc }) => {
+    const url = urlField(doc);
+    enterUrl(win, doc, CHANNEL);
+    await nameIs(doc, OF_CHANNEL.display_name);
+    const alike: Array<[text: string, what: string]> = [
+      ['', 'an empty URL'],
+      ['https://www.youtube.com/', 'half a URL'],
+      ['https://youtube.com/@mizukiprism/', 'the same channel, written another way,'],
+    ];
+    for (const [text, what] of alike) {
+      type(win, url, text);
+      deepStrictEqual(fieldsOf(doc), only({ youtube_channel_url: text, ...OF_CHANNEL }), `${what} changes no other field`);
+    }
+    type(win, url, OTHER);
+    deepStrictEqual(fieldsOf(doc), only({ youtube_channel_url: OTHER }), 'another channel empties the three at once');
+    assert(textOf(doc, 'preview-name') === '—' && !isShown(byId(doc, 'preview-avatar')) && !isShown(byId(doc, 'preview-social-youtube')), 'the preview follows');
+    assert(line(doc, 'name') === 'todo 填寫顯示名稱', 'and so does the list');
+
+    enterUrl(win, doc, CHANNEL);
+    await nameIs(doc, OF_CHANNEL.display_name);
+    deepStrictEqual(nova.infos, [CHANNEL, CHANNEL], 'back at the first one, its page is read again');
+    deepStrictEqual(fieldsOf(doc), only({ youtube_channel_url: CHANNEL, ...OF_CHANNEL }), 'and fills them');
+    enterUrl(win, doc, OTHER);
+    await nameIs(doc, OF_OTHER.display_name);
+    deepStrictEqual(fieldsOf(doc), only({ youtube_channel_url: OTHER, ...OF_OTHER }), 'as the page of the second does');
+    type(win, named(doc, 'group'), '個人勢');
+    leave(win, url);
+    await aMoment();
+    assert(nova.infos.length === 3, 'an edit of another field has no page read again');
+  });
+
+  // An answer that came while the URL named the other channel was dropped, so the first page is read again too. And a
+  // field may hold a value in another form than it was given: that is still the lookup's.
+  const held = heldAnswer();
+  const answers = [held.answer, json(200, { displayName: OF_CHANNEL.display_name, avatarUrl: ` ${AVATAR} ` })];
+  const dropped = knowing({ info: () => must(answers.shift(), 'an answer') });
+  await withPage({ fetch: dropped.fetch }, async ({ win, doc }) => {
+    enterUrl(win, doc, CHANNEL);
+    type(win, urlField(doc), OTHER);
+    held.give(pageOf(CHANNEL));
+    await aMoment();
+    enterUrl(win, doc, CHANNEL);
+    await nameIs(doc, OF_CHANNEL.display_name);
+    assert(named(doc, 'avatar_url').value === AVATAR, 'the field strips the spaces');
+    type(win, urlField(doc), OTHER);
+    deepStrictEqual(fieldsOf(doc), only({ youtube_channel_url: OTHER }), 'and the avatar goes with the rest');
+  });
+
+  const partly = knowingOne();
+  await withPage({ fetch: partly.fetch }, async ({ win, doc }) => {
+    enterUrl(win, doc, CHANNEL);
+    await nameIs(doc, OF_CHANNEL.display_name);
+    enterUrl(win, doc, OTHER);
+    await waitFor(() => partly.infos.length === 2, 'the lookup that fails');
+    await aMoment();
+    deepStrictEqual(fieldsOf(doc), only({ youtube_channel_url: OTHER }), 'after a lookup that fails they are empty');
+    passTurnstile(doc);
+    submitButton(doc).click();
+    await aMoment();
+    deepStrictEqual(errorsOf(doc), ['f-display_name-error 請填寫顯示名稱'], 'the name is asked for as ever');
+    assert(partly.submits.length === 0, 'and nothing is sent');
+  });
+
+  // Enter in the URL field sends the form before the field is left.
+  const quick = knowing();
+  await withPage({ fetch: quick.fetch }, async ({ win, doc }) => {
+    type(win, named(doc, 'display_name'), '我取的名字');
+    enterUrl(win, doc, CHANNEL);
+    await waitFor(() => named(doc, 'link_youtube').value !== '', 'the link');
+    type(win, urlField(doc), OTHER);
+    passTurnstile(doc);
+    const sent = { ...only({ youtube_channel_url: OTHER, display_name: '我取的名字' }), turnstile_token: 'tok' };
+    deepStrictEqual(await submitOnce(quick, doc), sent, 'nothing of the first channel is sent then either');
+  });
+
+  // What Nova said of a value goes with it.
+  const refused = knowing({ submit: () => json(400, { error: '無效的連結：avatar_url' }) });
+  await withPage({ fetch: refused.fetch }, async ({ win, doc }) => {
+    enterUrl(win, doc, CHANNEL);
+    await nameIs(doc, OF_CHANNEL.display_name);
+    passTurnstile(doc);
+    await submitOnce(refused, doc);
+    deepStrictEqual(errorsOf(doc), ['f-avatar_url-error 無效的連結'], 'the avatar is refused');
+    type(win, urlField(doc), OTHER);
+    deepStrictEqual(errorsOf(doc), [], 'and gone, with its error');
+  });
+  console.log('what a lookup filled in goes as soon as the URL names another channel');
+}
+
+/** What the visitor typed or edited is theirs: no URL and no answer changes it, in this visit or in a later one. */
+async function testTypedFieldsStay(): Promise<void> {
+  const cases: Array<[what: string, before: string[], after: string[], name: string]> = [
+    ['typed before the answer', ['我取的名字'], [], '我取的名字'],
+    ['edited after it', [], ['改過的名字'], '改過的名字'],
+    ['edited, and put back by hand', [], ['改過的名字', OF_CHANNEL.display_name], OF_CHANNEL.display_name],
+  ];
+  for (const [what, before, after, name] of cases) {
+    const nova = knowing({ submit: () => json(201, { id: OWN_ID }) });
+    let kept: Record<string, string> = {};
+    /** Names a channel, and waits for what its page gives: the avatar and the link, with the name as it was. */
+    const turnTo = async (win: PageWindow, doc: Doc, url: string): Promise<void> => {
+      const { avatar_url, link_youtube } = url === OTHER ? OF_OTHER : OF_CHANNEL;
+      enterUrl(win, doc, url);
+      await waitFor(() => named(doc, 'avatar_url').value === avatar_url, `${what}: the avatar of ${url}`);
+      deepStrictEqual(fieldsOf(doc), only({ youtube_channel_url: url, display_name: name, avatar_url, link_youtube }), `${what}: the name stays`);
+    };
+    await withPage({ fetch: nova.fetch }, async ({ win, doc }) => {
+      for (const text of before) type(win, named(doc, 'display_name'), text);
+      enterUrl(win, doc, CHANNEL);
+      await waitFor(() => named(doc, 'avatar_url').value !== '', 'the first page');
+      for (const text of after) type(win, named(doc, 'display_name'), text);
+      await turnTo(win, doc, OTHER);
+      kept = goAway(win);
+    });
+    await withPage({ fetch: nova.fetch, storage: kept }, async ({ win, doc }) => {
+      await turnTo(win, doc, CHANNEL);
+      await sendAndRead(win, doc);
+      kept = goAway(win);
+    });
+    await resending(OWN_ID)({ fetch: nova.fetch, storage: kept }, async ({ win, doc }) => {
+      await turnTo(win, doc, OTHER);
+    });
+  }
+
+  // An empty field is nobody's, whoever emptied it.
+  await withPage({ fetch: knowing().fetch }, async ({ win, doc }) => {
+    type(win, named(doc, 'display_name'), '我取的名字');
+    type(win, named(doc, 'display_name'), '');
+    enterUrl(win, doc, CHANNEL);
+    await nameIs(doc, OF_CHANNEL.display_name);
+  });
+  console.log('what the visitor typed or edited outlives a change of the URL, a restore and a refill');
+}
+
+/** Which fields are a lookup's is kept with the draft: a restored form goes on as if the visitor had never left. */
+async function testRestoredFieldsGoWithTheChannel(): Promise<void> {
+  let kept: Record<string, string> = {};
+  await withPage({ fetch: knowing().fetch }, async ({ win, doc }) => {
+    enterUrl(win, doc, CHANNEL);
+    await nameIs(doc, OF_CHANNEL.display_name);
+    kept = goAway(win);
+  });
+  deepStrictEqual((JSON.parse(kept[DRAFT]) as StoredDraft).extra, { resendOf: null, autofill: FROM_CHANNEL }, 'the draft says which, and of which channel');
+
+  const nova = knowing();
+  await withPage({ fetch: nova.fetch, storage: kept }, async ({ win, doc }) => {
+    deepStrictEqual(fieldsOf(doc), only({ youtube_channel_url: CHANNEL, ...OF_CHANNEL }), 'the three are back');
+    await waitFor(() => isShown(byId(doc, 'channel-state')), 'the check');
+    assert(nova.infos.length === 0, 'and no page is read for it');
+    enterUrl(win, doc, OTHER);
+    assert(named(doc, 'display_name').value === '' && textOf(doc, 'preview-name') === '—', 'the second channel empties them');
+    await nameIs(doc, OF_OTHER.display_name);
+    passTurnstile(doc);
+    const sent = { ...only({ youtube_channel_url: OTHER, ...OF_OTHER }), turnstile_token: 'tok' };
+    deepStrictEqual(await submitOnce(nova, doc), sent, 'what is sent is the second’s');
+  });
+
+  const partly = knowingOne();
+  await withPage({ fetch: partly.fetch, storage: kept }, async ({ win, doc }) => {
+    enterUrl(win, doc, OTHER);
+    await waitFor(() => partly.infos.length === 1, 'the lookup that fails');
+    await aMoment();
+    deepStrictEqual(fieldsOf(doc), only({ youtube_channel_url: OTHER }), 'with no answer they stay empty');
+  });
+
+  // The channel may have another name by now: the next answer about it says so.
+  const renamed = knowing({ info: () => json(200, { displayName: '改名後的頻道', avatarUrl: '' }) });
+  await withPage({ fetch: renamed.fetch, storage: kept }, async ({ win, doc }) => {
+    leave(win, urlField(doc));
+    await nameIs(doc, '改名後的頻道');
+    assert(named(doc, 'avatar_url').value === AVATAR, 'an answer without an avatar takes none away');
+    type(win, urlField(doc), OTHER);
+    deepStrictEqual(fieldsOf(doc), only({ youtube_channel_url: OTHER }), 'all three are still the lookup’s');
+  });
+
+  // A draft that was stored before the answer came: the fields are filled in after the restore, and kept from then on.
+  await withPage({ fetch: knowing({ info: () => heldAnswer().answer }).fetch }, ({ win, doc }) => {
+    enterUrl(win, doc, CHANNEL);
+    kept = goAway(win);
+  });
+  await withPage({ fetch: knowing().fetch, storage: kept }, async ({ win, doc }) => {
+    leave(win, urlField(doc));
+    await nameIs(doc, OF_CHANNEL.display_name);
+    kept = goAway(win);
+  });
+  await withPage({ fetch: knowing().fetch, storage: kept }, ({ win, doc }) => {
+    type(win, urlField(doc), OTHER);
+    deepStrictEqual(fieldsOf(doc), only({ youtube_channel_url: OTHER }), 'they go as well');
+  });
+  console.log('a restored draft tells what a lookup filled in from what was typed');
+}
+
+/** 重新提交 with the URL put right: what the first submission took from the wrong channel does not go out again. */
+async function testRefilledFieldsGoWithTheChannel(): Promise<void> {
+  const answer = heldAnswer();
+  const nova = knowing({ submit: () => answer.answer });
+  let kept: Record<string, string> = {};
+  await withPage({ fetch: nova.fetch }, async ({ win, doc }) => {
+    enterUrl(win, doc, CHANNEL);
+    await nameIs(doc, OF_CHANNEL.display_name);
+    passTurnstile(doc);
+    submitButton(doc).click();
+    await waitFor(() => nova.submits.length === 1, 'the submission');
+    deepStrictEqual(nova.submits[0].body, { ...only({ youtube_channel_url: CHANNEL, ...OF_CHANNEL }), turnstile_token: 'tok' }, 'Nova is sent the fields alone');
+    // What is kept is what was sent: an edit made while the request is out is no part of it.
+    type(win, named(doc, 'display_name'), '晚了一步');
+    answer.give(json(201, { id: OWN_ID }));
+    await waitFor(() => doc.querySelector('.receipt') !== null, 'the receipt');
+    deepStrictEqual(mineOf(win)[0].resend, { ...only({ youtube_channel_url: CHANNEL, ...OF_CHANNEL }), autofill: FROM_CHANNEL }, 'the entry says which fields, and of which channel');
+    kept = goAway(win);
+  });
+
+  const again = knowing();
+  await resending(OWN_ID)({ fetch: again.fetch, storage: kept }, async ({ win, doc }) => {
+    deepStrictEqual(fieldsOf(doc), only({ youtube_channel_url: CHANNEL, ...OF_CHANNEL }), 'what was sent is back');
+    enterUrl(win, doc, OTHER);
+    await nameIs(doc, OF_OTHER.display_name);
+    passTurnstile(doc);
+    const sent = { ...only({ youtube_channel_url: OTHER, ...OF_OTHER }), turnstile_token: 'tok' };
+    deepStrictEqual(await submitOnce(again, doc), sent, 'and goes with its channel');
+  });
+  console.log('重新提交 with another URL sends nothing of the first channel');
+}
+
+/** The record comes out of storage, where anything may have been written. */
+async function testOddRecordsOfAutofill(): Promise<void> {
+  const from = FROM_CHANNEL.from;
+  const name = 'display_name';
+  const odd: unknown[] = [
+    null,
+    'x',
+    7,
+    [name],
+    {},
+    { fields: [name] },
+    { from: '', fields: [name] },
+    { from: 5, fields: [name] },
+    { from },
+    { from, fields: name },
+    { from, fields: { 0: name, length: 1 } },
+    { from, fields: [[name], null, 'youtube_channel_url', 'group', 'description', 'link_twitter', 'toString', '__proto__'] },
+  ];
+  /** Opens the form with `autofill` in a draft, then in a stored submission. */
+  const eachWay = async (autofill: unknown, run: (win: PageWindow, doc: Doc, where: string) => void): Promise<void> => {
+    const shape = JSON.stringify(autofill);
+    const draft = { [DRAFT]: draftWith(SENT, { resendOf: null, autofill }) };
+    await withPage({ fetch: novaWith().fetch, storage: draft }, ({ win, doc }) => run(win, doc, `${shape} in a draft`));
+    const entry = { [MINE]: mineWith({ ...OWN, resend: { ...SENT, autofill } }) };
+    await resending(OWN_ID)({ fetch: novaWith().fetch, storage: entry }, ({ win, doc }) => run(win, doc, `${shape} in a submission`));
+  };
+  for (const autofill of odd) {
+    await eachWay(autofill, (win, doc, where) => {
+      type(win, urlField(doc), OTHER);
+      deepStrictEqual(fieldsOf(doc), { ...SENT, youtube_channel_url: OTHER }, `${where} makes no field a lookup’s`);
+    });
+  }
+  // One of another channel than the URL beside it: those values are not about what the form names.
+  await eachWay({ from: OTHER.toLowerCase(), fields: [name] }, (_, doc, where) => {
+    deepStrictEqual(fieldsOf(doc), { ...SENT, display_name: '' }, `${where}: the name goes, and nothing else`);
+    assert(textOf(doc, 'preview-name') === '—' && line(doc, 'name') === 'todo 填寫顯示名稱', `${where}: from the preview and the list too`);
+  });
+  console.log('a record of the wrong shape makes no field a lookup’s');
+}
+
+/** A draft keeps nothing of fields that a lookup left empty, and a form back at its starting state is still none. */
+async function testNothingFilledInIsNotKept(): Promise<void> {
+  await withPage({ fetch: knowing().fetch }, async ({ win, doc }) => {
+    const draftNow = (): StoredDraft | null => {
+      win.dispatchEvent(new win.Event('pagehide'));
+      return draftOf(win);
+    };
+    enterUrl(win, doc, CHANNEL);
+    await nameIs(doc, OF_CHANNEL.display_name);
+    type(win, named(doc, 'avatar_url'), '');
+    type(win, named(doc, 'link_youtube'), '');
+    deepStrictEqual(must(draftNow(), 'the draft').extra, { resendOf: null, autofill: { ...FROM_CHANNEL, fields: ['display_name'] } }, 'the name alone');
+    type(win, named(doc, 'display_name'), '');
+    assert(must(draftNow(), 'the draft').extra === null, 'with the three taken out there is nothing to keep');
+    type(win, urlField(doc), '');
+    assert(draftNow() === null, 'and an empty form is no draft');
+  });
+  console.log('empty fields keep nothing, and make no draft');
+}
+
 void runTests('vtuber-page.dom.test', [
   testRequestBodyUnchanged,
   testChannelStates,
@@ -1199,4 +1508,10 @@ void runTests('vtuber-page.dom.test', [
   testResendWithoutEntryKeepsTheDraft,
   testClearDraftEndsTheQuestion,
   testAnAnswerSurvivesTheTrip,
+  testFilledFieldsGoWithTheChannel,
+  testTypedFieldsStay,
+  testRestoredFieldsGoWithTheChannel,
+  testRefilledFieldsGoWithTheChannel,
+  testOddRecordsOfAutofill,
+  testNothingFilledInIsNotKept,
 ]);

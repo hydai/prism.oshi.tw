@@ -8,8 +8,8 @@
  * Declares:
  * - `initResend(options)`: `options` is `{ win, form, host, kind, fieldsOf, onFill }`, where `host` is the
  *   form's first card, which carries the draft's Note, `kind` is `'vod'` or `'vtuber'`, `fieldsOf(id)` returns what
- *   the stored submission `id` can fill in, by field name, or null, and `onFill()` brings the page in line with a
- *   form filled without an event. It returns:
+ *   the stored submission `id` can fill in, by field name, or null, and `onFill(fields)`, given what that returned,
+ *   brings the page in line with a form filled without an event. It returns:
  *   - `id()`: the ID of the stored submission that the form answers, or null.
  *   - `take(extra)`: takes that ID from what a draft kept, `extra.resendOf` when it is an ID of `kind`. With null,
  *     which is what 清除草稿 gives, it also declines a question open in `host` and takes `resend` out of the
@@ -43,7 +43,7 @@ function initResend(options) {
     // a draft nobody typed would bring the question up on the next visit.
     fillDraftFields(options.form, fields);
     answering = id;
-    options.onFill();
+    options.onFill(fields);
   }
 
   // This answers the link that was followed, not a press: it heads the first card, where the page opens, so nothing

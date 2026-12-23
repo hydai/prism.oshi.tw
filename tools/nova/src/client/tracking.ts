@@ -14,7 +14,9 @@
  *   link) or `'lookup'` (typed in).
  * - `vtuber`: `{ slug, name }` or `null`. `label`: the stream title, or the VTuber's name.
  * - `songCount` (a number) and `videoId` (a string), or `null`.
- * - `resend`: what was typed, kept so that 重新提交 can refill the form, or `null`.
+ * - `resend`: what the form held when it was sent, by field name, kept so that 重新提交 can refill it, or `null`.
+ *   Its `autofill` says which of those values a lookup had filled in, and of which video or channel (./autofill.ts);
+ *   without it, all of them are the contributor's own.
  * - `resentAs`: the id of the submission that replaced this one, or `null`.
  *
  * Declares:

@@ -11,6 +11,7 @@ import { escapeHtml } from '../../shared/web/html';
 import { studioShell } from '../../shared/web/studio-shell';
 import { svgIcon } from '../../shared/web/theme';
 import { PRISM_URL, type ToolOrigins } from '../../shared/web/tool-nav';
+import { AUTOFILL_JS } from './client/autofill';
 import { DOM_JS } from './client/dom';
 import { FORM_SEND_JS } from './client/form-send';
 import { IMAGE_FALLBACK_JS } from './client/image-fallback';
@@ -196,6 +197,8 @@ const VOD_SCRIPT = String.raw`
   var draft = null;
 
   var pressOver = domPressGuard(document);
+  // Which of the title and the date hold what YouTube says of the video, and so go with it (client/autofill.ts).
+  var autofill = initAutofill([titleInput, dateInput]);
   var picker = initPicker(document.getElementById('streamer-picker'), function () {
     clearFieldError(pickerButton);
     showTarget();
@@ -307,9 +310,7 @@ const VOD_SCRIPT = String.raw`
     await pressOver();
     if (!info || !isStill(asked)) return;
     video = { videoId: asked.videoId, title: info.title || '', date: info.date || '', thumbnail: info.thumbnail || '' };
-    // No event tells the draft of these two, and none has to: they come from YouTube again when it is restored.
-    if (!titleInput.value) titleInput.value = video.title;
-    if (!dateInput.value) dateInput.value = video.date;
+    fillFromVideo();
     // The thumbnail only from YouTube's image hosts; without one the tile beside it shows.
     var hasPicture = /^https:\/\/(i\.ytimg\.com|img\.youtube\.com)\//.test(video.thumbnail);
     if (hasPicture) stripImage.src = video.thumbnail;
@@ -320,7 +321,19 @@ const VOD_SCRIPT = String.raw`
     showTarget();
   }
 
-  urlInput.addEventListener('input', showTarget);
+  // Fills in the title and the date. No event tells the draft of them, and none has to: they come from YouTube again
+  // when it is restored.
+  function fillFromVideo() {
+    autofill.fill({ stream_title: video.title, stream_date: video.date });
+  }
+
+  urlInput.addEventListener('input', function () {
+    var now = target();
+    // What YouTube said of the last video goes as soon as the field names another one: Enter sends the form from
+    // here. Back at a video that is still known, it is not asked again.
+    if (autofill.follow(now.videoId) && video && video.videoId === now.videoId) fillFromVideo();
+    showTarget();
+  });
 
   urlInput.addEventListener('blur', async function () {
     var asked = target();
@@ -623,6 +636,7 @@ const VOD_SCRIPT = String.raw`
       label: body.stream_title || (video && video.videoId === now.videoId ? video.title : ''),
       songCount: checkSummary(checks).parsed,
       warnings: receiptWarnings(checks),
+      filled: autofill.kept(),
       resendOf: resend.id()
     };
 
@@ -680,14 +694,14 @@ const VOD_SCRIPT = String.raw`
       label: sent.label,
       songCount: sent.songCount,
       videoId: sent.target.videoId,
-      resend: {
+      resend: Object.assign({
         streamer_slug: sent.body.streamer_slug,
         video_url: sent.body.video_url,
         stream_title: sent.body.stream_title,
         stream_date: sent.body.stream_date,
         submitter_note: sent.body.submitter_note,
         songs: sent.text
-      },
+      }, sent.filled),
       resentAs: null
     });
     if (sent.resendOf) store.markResent(sent.resendOf, id);
@@ -724,6 +738,7 @@ const VOD_SCRIPT = String.raw`
     picker.setValue(picker.value());
     checked = null;
     video = null;
+    autofill.follow(target().videoId);
     showSongs();
     showTarget();
     lookUp();
@@ -736,6 +751,7 @@ const VOD_SCRIPT = String.raw`
     var list = kept.revision || {};
     var isList = typeof list.slug === 'string' && typeof list.videoId === 'string' && typeof list.revision === 'string';
     loaded = isList ? { slug: list.slug, videoId: list.videoId, revision: list.revision } : null;
+    autofill.take(extra);
     resend.take(extra);
   }
 
@@ -759,7 +775,10 @@ const VOD_SCRIPT = String.raw`
       return refillOf(store.get(id));
     },
     // No list counts as loaded in what this fills in: one that did went with the draft it replaced.
-    onFill: resync
+    onFill: function (fields) {
+      autofill.take(fields);
+      resync();
+    }
   });
   draft = initFormDraft({
     win: window,
@@ -770,7 +789,8 @@ const VOD_SCRIPT = String.raw`
     noteHost: videoCard,
     getExtra: function () {
       var answering = resend.id();
-      return loaded || answering ? { revision: loaded, resendOf: answering } : null;
+      var filled = autofill.kept();
+      return loaded || answering || filled ? Object.assign({ revision: loaded, resendOf: answering }, filled) : null;
     },
     setExtra: takeExtra,
     onRestore: resync
@@ -911,7 +931,7 @@ export function renderVodPage(siteKey: string, streamers: PickerStreamer[], nonc
     headerAction: `<a href="/status">查看我的提交狀態${svgIcon('arrowRight', 15)}</a>`,
     body: formBody(siteKey, streamers, origins),
     pageCss: `${PAGE_CSS}${PICKER_CSS}${FORM_PARTS_CSS}`,
-    script: `${DRAFTS_JS}${DOM_JS}${IMAGE_FALLBACK_JS}${TRACKING_JS}${STEPS_JS}${RECEIPT_JS}${VIDEO_URL_JS}${SONG_PARSE_JS}${SONG_CHECKS_JS}${PICKER_JS}${PRECHECK_JS}${FORM_SEND_JS}${RESEND_JS}${VOD_SCRIPT}`,
+    script: `${DRAFTS_JS}${DOM_JS}${IMAGE_FALLBACK_JS}${TRACKING_JS}${STEPS_JS}${RECEIPT_JS}${VIDEO_URL_JS}${SONG_PARSE_JS}${SONG_CHECKS_JS}${PICKER_JS}${PRECHECK_JS}${AUTOFILL_JS}${FORM_SEND_JS}${RESEND_JS}${VOD_SCRIPT}`,
     turnstile: true,
     nonce,
   });

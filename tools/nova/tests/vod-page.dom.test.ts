@@ -305,7 +305,8 @@ async function testRequestBodyUnchanged(): Promise<void> {
     deepStrictEqual(await submitOnce(loaded, doc), { ...expected, base_revision: R1 });
 
     await turnTo('mizuki', watch(OTHER));
-    deepStrictEqual(await submitOnce(loaded, doc), { ...expected, video_url: watch(OTHER), thumbnail_url: thumb(OTHER) }, 'another video sends no revision');
+    const ofOther = { ...expected, video_url: watch(OTHER), stream_title: `歌回 ${OTHER}`, thumbnail_url: thumb(OTHER) };
+    deepStrictEqual(await submitOnce(loaded, doc), ofOther, 'another video sends its own title, and no revision');
     await turnTo('gabu', watch(VIDEO));
     const asGabu = await submitOnce(loaded, doc);
     assert(asGabu.streamer_slug === 'gabu' && !('base_revision' in asGabu), 'nor does another VTuber');
@@ -1754,7 +1755,7 @@ async function testResendIsNotADraftUntilEdited(): Promise<void> {
     win.dispatchEvent(new win.Event('pagehide'));
     const draft = must(draftOf(win), 'the draft of an edited form');
     assert(draft.fields.submitter_note === '改了一下' && draft.fields.songs === SENT.songs, 'which holds all of it');
-    deepStrictEqual(draft.extra, { revision: null, resendOf: OWN_ID }, 'and what it answers');
+    deepStrictEqual(draft.extra, { revision: null, resendOf: OWN_ID, autofill: { from: OTHER, fields: ['stream_title'] } }, 'what it answers, and what YouTube gave');
   });
 
   // A load that finds no list takes the revision out of the draft, but makes no draft of its own.
@@ -1821,6 +1822,289 @@ async function testAnAnswerSurvivesTheTrip(): Promise<void> {
   console.log('what a form answers travels with its draft, until the draft is cleared');
 }
 
+// --- What a lookup filled in -------------------------------------------------------------------------
+
+/** What YouTube says of a video here. Nova gives no date today, but one that it gave would follow the same rules. */
+const infoOf = (videoId: string | null): { title: string; thumbnail: string; date: string } => ({
+  title: `歌回 ${videoId}`,
+  thumbnail: '',
+  date: videoId === VIDEO ? '2026-01-12' : '2026-02-02',
+});
+/** A Nova that has every video's title and date, unless `answers` says otherwise. */
+const knowing = (answers: Partial<Answers> = {}): Nova => novaWith({ info: ({ videoId }) => json(200, infoOf(videoId)), ...answers });
+/** One that knows `VIDEO` alone: the lookup of any other video fails. */
+const knowingOne = (): Nova => knowing({ info: ({ videoId }) => (videoId === VIDEO ? json(200, infoOf(videoId)) : json(502, { error: 'x' })) });
+
+/** The two fields that a lookup fills in, as they are now, and what they hold for each video. */
+const filledIn = (doc: Doc): string[] => [named(doc, 'stream_title').value, named(doc, 'stream_date').value];
+const OF_VIDEO = [infoOf(VIDEO).title, infoOf(VIDEO).date];
+const OF_OTHER = [infoOf(OTHER).title, infoOf(OTHER).date];
+const EMPTIED = ['', ''];
+
+/** What a draft and a stored submission keep of it: the names of the fields and their video, and none of the values. */
+const FROM_VIDEO = { from: VIDEO, fields: ['stream_title', 'stream_date'] };
+
+const known = (doc: Doc): Promise<void> => waitFor(() => isShown(byId(doc, 'video-strip')), 'what YouTube says of the video');
+
+/** Sends the form, which Nova refuses, and gives the video, the title and the date that went out. */
+async function sentOf(nova: Nova, doc: Doc): Promise<unknown[]> {
+  const body = await submitOnce(nova, doc);
+  return [body.video_url, body.stream_title, body.stream_date];
+}
+
+/**
+ * A title and a date that a lookup filled in are about its video. They go as soon as the URL names another one, while
+ * its field still has focus, and the next answer fills them in again.
+ */
+async function testFilledFieldsGoWithTheVideo(): Promise<void> {
+  const nova = knowing();
+  await withPage({ fetch: nova.fetch }, async ({ win, doc }) => {
+    const url = named(doc, 'video_url');
+    enterUrl(win, doc, watch(VIDEO));
+    await known(doc);
+    const alike: Array<[text: string, what: string]> = [
+      ['', 'an empty URL'],
+      ['https://www.youtube.com/wat', 'half a URL'],
+      [`https://youtu.be/${VIDEO}?t=5`, 'the same video, written another way,'],
+    ];
+    for (const [text, what] of alike) {
+      type(win, url, text);
+      deepStrictEqual(filledIn(doc), OF_VIDEO, `${what} changes no other field`);
+    }
+    // An event that brings no change, as an input method may fire, makes no field the visitor's.
+    type(win, named(doc, 'stream_title'), OF_VIDEO[0]);
+    type(win, url, watch(OTHER));
+    deepStrictEqual(filledIn(doc), EMPTIED, 'another video empties both at once');
+    type(win, url, watch(VIDEO));
+    deepStrictEqual(filledIn(doc), OF_VIDEO, 'back at the first one, what is known of it fills them');
+    leave(win, url);
+    await aMoment();
+    assert(lookupsOf(nova, '/vod/api/video-info').length === 1, 'and nobody is asked again');
+    enterUrl(win, doc, watch(OTHER));
+    await waitFor(() => filledIn(doc)[0] !== '', 'the next answer');
+    deepStrictEqual(filledIn(doc), OF_OTHER, 'which fills them with what it says');
+    type(win, named(doc, 'stream_title'), '');
+    type(win, url, `https://youtu.be/${OTHER}`);
+    deepStrictEqual(filledIn(doc), ['', OF_OTHER[1]], 'a title that the visitor takes out stays out while the video is the same');
+  });
+
+  const partly = knowingOne();
+  await withPage({ fetch: partly.fetch }, async ({ win, doc }) => {
+    fillIn(win, doc);
+    await known(doc);
+    enterUrl(win, doc, watch(OTHER));
+    await waitFor(() => lookupsOf(partly, '/vod/api/video-info').length === 2, 'the lookup that fails');
+    await aMoment();
+    deepStrictEqual(await sentOf(partly, doc), [watch(OTHER), '', ''], 'after a lookup that fails they are empty, for Nova to fill in');
+  });
+
+  const quick = knowing();
+  await withPage({ fetch: quick.fetch }, async ({ win, doc }) => {
+    fillIn(win, doc);
+    await known(doc);
+    type(win, named(doc, 'video_url'), watch(OTHER));
+    deepStrictEqual(await sentOf(quick, doc), [watch(OTHER), '', ''], 'Enter in the URL field sends nothing of the first video either');
+  });
+  console.log('what a lookup filled in goes as soon as the URL names another video');
+}
+
+/** What the visitor typed or edited is theirs: no URL and no answer changes it, in this visit or in a later one. */
+async function testTypedFieldsStay(): Promise<void> {
+  const cases: Array<[what: string, before: string[], after: string[], title: string]> = [
+    ['typed before the answer', ['我的標題'], [], '我的標題'],
+    ['edited after it', [], ['改過的標題'], '改過的標題'],
+    ['edited, and put back by hand', [], ['改過的標題', OF_VIDEO[0]], OF_VIDEO[0]],
+  ];
+  for (const [what, before, after, title] of cases) {
+    const nova = knowing({ submit: () => taken() });
+    let kept: Record<string, string> = {};
+    /** Names a video, and waits for what is known of it: its date, which is the lookup's, and the title as it was. */
+    const turnTo = async (win: PageWindow, doc: Doc, videoId: string): Promise<void> => {
+      enterUrl(win, doc, watch(videoId));
+      await waitFor(() => filledIn(doc)[1] === infoOf(videoId).date, `${what}: the date of ${videoId}`);
+      assert(filledIn(doc)[0] === title, `${what}: the title stays (saw ${filledIn(doc)[0]})`);
+    };
+    await withPage({ fetch: nova.fetch }, async ({ win, doc }) => {
+      for (const text of before) type(win, named(doc, 'stream_title'), text);
+      enterUrl(win, doc, watch(VIDEO));
+      await known(doc);
+      for (const text of after) type(win, named(doc, 'stream_title'), text);
+      await turnTo(win, doc, OTHER);
+      type(win, songsField(doc), LIST);
+      choose(doc, 'mizuki');
+      kept = goAway(win);
+    });
+    await withPage({ fetch: nova.fetch, storage: kept }, async ({ win, doc }) => {
+      await turnTo(win, doc, VIDEO);
+      await sendAndRead(win, doc);
+      kept = goAway(win);
+    });
+    await resending(NEW_ID)({ fetch: nova.fetch, storage: kept }, async ({ win, doc }) => {
+      await turnTo(win, doc, OTHER);
+    });
+  }
+  console.log('what the visitor typed or edited outlives a change of the URL, a restore and a refill');
+}
+
+/** Which fields are a lookup's is kept with the draft: a restored form goes on as if the visitor had never left. */
+async function testRestoredFieldsGoWithTheVideo(): Promise<void> {
+  let kept: Record<string, string> = {};
+  await withPage({ fetch: knowing().fetch }, async ({ win, doc }) => {
+    fillIn(win, doc);
+    await known(doc);
+    type(win, named(doc, 'submitter_note'), '備註');
+    kept = goAway(win);
+  });
+  deepStrictEqual((JSON.parse(kept[DRAFT]) as StoredDraft).extra, { revision: null, resendOf: null, autofill: FROM_VIDEO }, 'the draft says which, and of which video');
+
+  const cases: Array<[what: string, nova: Nova, expected: string[]]> = [
+    ['with an answer about the second video', knowing(), OF_OTHER],
+    ['with none', knowingOne(), EMPTIED],
+  ];
+  for (const [what, nova, expected] of cases) {
+    await withPage({ fetch: nova.fetch, storage: kept }, async ({ win, doc }) => {
+      deepStrictEqual(filledIn(doc), OF_VIDEO, `${what}: both are back`);
+      await known(doc);
+      enterUrl(win, doc, watch(OTHER));
+      deepStrictEqual(filledIn(doc), EMPTIED, `${what}: the second video empties them`);
+      await waitFor(() => lookupsOf(nova, '/vod/api/video-info').length === 2, `${what}: the second lookup`);
+      await aMoment();
+      passTurnstile(doc);
+      deepStrictEqual(await sentOf(nova, doc), [watch(OTHER), ...expected], `${what}: what is sent`);
+    });
+  }
+
+  // The second video is pasted while the lookup of the first, which the restore has asked for, is still out.
+  const first = heldAnswer();
+  const slow = knowing({ info: ({ videoId }) => (videoId === VIDEO ? first.answer : json(200, infoOf(videoId))) });
+  await withPage({ fetch: slow.fetch, storage: kept }, async ({ win, doc }) => {
+    await aMoment();
+    assert(lookupsOf(slow, '/vod/api/video-info').length === 1 && !isShown(byId(doc, 'video-strip')), 'the first video is asked about, and not yet known');
+    enterUrl(win, doc, watch(OTHER));
+    deepStrictEqual(filledIn(doc), EMPTIED, 'the second one empties them all the same');
+    await known(doc);
+    first.give(json(200, infoOf(VIDEO)));
+    await aMoment();
+    passTurnstile(doc);
+    deepStrictEqual(await sentOf(slow, doc), [watch(OTHER), ...OF_OTHER], 'and the late answer changes nothing of what is sent');
+  });
+
+  // The answer about the same video, asked for again, brings a field up to date, and takes nothing that it lacks.
+  const renamed = knowing({ info: () => json(200, { title: '改名後的歌回', thumbnail: '', date: '' }) });
+  await withPage({ fetch: renamed.fetch, storage: kept }, async ({ win, doc }) => {
+    await waitFor(() => filledIn(doc)[0] === '改名後的歌回', 'the title of today');
+    assert(filledIn(doc)[1] === OF_VIDEO[1], 'the date stays');
+    type(win, named(doc, 'video_url'), watch(OTHER));
+    deepStrictEqual(filledIn(doc), EMPTIED, 'and is still the lookup’s, as the title is');
+  });
+
+  // A draft that was stored before the answer came: the title is filled in after the restore, and kept from then on.
+  await withPage({ fetch: knowing({ info: () => heldAnswer().answer }).fetch }, ({ win, doc }) => {
+    enterUrl(win, doc, watch(VIDEO));
+    kept = goAway(win);
+  });
+  await withPage({ fetch: knowing().fetch, storage: kept }, async ({ win, doc }) => {
+    await known(doc);
+    type(win, named(doc, 'submitter_note'), '備註');
+    kept = goAway(win);
+  });
+  await withPage({ fetch: knowing().fetch, storage: kept }, ({ win, doc }) => {
+    deepStrictEqual(filledIn(doc), OF_VIDEO, 'restored once more');
+    type(win, named(doc, 'video_url'), watch(OTHER));
+    deepStrictEqual(filledIn(doc), EMPTIED, 'they go as well');
+  });
+  console.log('a restored draft tells what a lookup filled in from what was typed');
+}
+
+/** 重新提交 with the URL put right: what the first submission took from the wrong video does not go out again. */
+async function testRefilledFieldsGoWithTheVideo(): Promise<void> {
+  const answer = heldAnswer();
+  const nova = knowing({ submit: () => answer.answer });
+  let kept: Record<string, string> = {};
+  await withPage({ fetch: nova.fetch }, async ({ win, doc }) => {
+    fillIn(win, doc);
+    await known(doc);
+    submitButton(doc).click();
+    await waitFor(() => nova.submits.length === 1, 'the submission');
+    // What is kept is what was sent: an edit made while the request is out is no part of it.
+    type(win, named(doc, 'stream_title'), '晚了一步');
+    answer.give(taken());
+    await waitFor(() => doc.querySelector('.receipt') !== null, 'the receipt');
+    const resend = mineOf(win)[0].resend as Record<string, unknown>;
+    deepStrictEqual([resend.stream_title, resend.stream_date, resend.autofill], [...OF_VIDEO, FROM_VIDEO], 'the entry says which fields, and of which video');
+    kept = goAway(win);
+  });
+
+  const again = knowing();
+  await resending(NEW_ID)({ fetch: again.fetch, storage: kept }, async ({ win, doc }) => {
+    deepStrictEqual(filledIn(doc), OF_VIDEO, 'what was sent is back');
+    enterUrl(win, doc, watch(OTHER));
+    deepStrictEqual(filledIn(doc), EMPTIED, 'and goes with its video');
+    await waitFor(() => filledIn(doc)[0] !== '', 'the title of the second');
+    passTurnstile(doc);
+    deepStrictEqual(await sentOf(again, doc), [watch(OTHER), ...OF_OTHER], 'which is what is sent');
+  });
+  console.log('重新提交 with another URL sends nothing of the first video');
+}
+
+/** The record comes out of storage, where anything may have been written. */
+async function testOddRecordsOfAutofill(): Promise<void> {
+  const title = 'stream_title';
+  const odd: unknown[] = [
+    null,
+    'x',
+    7,
+    [title],
+    {},
+    { fields: [title] },
+    { from: '', fields: [title] },
+    { from: 5, fields: [title] },
+    { from: VIDEO },
+    { from: VIDEO, fields: title },
+    { from: VIDEO, fields: { 0: title, length: 1 } },
+    { from: VIDEO, fields: [[title], null, 'video_url', 'submitter_note', 'songs', 'streamer_slug', 'toString', '__proto__'] },
+  ];
+  const fields = { ...TYPED, stream_date: '2026-03-03', submitter_note: '備註' };
+  /** Opens the form with `autofill` in a draft, then in a stored submission. */
+  const eachWay = async (autofill: unknown, run: (win: PageWindow, doc: Doc, where: string) => void): Promise<void> => {
+    const shape = JSON.stringify(autofill);
+    const draft = { [DRAFT]: draftWith(fields, { revision: null, resendOf: null, autofill }) };
+    await withPage({ fetch: novaWith().fetch, storage: draft }, ({ win, doc }) => run(win, doc, `${shape} in a draft`));
+    const entry = { [MINE]: mineWith({ ...OWN, resend: { ...fields, autofill } }) };
+    await resending(OWN_ID)({ fetch: novaWith().fetch, storage: entry }, ({ win, doc }) => run(win, doc, `${shape} in a submission`));
+  };
+  for (const autofill of odd) {
+    await eachWay(autofill, (win, doc, where) => {
+      type(win, named(doc, 'video_url'), watch(OTHER));
+      deepStrictEqual(fieldsOf(doc), { ...fields, video_url: watch(OTHER) }, `${where} makes no field a lookup’s`);
+    });
+  }
+  // One of another video than the URL beside it: those values are not about what the form names.
+  await eachWay({ from: OTHER, fields: [title] }, (_, doc, where) => {
+    deepStrictEqual(fieldsOf(doc), { ...fields, stream_title: '' }, `${where}: the title goes, and nothing else`);
+  });
+  console.log('a record of the wrong shape makes no field a lookup’s');
+}
+
+/** A draft keeps nothing of fields that a lookup left empty, and a form back at its starting state is still none. */
+async function testNothingFilledInIsNotKept(): Promise<void> {
+  await withPage({ fetch: knowing().fetch }, async ({ win, doc }) => {
+    const draftNow = (): StoredDraft | null => {
+      win.dispatchEvent(new win.Event('pagehide'));
+      return draftOf(win);
+    };
+    enterUrl(win, doc, watch(VIDEO));
+    await known(doc);
+    type(win, named(doc, 'stream_date'), '');
+    deepStrictEqual(must(draftNow(), 'the draft').extra, { revision: null, resendOf: null, autofill: { from: VIDEO, fields: ['stream_title'] } }, 'the title alone');
+    type(win, named(doc, 'stream_title'), '');
+    assert(must(draftNow(), 'the draft').extra === null, 'with both taken out there is nothing to keep');
+    type(win, named(doc, 'video_url'), '');
+    assert(draftNow() === null, 'and an empty form is no draft');
+  });
+  console.log('empty fields keep nothing, and make no draft');
+}
+
 void runTests('vod-page.dom.test', [
   testRequestBodyUnchanged,
   testUrlStates,
@@ -1858,4 +2142,10 @@ void runTests('vod-page.dom.test', [
   testResendIsNotADraftUntilEdited,
   testKeptDraftIsNotAResend,
   testAnAnswerSurvivesTheTrip,
+  testFilledFieldsGoWithTheVideo,
+  testTypedFieldsStay,
+  testRestoredFieldsGoWithTheVideo,
+  testRefilledFieldsGoWithTheVideo,
+  testOddRecordsOfAutofill,
+  testNothingFilledInIsNotKept,
 ]);
