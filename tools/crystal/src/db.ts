@@ -98,12 +98,9 @@ export async function searchTickets(
     .slice(0, MAX_TOKENS);
   if (tokens.length === 0) return { tickets: [], total: 0 };
 
-  // Escape LIKE wildcards; we use `\` as ESCAPE char so `\%`, `\_`, `\\` become literals.
-  const escapeLike = (s: string) => s.replace(/[\\%_]/g, '\\$&');
-  const likes = tokens.map((t) => `%${escapeLike(t)}%`);
-  const prefixLike = `${escapeLike(qRaw)}%`;
-
-  const LIKE = "LIKE ? ESCAPE '\\'";
+  // instr, not LIKE: D1 refuses a LIKE pattern over 50 bytes, so a word of 17 CJK characters answered 500. It ignores
+  // ASCII case as LIKE does, and `%` and `_` mean themselves. 1 is the start of the column, 0 is not in it.
+  const position = (column: string) => `instr(lower(${column}), lower(?))`;
 
   // Scope WHERE clauses.
   const scopeConds: string[] = ['is_public_reply_allowed = 1'];
@@ -115,26 +112,26 @@ export async function searchTickets(
   }
 
   // Per-token WHERE fragment: AND across tokens, OR within fields.
-  const perTokenWhere = `(title ${LIKE} OR body ${LIKE} OR admin_reply ${LIKE})`;
+  const perTokenWhere = `(${position('title')} > 0 OR ${position('body')} > 0 OR ${position('admin_reply')} > 0)`;
   const tokenWhere = tokens.map(() => perTokenWhere).join(' AND ');
   const whereSql = [...scopeConds, tokenWhere].join(' AND ');
 
   // Score expression: +PREFIX_SCORE for title-prefix, plus per-token field weights.
   const perTokenScore =
-    `(CASE WHEN title ${LIKE} THEN ${TITLE_SCORE} ELSE 0 END)` +
-    ` + (CASE WHEN body ${LIKE} THEN ${BODY_SCORE} ELSE 0 END)` +
-    ` + (CASE WHEN admin_reply ${LIKE} THEN ${REPLY_SCORE} ELSE 0 END)`;
+    `(CASE WHEN ${position('title')} > 0 THEN ${TITLE_SCORE} ELSE 0 END)` +
+    ` + (CASE WHEN ${position('body')} > 0 THEN ${BODY_SCORE} ELSE 0 END)` +
+    ` + (CASE WHEN ${position('admin_reply')} > 0 THEN ${REPLY_SCORE} ELSE 0 END)`;
   const scoreExpr =
-    `(CASE WHEN title ${LIKE} THEN ${PREFIX_SCORE} ELSE 0 END) + ` +
+    `(CASE WHEN ${position('title')} = 1 THEN ${PREFIX_SCORE} ELSE 0 END) + ` +
     tokens.map(() => perTokenScore).join(' + ');
 
   // Binds for WHERE (used by both count and data): [scope binds] + per-token (title, body, reply).
   const whereBinds: (string | number)[] = [...scopeBinds];
-  for (const lk of likes) whereBinds.push(lk, lk, lk);
+  for (const token of tokens) whereBinds.push(token, token, token);
 
   // Binds for score expression (data query only): [prefix] + per-token (title, body, reply).
-  const scoreBinds: string[] = [prefixLike];
-  for (const lk of likes) scoreBinds.push(lk, lk, lk);
+  const scoreBinds: string[] = [qRaw];
+  for (const token of tokens) scoreBinds.push(token, token, token);
 
   const page = Math.max(1, opts.page ?? 1);
   const limit = Math.min(50, Math.max(1, opts.limit ?? 20));

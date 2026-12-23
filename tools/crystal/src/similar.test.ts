@@ -2,11 +2,7 @@ import * as assert from 'node:assert/strict';
 
 import app from './index';
 import type { Bindings, TicketRow } from './types';
-
-type BoundStatement = {
-  sql: string;
-  values: unknown[];
-};
+import { ticketsDb } from '../tests/tickets-db';
 
 async function test(name: string, fn: () => Promise<void>): Promise<void> {
   try {
@@ -39,51 +35,10 @@ function makeTicket(overrides: Partial<TicketRow> = {}): TicketRow {
 
 function makeEnv(rows: TicketRow[]): Bindings {
   return {
-    DB: makeDb(rows),
+    DB: ticketsDb(rows),
     TURNSTILE_SITE_KEY: 'site-key',
     TURNSTILE_SECRET_KEY: 'secret-key',
   };
-}
-
-function makeDb(rows: TicketRow[]): D1Database {
-  return {
-    prepare(sql: string) {
-      return {
-        bind(...values: unknown[]) {
-          return { sql, values };
-        },
-      };
-    },
-    async batch(statements: BoundStatement[]) {
-      const matches = filterRows(rows, statements[0]);
-      return [{ results: [{ cnt: matches.length }] }, { results: matches }];
-    },
-  } as unknown as D1Database;
-}
-
-function likeToken(value: unknown): string | null {
-  if (typeof value !== 'string' || !value.startsWith('%') || !value.endsWith('%')) return null;
-  return value
-    .slice(1, -1)
-    .replace(/\\([\\%_])/g, '$1')
-    .toLowerCase();
-}
-
-function uniqueTokens(values: unknown[]): string[] {
-  return [...new Set(values.map(likeToken).filter((token): token is string => Boolean(token)))];
-}
-
-function filterRows(rows: TicketRow[], statement: BoundStatement): TicketRow[] {
-  const tokens = uniqueTokens(statement.values);
-  const requiresPublished = statement.sql.includes("status IN ('replied','closed')");
-
-  return rows.filter((row) => {
-    if (row.is_public_reply_allowed !== 1) return false;
-    if (requiresPublished && row.status !== 'replied' && row.status !== 'closed') return false;
-
-    const fields = [row.title, row.body, row.admin_reply].map((field) => field.toLowerCase());
-    return tokens.every((token) => fields.some((field) => field.includes(token)));
-  });
 }
 
 async function similar(rows: TicketRow[], q: string): Promise<Array<{ id: string; status: string }>> {
