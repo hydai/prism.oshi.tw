@@ -31,10 +31,12 @@
  *     moves to the table's region.
  *   - 500 ms after the last change it says the result politely.
  *   - With no match it shows 沒有符合的提交 and 清除篩選, which lifts the search, the VTuber and the
- *     status. When the search and the VTuber match nothing in this table under any status, but something
- *     in the other, it says that instead, with how many the other will show and a button that switches to
- *     it. That goes through the other table's own chip, which the switch lifts if it hides them all. For a
- *     whole submission ID that no row has, it adds that a new one takes about a minute to be listed.
+ *     status. Where the server filtered, that is a link instead, to where the chip 全部 leads: the
+ *     other rows are not in the page. When the search and the VTuber match nothing in this table under
+ *     any status, but something in the other, it says that instead, with how many the other will show
+ *     and a button that switches to it. That goes through the other table's own chip, which the switch
+ *     lifts if it hides them all. For a whole submission ID that no row has, it adds that a new one
+ *     takes about a minute to be listed.
  *   - Only rows with `data-kind` are filtered: a table that came without any keeps the server's own
  *     sentence, unless there is one of those two things to say.
  *
@@ -142,6 +144,18 @@ function statusListButton(doc, className, label, press) {
   return button;
 }
 
+// 清除篩選: a button, or, under a filter of the server's, a link to the page that has the other rows too.
+function statusListClearControl(list, table) {
+  if (!table.filtered) {
+    return statusListButton(list.doc, 'btn btn-ghost', '清除篩選', function () {
+      statusListClear(list);
+    });
+  }
+  var link = domEl(list.doc, 'a', 'btn btn-ghost', '清除篩選');
+  link.setAttribute('href', table.chips.querySelector('a[data-chip-status="all"]').getAttribute('href'));
+  return link;
+}
+
 // The one row of a table none of whose rows match, with the roles the stacked phone layout needs. What it says
 // and the button to the other table come and go, so they are returned with it.
 function statusListNoMatch(list, table) {
@@ -164,9 +178,7 @@ function statusListNoMatch(list, table) {
   };
   var actions = domEl(doc, 'div', 'empty-actions');
   actions.appendChild(parts.offer);
-  actions.appendChild(statusListButton(doc, 'btn btn-ghost', '清除篩選', function () {
-    statusListClear(list);
-  }));
+  actions.appendChild(statusListClearControl(list, table));
   cell.appendChild(parts.text);
   cell.appendChild(parts.hint);
   cell.appendChild(actions);
