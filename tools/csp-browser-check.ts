@@ -85,7 +85,7 @@ async function checkPage(browser: Browser, spec: PageSpec): Promise<string[]> {
   const failures: string[] = [];
   const page = await browser.newPage();
 
-  // `cspProblems` in tools/public-tools-check.ts is a copy of this CSP reading (violations, console errors, the
+  // `cspProblems` in tools/public-tools-check/shared.ts is a copy of this CSP reading (violations, console errors, the
   // favicon exception, the nonces): keep the two in step.
   //
   // Registered before navigation (page.addInitScript runs before any of the

@@ -18,6 +18,7 @@
     "announce-flush/**/*.ts",
     "csp-browser-check.ts",
     "public-tools-check.ts",
+    "public-tools-check/**/*.ts",
     "tag-fill/**/*.ts",
     "theme-fill/**/*.ts"
   ],
