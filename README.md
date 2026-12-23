@@ -83,16 +83,18 @@ own Chromium, which has to be downloaded first.
 npm run check:csp-browser -- --nova http://localhost:18787 --crystal http://localhost:18788
 ```
 
-`npm run check:public-tools` is the browser gate for the shared Prism Studio
-shell of the public tools, run against the same two servers. Start each with
+`npm run check:public-tools` is the browser gate for the pages of the public
+tools: the shared Prism Studio shell, Nova's tracking, drafts, picker and both
+its forms, and Crystal's. It runs against the same two servers. Start each with
 `PUBLIC_NOVA_ORIGIN`, `PUBLIC_CRYSTAL_ORIGIN` and `PUBLIC_AURORA_ORIGIN` set to
 its neighbours' local origins (the header of `tools/public-tools-check.ts` has
 the exact `wrangler dev` commands), and keep network access to
-`challenges.cloudflare.com`: Turnstile has to complete. It mocks only on each
-page's own origin and writes no submission. It prints one `PASS` or `FAIL` line
-per scenario and exits 1 on any failure.
+`challenges.cloudflare.com`: Turnstile has to complete. Load the gate's fixture
+rows into Nova's local D1, then run it. It writes no submission. It prints one
+`PASS` or `FAIL` line per scenario and exits 1 on any failure.
 
 ```sh
+(cd tools/nova && npx wrangler d1 execute oshi-prism-nova --local --file=../public-tools-check.seed.sql)
 npm run check:public-tools -- --nova http://localhost:18787 --crystal http://localhost:18788
 ```
 

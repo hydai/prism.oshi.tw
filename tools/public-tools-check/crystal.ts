@@ -4,37 +4,25 @@ import {
   clickNav,
   clip,
   cspProblems,
+  darkSeen,
   DESKTOP,
   must,
   nextDialog,
   open,
   PHONE,
+  refuseByKeyboard,
   RESTORED_NOTE,
   restoredNotes,
   turnstileCompleted,
   TURNSTILE_NEEDED,
+  waitForDraft,
+  watchTheme,
   withPage,
   type Env,
   type GateWindow,
 } from './shared';
 
 const DRAFT_KEY = 'crystal:draft:report';
-
-/** Wait for the 400 ms save: a draft is in localStorage, and holds `containing` when that is given. */
-async function waitForDraft(page: Page, containing = ''): Promise<void> {
-  await page
-    .waitForFunction(
-      ([key, text]) => {
-        const raw = localStorage.getItem(key);
-        return raw !== null && raw.includes(text);
-      },
-      [DRAFT_KEY, containing],
-      { timeout: 5000 },
-    )
-    .catch(() => {
-      throw new Error(`no draft${containing ? ` holding "${containing}"` : ''} reached localStorage within 5s`);
-    });
-}
 
 /** Crystal `/` → Q&A → 回報問題: a same-tab trip to another page and back. */
 async function leaveAndReturn(page: Page): Promise<void> {
@@ -71,27 +59,9 @@ export async function themeWithoutFlash(env: Env): Promise<void> {
   for (const { stored, os, dark } of cases) {
     const label = `stored ${stored ?? 'nothing'} + OS ${os}`;
     await withPage(env, { colorScheme: os }, async (page) => {
-      await page.addInitScript((choice) => {
-        try {
-          if (choice !== null) localStorage.setItem('theme', choice);
-        } catch {
-          // Storage is only the stage here: the page reads whatever it finds.
-        }
-        const seen: { atBody?: boolean; atDomContentLoaded?: boolean } = {};
-        (window as GateWindow).__darkSeen = seen;
-        // The class when the parser opens <body>, before any of the page's content exists to be painted: a
-        // detector that ran later than that would flash the wrong theme, though html.dark is right by the end.
-        new MutationObserver((records, observer) => {
-          if (!document.body) return;
-          seen.atBody = document.documentElement.classList.contains('dark');
-          observer.disconnect();
-        }).observe(document, { childList: true, subtree: true });
-        document.addEventListener('DOMContentLoaded', () => {
-          seen.atDomContentLoaded = document.documentElement.classList.contains('dark');
-        });
-      }, stored);
+      await watchTheme(page, stored);
       await open(page, `${env.crystal}/qa`);
-      const seen = await page.evaluate(() => (window as GateWindow).__darkSeen);
+      const seen = await darkSeen(page);
       must(seen?.atBody === dark, `${label}: html.dark was ${seen?.atBody} when <body> opened, expected ${dark}: the page would flash`);
       must(seen?.atDomContentLoaded === dark, `${label}: html.dark was ${seen?.atDomContentLoaded} at DOMContentLoaded, expected ${dark}`);
 
@@ -232,7 +202,7 @@ export async function draftRoundTrip(env: Env): Promise<void> {
     await page.fill('#title', 'Gate draft title');
     await page.fill('#body', 'Gate draft body');
     await page.fill('#contact', 'gate-contact');
-    await waitForDraft(page, 'Gate draft body');
+    await waitForDraft(page, DRAFT_KEY, 'Gate draft body');
     await leaveAndReturn(page);
 
     const fields = await page.evaluate(() => ({
@@ -255,7 +225,7 @@ export async function lastEditSurvivesInstantNavClick(env: Env): Promise<void> {
   await withPage(env, {}, async (page) => {
     await open(page, `${env.crystal}/`);
     await page.fill('#title', 'first part');
-    await waitForDraft(page, 'first part');
+    await waitForDraft(page, DRAFT_KEY, 'first part');
     // The edit and the click share one task, so the 400 ms save of the edit is still waiting when the page goes.
     await page.evaluate(() => {
       const title = document.getElementById('title') as HTMLInputElement;
@@ -279,7 +249,7 @@ export async function erasedFormKeepsNoDraft(env: Env): Promise<void> {
   await withPage(env, {}, async (page) => {
     await open(page, `${env.crystal}/`);
     await page.fill('#title', 'abc');
-    await waitForDraft(page, 'abc');
+    await waitForDraft(page, DRAFT_KEY, 'abc');
     await page.fill('#title', '');
     // Past the 400 ms save: the form is back to its starting state, so the draft must be gone.
     await page.waitForTimeout(800);
@@ -317,6 +287,18 @@ export async function successClearsDraft(env: Env): Promise<void> {
   });
 }
 
+// --- 5b. A refusal sent with the keyboard --------------------------------------------------------------
+
+export async function refusalByKeyboard(env: Env): Promise<void> {
+  await withPage(env, {}, async (page) => {
+    await open(page, `${env.crystal}/`);
+    await page.fill('#title', 'Gate refused title');
+    await page.fill('#body', 'Gate refused body');
+    must(await turnstileCompleted(page), TURNSTILE_NEEDED);
+    await refuseByKeyboard(page, `${env.crystal}/api/submit`, '#form-alert:not([hidden]) #form-alert-text');
+  });
+}
+
 // --- 6. Leave prompt only without storage ----------------------------------------------------------------
 
 export async function leavePromptOnlyWithoutStorage(env: Env): Promise<void> {
@@ -345,7 +327,7 @@ export async function leavePromptOnlyWithoutStorage(env: Env): Promise<void> {
     await open(page, `${env.crystal}/`);
     await page.click('#title');
     await page.keyboard.type('unsent');
-    await waitForDraft(page, 'unsent');
+    await waitForDraft(page, DRAFT_KEY, 'unsent');
     const dialogs: Dialog[] = [];
     page.on('dialog', (dialog) => {
       dialogs.push(dialog);
