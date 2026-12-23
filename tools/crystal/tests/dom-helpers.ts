@@ -1,8 +1,8 @@
 /**
  * What every `*.dom.test.ts` shares, so that a new DOM test imports it instead of copying it: the
- * assertion, element lookups, event dispatch, a form's submit buttons, timer and text-write recorders,
- * the page runner (`pageRunner`) and the test runner (`runTests`). The happy-dom page loader itself is
- * ./page-dom.
+ * assertion, element lookups, event dispatch, a form's submit buttons, a new size for the window, timer
+ * and text-write recorders, the page runner (`pageRunner`) and the test runner (`runTests`). The
+ * happy-dom page loader itself is ./page-dom.
  *
  * tools/nova/tests/dom-helpers.ts is a copy of this file: keep the two in step.
  */
@@ -96,6 +96,17 @@ export function submitAgain(win: PageWindow, form: El): void {
   for (const button of Array.from(form.querySelectorAll('button[type="submit"]')) as El[]) button.click();
   const isLeftToTheBrowser = form.dispatchEvent(new win.Event('submit', { bubbles: true, cancelable: true }));
   assert(!isLeftToTheBrowser, 'the browser does not send the form itself');
+}
+
+/**
+ * Gives the window a size. happy-dom keeps the styles it has computed until the document changes, and a change of
+ * size is none to it: so the document is changed, and put back.
+ */
+export function resize(win: PageWindow, doc: Doc, width: number, height: number): void {
+  win.happyDOM.setViewport({ width, height });
+  const style = doc.createElement('style');
+  doc.head.appendChild(style);
+  style.remove();
 }
 
 /** Records every value assigned to `element.textContent` from now on, without changing what it does. */

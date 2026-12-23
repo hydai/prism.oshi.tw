@@ -6,7 +6,7 @@ import { renderQaPage } from '../src/qa-page';
 import type { TicketRow } from '../src/types';
 import { STUDIO_TOKENS } from '../../shared/web/studio-tokens';
 import { DEFAULT_TOOL_ORIGINS } from '../../shared/web/tool-nav';
-import { all, assert, must, pageRunner, runTests, type Doc, type El } from './dom-helpers';
+import { all, assert, must, pageRunner, resize, runTests, type Doc, type El } from './dom-helpers';
 import type { PageWindow } from './page-dom';
 
 const URL_OF_PAGE = 'https://crystal.oshi.tw/qa';
@@ -88,7 +88,7 @@ function ownText(el: El): boolean {
 
 /** Every target whose `min-height` is under 44 px at `width`, and every icon-only or pager target narrower than 44. */
 function smallTargets(win: PageWindow, doc: Doc, width: number): string[] {
-  win.happyDOM.setViewport({ width, height: 800 });
+  resize(win, doc, width, 800);
   const small: string[] = [];
   for (const el of all(doc, TARGETS)) {
     if (el.classList.contains('sr-only')) continue;
@@ -108,7 +108,7 @@ function smallTargets(win: PageWindow, doc: Doc, width: number): string[] {
 
 /** Text on the bare canvas (outside every card) whose colour is not `--fg` or `--fg-muted`. */
 function wrongBareCanvasText(win: PageWindow, doc: Doc, theme: 'light' | 'dark'): string[] {
-  win.happyDOM.setViewport({ width: 1280, height: 800 });
+  resize(win, doc, 1280, 800);
   const allowed = new Set([STUDIO_TOKENS[theme]['--fg'], STUDIO_TOKENS[theme]['--fg-muted']].map((colour) => colour.toLowerCase()));
   const wrong: string[] = [];
   for (const el of all(doc, 'main *, footer *')) {
@@ -140,7 +140,7 @@ function wrapOf(win: PageWindow, el: El, memo: Map<El, string>): string {
  * `anywhere` is the value accepted, as in the shell's own `.receipt`.
  */
 function unbreakableText(win: PageWindow, doc: Doc, scope: string, width: number): string[] {
-  win.happyDOM.setViewport({ width, height: 800 });
+  resize(win, doc, width, 800);
   const memo = new Map<El, string>();
   return all(doc, `${scope}, ${scope} *`)
     .filter(ownText)
@@ -197,6 +197,11 @@ async function testTheChecksCanFail(): Promise<void> {
     addRule(doc, '.pager a { min-width: 24px; }');
     assert(smallTargets(win, doc, 1280).some((line) => line.includes('24px wide')), 'a narrow page number is reported');
   });
+  await pageRunner(VARIANTS[0].html, URL_OF_PAGE)({}, ({ win, doc }) => {
+    addRule(doc, '@media (max-width: 639px) { .pager a { min-height: 36px; } }');
+    assert(smallTargets(win, doc, 1280).length === 0, 'a rule for a phone changes nothing at 1280 px');
+    assert(smallTargets(win, doc, 390).some((line) => line.includes('min-height 36px at 390px')), 'and is reported at 390 px, a wider window measured first');
+  });
   await pageRunner(VARIANTS[1].html, URL_OF_PAGE)({}, ({ win, doc }) => {
     assert(wrongBareCanvasText(win, doc, 'light').length === 0, 'the empty state starts clean');
     addRule(doc, '.empty p { color: var(--fg-subtle); }');
@@ -219,14 +224,14 @@ async function testTheChecksCanFail(): Promise<void> {
     const stuck = unbreakableText(win, doc, '.empty', 390);
     assert(stuck.some((line) => line.startsWith('p ')), `a search that cannot break is reported (got: ${stuck.join('; ') || 'nothing'})`);
   });
-  console.log('a short pager link, a narrow page number, --fg-subtle or --accent-fg on the canvas and a word that cannot break are all reported');
+  console.log('a short pager link, at one width too, a narrow page number, --fg-subtle or --accent-fg on the canvas and a word that cannot break are all reported');
 }
 
 async function testToolbarStaysInView(): Promise<void> {
   await pageRunner(VARIANTS[0].html, URL_OF_PAGE)({}, ({ win, doc }) => {
     const toolbar = must(doc.querySelector('main > section.card.toolbar') as El | null, 'the toolbar card');
     for (const width of WIDTHS) {
-      win.happyDOM.setViewport({ width, height: 800 });
+      resize(win, doc, width, 800);
       const style = win.getComputedStyle(toolbar);
       assert(style.position === 'sticky', `the toolbar is sticky at ${width}px (${style.position})`);
       assert(px(style.top) > 0, `and rests below the top bar at ${width}px (top: ${style.top || 'auto'})`);
