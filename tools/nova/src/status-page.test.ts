@@ -6,7 +6,7 @@ import { IMAGE_FALLBACK_JS } from './client/image-fallback';
 import { renderStatusPage, VOD_FILTERS, VTUBER_FILTERS, type VodFilter, type VtuberFilter } from './status-page';
 import type { AdminStreamSummary, SubmissionSummary, VodSubmissionKind, VodSubmissionSummary } from './types';
 
-declare const process: { exitCode?: number };
+declare const process: { exitCode?: number; env: Record<string, string | undefined> };
 
 function assert(condition: boolean, message: string): void {
   if (!condition) {
@@ -431,11 +431,11 @@ function testRowAttributes(): void {
   const row = rowWithId(vodRows(html), 'vod-0123abcd');
   assertEqual(
     row.slice(0, row.indexOf('>') + 1),
-    '<tr role="row" data-id="vod-0123abcd" data-kind="vod" data-status="pending" data-vtuber="mizuki" data-video="abcdefghijk" data-songs="12" data-submitted="2026-12-20 10:00" data-reviewed="">',
+    '<tr role="row" data-id="vod-0123abcd" data-kind="vod" data-status="pending" data-vtuber="mizuki" data-video="abcdefghijk" data-songs="12" data-submitted="2026-12-20 18:00" data-reviewed="">',
     'a pending new VOD',
   );
   assertEqual(cellsOf(row).length, 5, 'five cells');
-  assertEqual(textOf(cellsOf(row)[3]), '2026-12-20 10:00', '提交 shows the time the attribute has');
+  assertEqual(textOf(cellsOf(row)[3]), '2026-12-20 18:00', '提交 shows the time the attribute has');
   assertEqual(textOf(cellsOf(row)[4]), '—', '審核 before a review');
 
   const archived = vodRows(html).find((candidate) => attr(candidate, 'data-id') === null);
@@ -453,14 +453,14 @@ function testRowAttributes(): void {
   const vtuber = rowWithId(vtuberRows(html), 'sub-00000001');
   assertEqual(
     vtuber.slice(0, vtuber.indexOf('>') + 1),
-    '<tr role="row" data-id="sub-00000001" data-kind="vtuber" data-status="pending" data-vtuber="" data-submitted="2026-12-20 09:00" data-reviewed="">',
+    '<tr role="row" data-id="sub-00000001" data-kind="vtuber" data-status="pending" data-vtuber="" data-submitted="2026-12-20 17:00" data-reviewed="">',
     'a VTuber recommendation with no slug yet: no video and no songs',
   );
   assertEqual(cellsOf(vtuber).length, 4, 'four cells');
 
   const reviewed = rowWithId(vodRows(render()), 'vod-2');
-  assertEqual(attr(reviewed, 'data-reviewed'), '2026-07-26 12:30', 'a reviewed row has its time');
-  assertEqual(textOf(cellsOf(reviewed)[4]), '2026-07-26 12:30', 'and 審核 shows it');
+  assertEqual(attr(reviewed, 'data-reviewed'), '2026-07-26 20:30', 'a reviewed row has its time');
+  assertEqual(textOf(cellsOf(reviewed)[4]), '2026-07-26 20:30', 'and 審核 shows it');
 
   const onArchived = renderVodSection([submissionOnArchivedVod('correction')], [archivedStream]);
   assertEqual(attr(rowWithId(vodRows(onArchived), 'vod-on-archived'), 'data-kind'), 'correction', 'a correction of an archived VOD');
@@ -592,6 +592,34 @@ function testNullColumnsReadAsEmpty(): void {
 
   assert(![...vodRows(html), ...vtuberRows(html)].some((row) => />null<|="null"/.test(row)), 'and no NULL is written out');
   console.log('status page reads a NULL column as empty, in both tables');
+}
+
+function testTaiwanTime(): void {
+  const shown = (stored: string): string => {
+    const html = renderPage([], [{ ...vods[0], submitted_at: stored }], []);
+    return textOf(cellsOf(vodRows(html)[0])[3]);
+  };
+  const zone = process.env.TZ;
+  // The worker runs in UTC, a developer's machine may not.
+  for (const TZ of ['UTC', 'Asia/Taipei']) {
+    process.env.TZ = TZ;
+    assertEqual(shown('2026-12-20 10:00:00'), '2026-12-20 18:00', `${TZ}: the database writes a time with a space`);
+    assertEqual(shown('2026-12-20T10:00:59.999Z'), '2026-12-20 18:00', `${TZ}: admin with a T`);
+    assertEqual(shown('2026-12-31 16:00:00'), '2027-01-01 00:00', `${TZ}: eight hours on is another year`);
+    assertEqual(shown('2026-12-20'), '2026-12-20', `${TZ}: a date alone has no time to move`);
+    assertEqual(shown('2026-13-45 99:99:00'), '2026-13-45 99:99', `${TZ}: what is no time shows as it is, and costs nobody the page`);
+  }
+  if (zone === undefined) delete process.env.TZ;
+  else process.env.TZ = zone;
+
+  const times = { submitted_at: '2026-12-20 10:00:00', reviewed_at: '2026-12-20T20:30:00.000Z' };
+  const html = renderPage([{ ...submissions[0], ...times }], [{ ...vods[0], ...times }], []);
+  for (const row of [vodRows(html)[0], vtuberRows(html)[0]]) {
+    const moved = '2026-12-20 18:00, 2026-12-21 04:30';
+    assertEqual(cellsOf(row).slice(-2).map(textOf).join(', '), moved, `${attr(row, 'data-kind')}: 提交 and 審核`);
+    assertEqual(['data-submitted', 'data-reviewed'].map((name) => attr(row, name)).join(', '), moved, 'and what 我的提交 reads');
+  }
+  console.log('status page gives its times in Taiwan’s');
 }
 
 function testNotArchivedYet(): void {
@@ -1335,6 +1363,7 @@ try {
   testCorrectionTag();
   testUntitledRow();
   testNullColumnsReadAsEmpty();
+  testTaiwanTime();
   testNotArchivedYet();
   testOrder();
   testHeader();

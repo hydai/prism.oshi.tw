@@ -619,7 +619,7 @@ async function testEntryReadsItsRow(): Promise<void> {
   await onPage(keeping(kept), ({ win, doc }) => {
     assert(text(byId(doc, 'mine-count')) === '1 筆' && text(byId(doc, 'mine-empty')) === '', 'one entry, counted');
     assert(heading(doc, 'vod-11111111') === '【歌回】一人分飾兩角', 'the row’s title');
-    assert(meta(doc, 'vod-11111111') === '汐Seki · 11 首 · vod-11111111 · 送出 2026-12-21 17:05', `its facts (saw ${meta(doc, 'vod-11111111')})`);
+    assert(meta(doc, 'vod-11111111') === '汐Seki · 11 首 · vod-11111111 · 送出 2026-12-22 01:05', `its facts (saw ${meta(doc, 'vod-11111111')})`);
     assert(one(item(doc, 'vod-11111111'), '[data-field="avatar"] img').getAttribute('src') === SEKI_AVATAR, 'a copy of the row’s avatar');
     assert(pills(doc, 'vod-11111111').join() === '審核中', 'a copy of the row’s pills');
     const strip = steps(doc, 'vod-11111111');
@@ -651,7 +651,7 @@ async function testApprovedAndCorrectionEntries(): Promise<void> {
 async function testRecommendationEntry(): Promise<void> {
   await onPage(keeping(entry('sub-aaaa0001')), ({ win, doc }) => {
     assert(heading(doc, 'sub-aaaa0001') === '推薦 VTuber：汐Seki', 'a recommendation says so');
-    assert(meta(doc, 'sub-aaaa0001') === 'VTuber 推薦 · sub-aaaa0001 · 送出 2026-11-05 21:14', `its facts (saw ${meta(doc, 'sub-aaaa0001')})`);
+    assert(meta(doc, 'sub-aaaa0001') === 'VTuber 推薦 · sub-aaaa0001 · 送出 2026-11-06 05:14', `its facts (saw ${meta(doc, 'sub-aaaa0001')})`);
     assert(notes(doc, 'sub-aaaa0001').join() === '通過後，VTuber 頁面會在下次更新時上線', 'and what approval leads to');
     assert(within(steps(doc, 'sub-aaaa0001'), 'li').length === 3, 'in three steps');
     const [saved] = stored(win);
