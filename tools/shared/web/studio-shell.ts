@@ -2,7 +2,8 @@
  * The Prism Studio page shell: the one HTML document every Nova and Crystal page is poured
  * into. It owns the head (the theme detector first, the fonts, the tokens and ./studio-css, the
  * optional Turnstile loader), the top bar with the tool nav and the three-state theme control, the
- * 選單 sheet, the page head, the footer, the live regions and the one page script.
+ * 選單 sheet, the page head, the footer, the live regions and the one page script. On a page with the
+ * Turnstile widget it also tells a visitor without JavaScript that the form cannot be sent that way.
  *
  * Framework-free: a plain string, built from template strings and `escapeHtml`, importing nothing
  * but its siblings. Every inline `<script>` and `<style>` carries the request's CSP
@@ -47,7 +48,7 @@ export interface StudioShellParts {
   pageCss?: string;
   /** The page's own script, run after SHELL_JS in the same `<script>`. */
   script?: string;
-  /** Loads the Cloudflare Turnstile widget script. */
+  /** The page has a form with the Cloudflare Turnstile widget: loads its script, and says that the form needs JavaScript. */
   turnstile?: boolean;
   /** CSP nonce for every inline `<script>` and `<style>`. An empty string throws. */
   nonce: string;
@@ -69,6 +70,9 @@ const FONTS_URL =
   'https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400..800&family=JetBrains+Mono:wght@400;600&display=swap';
 
 const TURNSTILE_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js';
+
+const NEEDS_SCRIPT =
+  '<noscript><div class="note tone-warn"><span>這個表單需要 JavaScript 才能送出，請開啟後重新整理。</span></div></noscript>';
 
 /** The three theme choices, in the control's order. */
 const THEME_CHOICES = [
@@ -116,6 +120,7 @@ export function studioShell(parts: StudioShellParts): string {
   const turnstile = parts.turnstile
     ? `\n  <script${nonceAttr} src="${TURNSTILE_URL}" async defer></script>`
     : '';
+  const needsScript = parts.turnstile ? `\n    ${NEEDS_SCRIPT}` : '';
 
   // The detector sets html.dark before first paint, so it runs ahead of every stylesheet.
   return `<!doctype html>
@@ -144,7 +149,7 @@ export function studioShell(parts: StudioShellParts): string {
     ${theme}
     ${prismButton}
   </div>
-  <main id="main" class="studio-main">
+  <main id="main" class="studio-main">${needsScript}
     <header class="page-head">
       <div>
         <p class="eyebrow">${escapeHtml(parts.eyebrow)}</p>

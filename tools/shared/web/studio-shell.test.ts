@@ -291,6 +291,17 @@ function testTurnstileOnlyWhenAsked(): void {
   console.log('studioShell loads Turnstile only when asked');
 }
 
+/** Without a script nothing takes the form over, and Nova and Crystal have no page to send it to. */
+function testFormPagesSayTheyNeedJavaScript(): void {
+  const note = '<noscript><div class="note tone-warn"><span>這個表單需要 JavaScript 才能送出，請開啟後重新整理。</span></div></noscript>';
+  const out = shell({ turnstile: true });
+  const main = out.slice(out.indexOf('<main '), out.indexOf('</main>'));
+  assert(main.slice(main.indexOf('>') + 1).trimStart().startsWith(note), 'main opens with the Note, which holds no style and no script');
+  assert(count(out, '<noscript') === 1, 'there is one');
+  assert(!shell({ turnstile: false }).includes('<noscript') && !shell().includes('<noscript'), 'a page without the widget has none');
+  console.log('studioShell tells a visitor without JavaScript that a form needs it');
+}
+
 function testFooterAndFonts(): void {
   const out = shell();
   assert(out.includes(FOOTER_TAGLINE), 'the tagline');
@@ -564,6 +575,7 @@ try {
   testFooterLinks();
   testThemeButtons();
   testTurnstileOnlyWhenAsked();
+  testFormPagesSayTheyNeedJavaScript();
   testFooterAndFonts();
   testStylesheetRules();
   testAsideKeepsTurnstileWidthAndThePhoneBarIsScrolledClear();
