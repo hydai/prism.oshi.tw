@@ -17,6 +17,9 @@
  *     row's avatar, pills, state and reason, and keeps its title, VTuber, song count and video. One
  *     without has a tile for an avatar, and says that the server's filter hides it, with a link to
  *     `/status?track=<id>`, or else what `progressForEntry` says.
+ *   - The newest five show. 顯示全部 shows the others too, for as long as the page is open, and hands
+ *     focus to the first of them. An entry to highlight that is not among the five shows them as well,
+ *     and leaves the focus where it is.
  *   - An entry's age is counted up to this call, since the rows are as old as the page. A page that
  *     comes back from the back/forward cache draws the card again from the store.
  *   - A rejected submission offers 重新提交 (not a correction), and says so when what was sent is kept.
@@ -42,6 +45,9 @@ export const MINE_JS = `
 // How long after a removal 移除 ignores a press: the next entry has moved up under the pointer, where
 // the second press of a double click or a double tap would take it too.
 var mineSettleMs = 500;
+
+// How many entries show before 顯示全部: a full card would push 所有提交 several screens down.
+var mineFirst = 5;
 
 function mineField(row, name) {
   var field = row.querySelector('[data-field="' + name + '"]');
@@ -248,10 +254,22 @@ function mineItem(ctx, stored, listed) {
   return item;
 }
 
-function mineCount(ctx) {
+// What follows from how many entries the list has: the count, the sentence of an empty card, which of
+// them show and whether 顯示全部 is offered.
+function mineArrange(ctx) {
   var count = ctx.list.children.length;
   ctx.doc.getElementById('mine-count').textContent = count > 0 ? count + ' 筆' : '';
   ctx.doc.getElementById('mine-empty').textContent = count > 0 ? '' : '你在這個瀏覽器送出的提交會列在這裡，也可以用下面的欄位加入追蹤。';
+  Array.prototype.forEach.call(ctx.list.children, function (item, at) {
+    item.hidden = !ctx.open && at >= mineFirst;
+  });
+  ctx.doc.getElementById('mine-all').textContent = '顯示全部 ' + count + ' 筆';
+  ctx.doc.getElementById('mine-more').hidden = ctx.open || count <= mineFirst;
+}
+
+function mineShowAll(ctx) {
+  ctx.open = true;
+  mineArrange(ctx);
 }
 
 function mineRender(ctx) {
@@ -260,7 +278,7 @@ function mineRender(ctx) {
   ctx.store.list().forEach(function (entry) {
     ctx.list.appendChild(mineItem(ctx, entry, rows[entry.id]));
   });
-  mineCount(ctx);
+  mineArrange(ctx);
 }
 
 function mineUnflash(ctx) {
@@ -269,13 +287,15 @@ function mineUnflash(ctx) {
   });
 }
 
-// Scrolls to the first of these entries and highlights them all for 2 s. A timer takes the class off:
-// under reduced motion the highlight is still, with no animation to end it.
+// Scrolls to the first of these entries and highlights them all for 2 s, with the list opened where one
+// of them is not among the five. A timer takes the class off: under reduced motion the highlight is
+// still, with no animation to end it.
 function mineHighlight(ctx, ids) {
   var items = ids.map(function (id) {
     return ctx.list.querySelector('[data-entry="' + id + '"]');
   }).filter(Boolean);
   if (items.length === 0) return;
+  if (items.some(function (item) { return item.hidden; })) mineShowAll(ctx);
   ctx.win.clearTimeout(ctx.flashTimer);
   mineUnflash(ctx);
   // Reading the layout restarts the animation on an entry that was still highlighted.
@@ -308,7 +328,7 @@ function mineRemove(ctx, id, item) {
   }, mineSettleMs);
   var at = Array.prototype.indexOf.call(ctx.list.children, item);
   ctx.list.removeChild(item);
-  mineCount(ctx);
+  mineArrange(ctx);
   showToast(ctx.doc, '已從我的提交移除');
   var next = ctx.list.children[at] || ctx.list.children[at - 1];
   (next ? next.querySelector('.mine-remove') : ctx.doc.getElementById('track-input')).focus();
@@ -412,11 +432,18 @@ function mineAdd(ctx, input) {
 function initMine(win, doc, store, now) {
   if (!store.usable) return;
   // Ages are counted up to now, the load: the rows the entries are read from are that old.
-  var ctx = { win: win, doc: doc, store: store, loadedAt: now(), list: doc.getElementById('mine-list'), flashTimer: 0, settling: false };
+  var ctx = { win: win, doc: doc, store: store, loadedAt: now(), list: doc.getElementById('mine-list'), open: false, flashTimer: 0, settling: false };
   var tracked = domAddressId(win, 'track');
   var unstored = false;
   if (isTrackableId(tracked) && !store.get(tracked)) unstored = !store.add({ id: tracked, kind: trackKindOf(tracked), source: 'track' });
   mineRender(ctx);
+  doc.getElementById('mine-all').addEventListener('click', function () {
+    var next = ctx.list.children[mineFirst];
+    mineShowAll(ctx);
+    // To the entry itself and not to its 移除, which a second press would set off.
+    next.setAttribute('tabindex', '-1');
+    next.focus({ preventScroll: true });
+  });
   var input = doc.getElementById('track-input');
   doc.getElementById('track-form').addEventListener('submit', function (event) {
     event.preventDefault();

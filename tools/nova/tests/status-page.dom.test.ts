@@ -1,7 +1,7 @@
 /**
  * `/status` in the browser (../src/client/status-list and ../src/client/mine), run in happy-dom on the
  * page renderStatusPage serves: the view, the search, the chips and paging of 所有提交, and the 我的提交
- * card with its `?track=` link, its 加入 field and its 移除.
+ * card with its `?track=` link, its 加入 field, its 移除 and its 顯示全部.
  */
 import { DEFAULT_TOOL_ORIGINS } from '../../shared/web/tool-nav';
 import { renderStatusPage, type VodFilter, type VtuberFilter } from '../src/status-page';
@@ -135,6 +135,7 @@ const currents = (doc: Doc, table: 'vod' | 'vtuber'): string[] =>
 const items = (doc: Doc): El[] => all(doc, '#mine-list > li');
 const item = (doc: Doc, id: string): El => must(items(doc).find((li) => li.getAttribute('data-entry') === id), `the entry of ${id}`);
 const entryIds = (doc: Doc): string[] => items(doc).map((li) => li.getAttribute('data-entry') ?? '');
+const shownEntries = (doc: Doc): string[] => entryIds(doc).filter((id) => isShown(item(doc, id)));
 const heading = (doc: Doc, id: string): string => text(one(item(doc, id), '.mine-title'));
 const meta = (doc: Doc, id: string): string => text(one(item(doc, id), '.mine-meta'));
 const notes = (doc: Doc, id: string): string[] => within(item(doc, id), '.mine-note').map(text);
@@ -144,6 +145,9 @@ const linkNamed = (scope: El, label: string): El | undefined => within(scope, 'a
 const steps = (doc: Doc, id: string): El => one(item(doc, id), 'ol.steps');
 const trackMessage = (doc: Doc): string => text(byId(doc, 'track-msg'));
 const toasts = (doc: Doc): string[] => all(doc, '.toast span').map(text);
+/** 顯示全部, and what it says while it shows. */
+const showAll = (doc: Doc): El => byId(doc, 'mine-all');
+const showAllSays = (doc: Doc): string | null => (isShown(showAll(doc)) ? text(showAll(doc)) : null);
 
 // --- What a visitor does ------------------------------------------------------------------------------
 
@@ -1106,6 +1110,79 @@ async function testRemovedTrackStaysRemoved(): Promise<void> {
   });
 }
 
+async function testLongListShowsTheNewestFive(): Promise<void> {
+  const own = ownEntries(7);
+  const ids = own.map((kept) => kept.id);
+  await onPage(keeping(...own), ({ win, doc }) => {
+    assert(shownEntries(doc).join() === ids.slice(0, 5).join(), `the newest five (saw ${shownEntries(doc).join()})`);
+    assert(win.getComputedStyle(item(doc, ids[5])).display === 'none', 'the sixth takes no room');
+    assert(text(byId(doc, 'mine-count')) === '7 筆', 'the count is of them all');
+    assert(showAllSays(doc) === '顯示全部 7 筆', `and a button says that there are more (saw ${showAllSays(doc)})`);
+    showAll(doc).click();
+    assert(shownEntries(doc).join() === ids.join() && showAllSays(doc) === null, 'a press shows the rest and takes the button away');
+    // Not on its 移除, which a second press would take for a yes.
+    assert(doc.activeElement === item(doc, ids[5]), 'focus goes to the first of the rest');
+  });
+  await onPage(keeping(...own.slice(0, 5)), ({ doc }) => {
+    assert(shownEntries(doc).length === 5 && showAllSays(doc) === null, 'five need no button');
+  });
+  await onPage({}, ({ doc }) => {
+    assert(showAllSays(doc) === null, 'nor does none');
+  });
+}
+
+async function testShortListFillsUpAfterARemoval(): Promise<void> {
+  const own = ownEntries(7);
+  const ids = own.map((kept) => kept.id);
+  await onPage(keeping(...own), ({ doc }, timers) => {
+    const shownAtFocus: boolean[] = [];
+    doc.addEventListener('focusin', (event: any) => void shownAtFocus.push(isShown(event.target)));
+    removeButton(doc, ids[4]).click();
+    assert(shownEntries(doc).join() === [ids[0], ids[1], ids[2], ids[3], ids[5]].join(), `the sixth moves up (saw ${shownEntries(doc).join()})`);
+    assert(doc.activeElement === removeButton(doc, ids[5]) && shownAtFocus.join() === 'true', 'and shows by the time it takes the focus');
+    assert(showAllSays(doc) === '顯示全部 6 筆', `one more is left behind the button (saw ${showAllSays(doc)})`);
+    settle(timers);
+    removeButton(doc, ids[0]).click();
+    assert(shownEntries(doc).length === 5 && showAllSays(doc) === null, 'none is once five are left');
+  });
+}
+
+async function testHighlightOpensTheList(): Promise<void> {
+  const own = ownEntries(7);
+  const [, , third, , , , seventh] = own.map((kept) => kept.id);
+  const shownAtScroll: boolean[] = [];
+  const beforeScripts = (win: PageWindow): void => {
+    win.HTMLElement.prototype.scrollIntoView = function (this: any): void {
+      shownAtScroll.push(isShown(this));
+    };
+  };
+  const highlighted = (doc: Doc, id: string): boolean => item(doc, id).classList.contains('flash');
+  await onPage({ query: `?track=${seventh}`, beforeScripts, ...keeping(...own) }, ({ doc }) => {
+    assert(highlighted(doc, seventh) && shownEntries(doc).length === 7 && showAllSays(doc) === null, 'a link to an older entry shows them all');
+  });
+  await onPage({ beforeScripts, ...keeping(...own) }, ({ doc }) => {
+    lookUp(doc, seventh);
+    assert(highlighted(doc, seventh) && shownEntries(doc).length === 7, 'so does its ID in the field');
+  });
+  assert(shownAtScroll.join() === 'true,true', `it shows by the time it is scrolled to (saw ${shownAtScroll.join()})`);
+  await onPage({ query: `?track=${third}`, ...keeping(...own) }, ({ doc }) => {
+    assert(highlighted(doc, third) && shownEntries(doc).length === 5, 'one of the five leaves the rest where they are');
+  });
+}
+
+async function testListStaysAsItWasLeft(): Promise<void> {
+  await onPage(keeping(...ownEntries(7)), ({ win, doc }) => {
+    lookUp(doc, 'vod-0123abcd');
+    assert(shownEntries(doc).length === 5 && shownEntries(doc)[0] === 'vod-0123abcd', 'an added entry leads the five');
+    assert(showAllSays(doc) === '顯示全部 8 筆', `and is counted (saw ${showAllSays(doc)})`);
+    showAll(doc).click();
+    pageShow(win, true);
+    assert(shownEntries(doc).length === 8 && showAllSays(doc) === null, 'opened, the list is still open on a page that comes back');
+    lookUp(doc, 'sub-aaaa0001');
+    assert(shownEntries(doc).length === 9 && showAllSays(doc) === null, 'and once another is added');
+  });
+}
+
 runTests('status-page.dom.test', [
   testQueryAndRowRules,
   testScriptShowsItsControls,
@@ -1159,4 +1236,8 @@ runTests('status-page.dom.test', [
   testRemovalThatCannotBeStored,
   testRemoveMovesFocus,
   testRemovedTrackStaysRemoved,
+  testLongListShowsTheNewestFive,
+  testShortListFillsUpAfterARemoval,
+  testHighlightOpensTheList,
+  testListStaysAsItWasLeft,
 ]);

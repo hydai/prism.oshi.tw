@@ -364,6 +364,7 @@ const PAGE_CSS = `
 .mine > .card-head { gap: 6px 10px; padding: 14px 16px 12px; }
 #mine-count:empty, #mine-empty:empty { display: none; }
 #mine-list { margin: 0; padding: 0; list-style: none; }
+#mine-more { display: flex; justify-content: center; padding: 10px 16px; border-top: 1px solid var(--line-soft); }
 #mine-empty { padding: 18px 16px; border-top: 1px solid var(--line-soft); color: var(--fg-muted); }
 #track-form { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 12px; padding: 14px 16px 12px; border-top: 1px solid var(--line-soft); }
 #track-form > label { display: flex; align-items: center; min-height: 44px; font-weight: 650; }
@@ -570,6 +571,7 @@ export function renderStatusPage(
         <p class="card-sub">本機紀錄：只存在這個瀏覽器，不會上傳</p>
       </div>
       <ol id="mine-list"></ol>
+      <div id="mine-more" hidden><button type="button" class="btn" id="mine-all">顯示全部</button></div>
       <p id="mine-empty"></p>
       <form id="track-form">
         <label for="track-input">追蹤其他提交</label>

@@ -663,6 +663,7 @@ function testMineSkeleton(): void {
     '<span class="pill tone-neutral" id="mine-count"></span>',
     '<p class="card-sub">本機紀錄：只存在這個瀏覽器，不會上傳</p>',
     '<ol id="mine-list"></ol>',
+    '<div id="mine-more" hidden><button type="button" class="btn" id="mine-all">顯示全部</button></div>',
     '<p id="mine-empty"></p>',
     '<form id="track-form">',
     '<label for="track-input">追蹤其他提交</label>',
