@@ -4,7 +4,10 @@
 // and must never be re-seeded by a bootstrap file. Run with: npm run test:schema-hygiene
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import app from './index';
+import type { Bindings } from './types';
+import { SQLiteD1 } from '../../../admin/tests/sqlite-d1';
 
 declare const process: { exitCode?: number };
 
@@ -46,4 +49,53 @@ assert(/^ALTER TABLE vod_submissions ADD COLUMN base_songs TEXT;$/m.test(migrati
 assert(/^\s*base_verified INTEGER NOT NULL DEFAULT 0\s*$/m.test(schema), 'schema.sql declares vod_submissions.base_verified as INTEGER NOT NULL DEFAULT 0');
 assert(/^ALTER TABLE vod_submissions ADD COLUMN base_verified INTEGER NOT NULL DEFAULT 0;$/m.test(migration0015), 'migration 0015 adds vod_submissions.base_verified');
 
-console.log('✓ schema.sql is DDL + state only; seed.sql holds the two demo streamers');
+// Nova finds a channel by youtube_channel_url_normalized. The form writes it, but SQL wrote these two rows, so their
+// key has to be spelled as the worker spells it. If it is not, /api/check answers that the channel is not there, and
+// the streamer can be recommended a second time.
+const STREAMERS = [
+  ['mizuki', 'https://www.youtube.com/c/%E6%B5%A0MizukiChannel'],
+  ['gabu', 'https://www.youtube.com/channel/UCCHsCWNTcGJ8Jml_oZ6nG2Q'],
+] as const;
+
+/** The database that these files of tools/nova make, in this order. */
+function databaseOf(...files: string[]): SQLiteD1 {
+  return new SQLiteD1(...files.map((file) => pathToFileURL(resolve(here, '..', file))));
+}
+
+/** What Nova's form is told when a visitor gives each streamer's channel. */
+async function checks(db: SQLiteD1): Promise<string> {
+  const env = { DB: db.binding } as Bindings;
+  const answers = await Promise.all(
+    STREAMERS.map(async ([slug, url]) => {
+      const response = await app.request(`/api/check?url=${encodeURIComponent(url)}`, {}, env);
+      const answer = (await response.json()) as { exists: boolean; status?: string };
+      return `${slug}: ${answer.exists ? answer.status : 'not there'}`;
+    }),
+  );
+  return answers.join(', ');
+}
+
+async function testTheWorkerFindsTheSeededStreamers(): Promise<void> {
+  const fresh = await checks(databaseOf('schema.sql', 'seed.sql'));
+  assert(fresh === 'mizuki: approved, gabu: approved', `a fresh local database: ${fresh}`);
+
+  // A database that got the two rows from migration 0011, with the key in another spelling.
+  const existing = databaseOf('schema.sql', 'migrations/0011_reseed_streamers.sql');
+  const before = await checks(existing);
+  assert(before === 'mizuki: not there, gabu: not there', `with 0011's keys: ${before}`);
+  const migration0016 = readFileSync(resolve(here, '../migrations/0016_fix_seeded_channel_keys.sql'), 'utf8');
+  existing.sqlite.exec(migration0016);
+  const after = await checks(existing);
+  assert(after === 'mizuki: approved, gabu: approved', `after migration 0016: ${after}`);
+  existing.sqlite.exec(migration0016); // A second run has nothing to change, and does not fail.
+}
+
+testTheWorkerFindsTheSeededStreamers()
+  .then(() => {
+    console.log('✓ schema.sql is DDL + state only; seed.sql holds the two demo streamers');
+    console.log('✓ the worker finds the seeded streamers by their channel URL, in a fresh database and after migration 0016');
+  })
+  .catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  });

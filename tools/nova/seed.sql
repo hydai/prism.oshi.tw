@@ -17,7 +17,7 @@ INSERT OR IGNORE INTO submissions (
 ) VALUES (
   'seed-mizuki',
   'https://www.youtube.com/c/%E6%B5%A0MizukiChannel',
-  'youtube.com/c/浠mizukichannel',
+  'https://www.youtube.com/c/%e6%b5%a0mizukichannel',
   '',
   'mizuki',
   'MizukiPrism',
@@ -50,7 +50,7 @@ INSERT OR IGNORE INTO submissions (
 ) VALUES (
   'seed-gabu',
   'https://www.youtube.com/channel/UCCHsCWNTcGJ8Jml_oZ6nG2Q',
-  'youtube.com/channel/ucchscwntcgj8jml_oz6ng2q',
+  'https://www.youtube.com/channel/ucchscwntcgj8jml_oz6ng2q',
   '',
   'gabu',
   'GabuPrism',
