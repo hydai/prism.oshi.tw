@@ -14,6 +14,7 @@ import {
   refuseByKeyboard,
   RESTORED_NOTE,
   restoredNotes,
+  same,
   turnstileCompleted,
   TURNSTILE_NEEDED,
   waitForDraft,
@@ -194,6 +195,42 @@ export async function toolbarClearsTopBar(env: Env): Promise<void> {
         edges.toolbarTop >= edges.barBottom,
         `${where}: the toolbar's top (${edges.toolbarTop}px) is above the top bar's bottom (${edges.barBottom}px)`,
       );
+    });
+  }
+}
+
+// --- 3d. Fields on a phone ----------------------------------------------------------------------------
+
+/** Every field with text: the size of the text and of its placeholder, and how tall a field of one line is (0 for a textarea). */
+const readFields = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select, textarea')].map(
+      (field) => ({
+        name: field.id || field.getAttribute('name') || field.tagName,
+        text: parseFloat(getComputedStyle(field).fontSize),
+        placeholder: field.hasAttribute('placeholder') ? getComputedStyle(field, '::placeholder').fontSize : null,
+        height: field.tagName === 'TEXTAREA' ? 0 : field.offsetHeight,
+      }),
+    ),
+  );
+
+/** An iPhone zooms in on a field with text under 16 px. Only that text grows, not a placeholder, nor a field of one line. */
+export async function fieldsOnAPhone(env: Env): Promise<void> {
+  for (const url of [`${env.nova}/`, `${env.nova}/vod`, `${env.nova}/status`, `${env.crystal}/`, `${env.crystal}/qa`]) {
+    await withPage(env, {}, async (page) => {
+      await open(page, url);
+      const wide = await readFields(page);
+      must(wide.length > 0, `${url} has no field`);
+      for (const viewport of [PHONE, PHONE_ON_ITS_SIDE]) {
+        await page.setViewportSize(viewport);
+        for (const [index, field] of (await readFields(page)).entries()) {
+          const what = `${url} at ${viewport.width}x${viewport.height}: ${field.name}`;
+          must(field.text >= 16, `${what} has ${field.text}px text`);
+          same(field.placeholder, wide[index].placeholder, `${what}, its placeholder`);
+          // The parts that Chrome draws in a date field take a pixel more.
+          must(Math.abs(field.height - wide[index].height) <= 1, `${what} is ${field.height}px tall, ${wide[index].height}px on a desktop`);
+        }
+      }
     });
   }
 }

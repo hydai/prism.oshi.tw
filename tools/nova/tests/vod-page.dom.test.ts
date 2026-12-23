@@ -10,6 +10,7 @@ import {
   assert,
   buttonLabelled,
   byId,
+  checkFieldText,
   clickOn,
   isBusy,
   must,
@@ -2105,6 +2106,10 @@ async function testNothingFilledInIsNotKept(): Promise<void> {
   console.log('empty fields keep nothing, and make no draft');
 }
 
+async function testFieldTextOnAPhone(): Promise<void> {
+  await withPage({}, ({ win, doc }) => checkFieldText(win, doc));
+}
+
 void runTests('vod-page.dom.test', [
   testRequestBodyUnchanged,
   testUrlStates,
@@ -2148,4 +2153,5 @@ void runTests('vod-page.dom.test', [
   testRefilledFieldsGoWithTheVideo,
   testOddRecordsOfAutofill,
   testNothingFilledInIsNotKept,
+  testFieldTextOnAPhone,
 ]);

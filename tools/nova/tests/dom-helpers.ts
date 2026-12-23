@@ -109,6 +109,27 @@ export function resize(win: PageWindow, doc: Doc, width: number, height: number)
   style.remove();
 }
 
+/**
+ * Fails unless the text of every field is 16 px or more on a phone, upright or on its side: an iPhone zooms in on
+ * the page when a field with smaller text is tapped. A larger window keeps the smaller text of the design.
+ */
+export function checkFieldText(win: PageWindow, doc: Doc): void {
+  const fields = all(doc, 'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, textarea');
+  const small = (width: number, height: number): string[] => {
+    resize(win, doc, width, height);
+    return fields
+      .filter((field) => parseFloat(win.getComputedStyle(field).fontSize) < 16)
+      .map((field) => field.id || field.getAttribute('name') || field.tagName);
+  };
+  for (const [width, height] of [[390, 844], [639, 844], [844, 390], [1280, 499]]) {
+    const names = small(width, height);
+    assert(names.length === 0, `text under 16 px at ${width}x${height}: ${names.join(', ')}`);
+  }
+  for (const [width, height] of [[640, 500], [1280, 800]]) {
+    assert(fields.length > 0 && small(width, height).length === fields.length, `the design's own sizes at ${width}x${height}`);
+  }
+}
+
 /** Records every value assigned to `element.textContent` from now on, without changing what it does. */
 export function recordTextWrites(element: El): string[] {
   let proto: object | null = Object.getPrototypeOf(element);

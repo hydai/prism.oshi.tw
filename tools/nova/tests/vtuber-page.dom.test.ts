@@ -8,6 +8,7 @@ import {
   assert,
   buttonLabelled,
   byId,
+  checkFieldText,
   clickOn,
   isBusy,
   must,
@@ -1479,6 +1480,10 @@ async function testNothingFilledInIsNotKept(): Promise<void> {
   console.log('empty fields keep nothing, and make no draft');
 }
 
+async function testFieldTextOnAPhone(): Promise<void> {
+  await withPage({}, ({ win, doc }) => checkFieldText(win, doc));
+}
+
 void runTests('vtuber-page.dom.test', [
   testRequestBodyUnchanged,
   testChannelStates,
@@ -1514,4 +1519,5 @@ void runTests('vtuber-page.dom.test', [
   testRefilledFieldsGoWithTheChannel,
   testOddRecordsOfAutofill,
   testNothingFilledInIsNotKept,
+  testFieldTextOnAPhone,
 ]);

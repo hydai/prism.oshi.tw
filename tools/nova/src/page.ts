@@ -47,7 +47,7 @@ const COPY = {
  */
 const PAGE_CSS = `
 .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; }
-.input.mono { font-size: 12.5px; }
+.input.mono, .input.mono::placeholder { font-size: 12.5px; }
 #f-youtube_channel_url { min-height: 52px; }
 #url-hint { margin-top: -8px; }
 

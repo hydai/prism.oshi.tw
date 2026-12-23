@@ -318,7 +318,7 @@ fieldset.field { margin: 0; padding: 0; border: 0; }
   line-height: 1.5;
 }
 .textarea { min-height: 120px; resize: vertical; }
-.input::placeholder, .textarea::placeholder { color: var(--fg-subtle); opacity: 1; }
+.input::placeholder, .textarea::placeholder { color: var(--fg-subtle); font-size: 14px; opacity: 1; }
 .input[aria-invalid="true"], .textarea[aria-invalid="true"] { border-color: var(--tone-danger-fg); }
 .hint { color: var(--fg-muted); font-size: 12.5px; }
 :where(.card, .sheet, .confirm-pop, .toast, .mobile-bar) .hint { color: var(--fg-subtle); }
@@ -740,6 +740,11 @@ const FOCUS_CSS = `
  * sticky bottom bar covers 73 px (more by the safe-area inset), so the page scrolls to what it focuses
  * or announces with that room at the bottom.
  *
+ * An iPhone zooms in on the page when a field with text under 16 px is tapped. So a phone, upright or on
+ * its side (a window narrower than 640 px or lower than 500), has 16 px in every field, whatever size a
+ * page gives it. A field of one line has less padding there, which keeps its height. A placeholder keeps
+ * the size it has on a desktop: at 16 px more of the examples would be cut off.
+ *
  * Forced colors come last. They drop the backgrounds and shadows that mark the current nav link and
  * the selected segment, so those get a border. They also keep a fill's alpha and drop its gradient,
  * which leaves what floats over the page see-through, so that takes the opaque `Canvas`: with the
@@ -831,6 +836,10 @@ const MEDIA_CSS = `
   .table-stack tr { padding: 12px 14px; border-bottom: 1px solid var(--line-soft); }
   .table-stack > tbody > tr:last-child { border-bottom: 0; }
   .table-stack th, .table-stack td { padding: 0; border-bottom: 0; }
+}
+@media not all and (min-width: 640px) and (min-height: 500px) {
+  input, select, textarea { font-size: 16px !important; }
+  .input { padding-block: 9px; }
 }
 @media (forced-colors: active) {
   .nav a[aria-current="page"], .sheet nav a[aria-current="page"],

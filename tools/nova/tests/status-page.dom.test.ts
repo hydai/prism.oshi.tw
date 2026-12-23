@@ -6,7 +6,7 @@
 import { DEFAULT_TOOL_ORIGINS } from '../../shared/web/tool-nav';
 import { renderStatusPage, type VodFilter, type VtuberFilter } from '../src/status-page';
 import type { AdminStreamSummary, SubmissionSummary, VodSubmissionSummary } from '../src/types';
-import { all, assert, byId, must, pageRunner, recordTimers, runTests, type Doc, type El } from './dom-helpers';
+import { all, assert, byId, checkFieldText, must, pageRunner, recordTimers, runTests, type Doc, type El } from './dom-helpers';
 import type { LoadedPage, LoadPageOptions, PageWindow } from './page-dom';
 
 const STATUS_URL = 'https://nova.oshi.tw/status';
@@ -1183,6 +1183,10 @@ async function testListStaysAsItWasLeft(): Promise<void> {
   });
 }
 
+async function testFieldTextOnAPhone(): Promise<void> {
+  await onPage({}, ({ win, doc }) => checkFieldText(win, doc));
+}
+
 runTests('status-page.dom.test', [
   testQueryAndRowRules,
   testScriptShowsItsControls,
@@ -1240,4 +1244,5 @@ runTests('status-page.dom.test', [
   testShortListFillsUpAfterARemoval,
   testHighlightOpensTheList,
   testListStaysAsItWasLeft,
+  testFieldTextOnAPhone,
 ]);

@@ -6,7 +6,7 @@ import { renderQaPage } from '../src/qa-page';
 import type { TicketRow } from '../src/types';
 import { STUDIO_TOKENS } from '../../shared/web/studio-tokens';
 import { DEFAULT_TOOL_ORIGINS } from '../../shared/web/tool-nav';
-import { all, assert, must, pageRunner, resize, runTests, type Doc, type El } from './dom-helpers';
+import { all, assert, checkFieldText, must, pageRunner, resize, runTests, type Doc, type El } from './dom-helpers';
 import type { PageWindow } from './page-dom';
 
 const URL_OF_PAGE = 'https://crystal.oshi.tw/qa';
@@ -277,6 +277,11 @@ async function testLongWordsDoNotBreakTheCards(): Promise<void> {
   console.log('every text in a ticket card and in the no-result state breaks a long word: title, nickname, body, reply, search');
 }
 
+async function testFieldTextOnAPhone(): Promise<void> {
+  await pageRunner(VARIANTS[0].html, URL_OF_PAGE)({}, ({ win, doc }) => checkFieldText(win, doc));
+  console.log('the search text is 16 px on a phone, so that an iPhone does not zoom in on it');
+}
+
 const TESTS: Array<() => Promise<void>> = [
   testTargetsAreAtLeast44px,
   testBareCanvasTextIsFgOrFgMuted,
@@ -284,6 +289,7 @@ const TESTS: Array<() => Promise<void>> = [
   testToolbarStaysInView,
   testToolbarScrollsAwayOnAPhone,
   testLongWordsDoNotBreakTheCards,
+  testFieldTextOnAPhone,
 ];
 
 runTests('qa-page.dom.test', TESTS);

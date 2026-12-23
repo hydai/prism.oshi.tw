@@ -8,6 +8,7 @@ import {
   assert,
   buttonLabelled,
   byId,
+  checkFieldText,
   isBusy,
   must,
   pageRunner,
@@ -737,6 +738,10 @@ async function testRestoredDraftIsSyncedAndCleared(): Promise<void> {
   console.log('a restored draft refills the tiles and the reply switch; 清除草稿 puts all of it back');
 }
 
+async function testFieldTextOnAPhone(): Promise<void> {
+  await withPage({}, ({ win, doc }) => checkFieldText(win, doc));
+}
+
 const TESTS: Array<() => Promise<void>> = [
   testPayloadIsUnchanged,
   testSuccessShowsTheConfirmation,
@@ -756,6 +761,7 @@ const TESTS: Array<() => Promise<void>> = [
   testSimilarRowsAreText,
   testDraftSkipsContact,
   testRestoredDraftIsSyncedAndCleared,
+  testFieldTextOnAPhone,
 ];
 
 runTests('form-page.dom.test', TESTS);

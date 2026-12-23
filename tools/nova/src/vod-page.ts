@@ -52,7 +52,8 @@ const PAGE_CSS = `
 .video-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; }
 /* The two stack where a column would be too narrow for the placeholder of 備註. */
 .date-note { display: grid; grid-template-columns: repeat(auto-fit, minmax(172px, 1fr)); gap: 12px; }
-#video-url { min-height: 52px; font-size: 12.5px; }
+#video-url { min-height: 52px; }
+#video-url, #video-url::placeholder { font-size: 12.5px; }
 #video-strip {
   grid-column: 1 / -1;
   display: flex;
@@ -74,7 +75,8 @@ span.strip-picture { display: grid; place-items: center; background: var(--tone-
 .songs-help > .hint { flex: 1 1 320px; min-width: 0; }
 .text-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 650; text-decoration: none; }
 .text-link:hover { text-decoration: underline; }
-#songs-textarea { font-size: 12.5px; line-height: 1.6; }
+#songs-textarea { line-height: 1.6; }
+#songs-textarea, #songs-textarea::placeholder { font-size: 12.5px; }
 #songs-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
 #songs-box { overflow: hidden; border: 1px solid var(--line-soft); border-radius: 14px; background: var(--field); }
