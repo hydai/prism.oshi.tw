@@ -365,6 +365,35 @@ async function testNoMatchAndClear(): Promise<void> {
   });
 }
 
+/** Where the server filtered a table, its other rows are not in the page: 清除篩選 is a link to them. */
+async function testClearLeavesTheServerFilter(): Promise<void> {
+  const cases = [
+    [{ vod: 'pending' }, 'vod', '沒有這種東西', '/status'],
+    [{ vtuber: 'rejected' }, 'vtuber', '沒有這種東西', '/status?view=vtuber'],
+    [{ vtuber: 'approved', vod: 'pending' }, 'vod', '沒有這種東西', '/status?vtuber=approved&view=vod'],
+    // No VTuber waits for review, so this table came with the server's own sentence and link, which the offer replaces.
+    [{ vtuber: 'pending' }, 'vtuber', 'vod-0123abcd', '/status?view=vtuber'],
+  ] as const;
+  for (const [filters, view, query, href] of cases) {
+    const at = `?${new URLSearchParams(filters).toString()}`;
+    await onPage({ html: render(filters), query: at }, ({ win, doc }) => {
+      type(win, doc, query);
+      const shown = all(doc, `#${view}-table tr.empty-row`).filter((row) => !row.hidden);
+      const clear = must(shown.flatMap((row) => within(row, 'a, button')).find((part) => text(part) === '清除篩選'), `清除篩選 at ${at}`);
+      assert(clear.getAttribute('href') === href, `${at}: 清除篩選 leads out of the filter (saw ${clear.getAttribute('href')})`);
+      assert(chip(doc, view, 'all').getAttribute('href') === href, `${at}: where 全部 leads`);
+      assert(!tapLink(win, doc, clear), `${at}: and nothing stops the click`);
+    });
+  }
+  await onPage({ html: render({ vod: 'pending' }), query: '?vod=pending' }, ({ win, doc }) => {
+    segment(doc, 'vtuber').click();
+    type(win, doc, '沒有這種東西');
+    const clear = must(all(doc, '#vtuber-table tr.empty-row button').find((button) => text(button) === '清除篩選'), 'a button in the table that is whole');
+    clear.click();
+    assert(rowCount(doc, 'vtuber') === 2, 'which still clears in place');
+  });
+}
+
 async function testEmptyTableKeepsItsSentence(): Promise<void> {
   await onPage({ html: render({ vtuber: 'pending' }), query: '?vtuber=pending' }, ({ win, doc }) => {
     type(win, doc, 'x');
@@ -1195,6 +1224,7 @@ runTests('status-page.dom.test', [
   testChipsAndCounts,
   testServerFilteredChipsStayLinks,
   testNoMatchAndClear,
+  testClearLeavesTheServerFilter,
   testEmptyTableKeepsItsSentence,
   testOtherTableIsOffered,
   testOfferCountsWhatWillShow,
