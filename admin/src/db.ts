@@ -878,9 +878,9 @@ export async function listStreams(
     values.push(status);
   }
   if (search) {
-    conditions.push('(id LIKE ? OR video_id LIKE ? OR title LIKE ?)');
-    const pattern = `%${search}%`;
-    values.push(pattern, pattern, pattern);
+    // instr, not LIKE, as in the song search: D1 refuses a LIKE pattern over 50 bytes, and most titles are longer.
+    conditions.push('(instr(lower(id), lower(?)) > 0 OR instr(lower(video_id), lower(?)) > 0 OR instr(lower(title), lower(?)) > 0)');
+    values.push(search, search, search);
   }
   const query = db.prepare(`
     SELECT * FROM streams
