@@ -77,6 +77,8 @@ function archivedText(archived: ArchivedCheck, streamer: StreamerSelection): str
   return streamer.failed ? '無法載入 VTuber 名單，請重新整理' : null;
 }
 
+const SUBMIT = '提交到 Nova';
+
 // 44 px high to press; the negative margins take the height beyond the text back, so that the line stays a line.
 const LINE_ACTION = '-my-3 inline-flex min-h-11 cursor-pointer items-center gap-1 text-fg underline underline-offset-3 hover:decoration-2';
 
@@ -150,16 +152,25 @@ export default function WorkspaceHead({
             '已自動存在這個瀏覽器'
           )}
         </div>
+        {/* While a submission is out it waits without being disabled, so that the focus can come back to it, and it says
+            so: with the form closed nothing else on the page does. */}
         <button
           type="button"
           className="btn btn-primary shrink-0"
-          onClick={onSubmit}
-          disabled={!streamer.selected || !hasSongs || submitting}
-          title={!streamer.selected ? '請先選擇 VTuber' : !hasSongs ? '請先新增歌曲' : '提交到 Nova'}
+          onClick={thenGiveFocusBack(() => {
+            if (!submitting) onSubmit();
+          })}
+          onKeyDown={ignoreHeldEnter}
+          disabled={!streamer.selected || !hasSongs}
+          aria-disabled={submitting || undefined}
+          title={!streamer.selected ? '請先選擇 VTuber' : !hasSongs ? '請先新增歌曲' : SUBMIT}
           data-testid="submit-to-nova-button"
         >
           <Send size={16} />
-          提交到 Nova
+          {/* An unseen copy of the longer label lies under the label, so that the button keeps its width. */}
+          <span data-room={SUBMIT} className="grid justify-items-center *:col-start-1 *:row-start-1 after:invisible after:col-start-1 after:row-start-1 after:content-[attr(data-room)]">
+            <span>{submitting ? '提交中...' : SUBMIT}</span>
+          </span>
         </button>
       </div>
     </header>

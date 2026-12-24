@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, type RefObject } from 'react';
 import type { ConfirmController, Question } from '../hooks/useConfirm';
+import { usePressGuard } from '../hooks/usePressGuard';
 import { ignoreHeldEnter, isImeKey, isPageCovered, thenGiveFocusBack } from '../lib/workbench';
 
 interface ConfirmPopoverProps {
@@ -12,11 +13,17 @@ interface ConfirmPopoverProps {
   fallbackRef?: RefObject<HTMLElement | null>;
 }
 
-/** A question in the page, under the button that asked it. Escape cancels, wherever the focus is, while nothing lies over it. */
+/**
+ * A question in the page, under the button that asked it. Escape cancels, wherever the focus is, while nothing lies over it.
+ * For its first half second it takes no press, as a dialog does: where the page scrolls to show it, an answer can come to
+ * lie under the pointer that asked.
+ */
 export default function ConfirmPopover({ message, confirmLabel, cancelLabel, onConfirm, onCancel, fallbackRef }: ConfirmPopoverProps) {
   const messageId = useId();
   const popoverRef = useRef<HTMLDivElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
+  const openedAtRef = useRef(0);
+  const dropEarly = usePressGuard(openedAtRef);
 
   // The answer that changes nothing takes the focus. As the question goes, the focus goes back to what had it: the
   // button that asked, or the page after a press with the pointer. One that went on by itself stays where it is.
@@ -26,6 +33,7 @@ export default function ConfirmPopover({ message, confirmLabel, cancelLabel, onC
     const popover = popoverRef.current;
     const before = document.activeElement as HTMLElement | null;
     cancelRef.current?.focus();
+    openedAtRef.current = performance.now();
     return () => {
       if (!popover?.contains(document.activeElement)) return;
       if (before?.isConnected) before.focus();
@@ -50,7 +58,14 @@ export default function ConfirmPopover({ message, confirmLabel, cancelLabel, onC
   return (
     // No <dialog>: the question stands in the page, which stays in use around it.
     // react-doctor-disable-next-line react-doctor/prefer-html-dialog
-    <div ref={popoverRef} role="alertdialog" aria-labelledby={messageId} className="confirm-pop">
+    <div
+      ref={popoverRef}
+      role="alertdialog"
+      aria-labelledby={messageId}
+      className="confirm-pop"
+      onMouseDownCapture={dropEarly}
+      onClickCapture={dropEarly}
+    >
       <p id={messageId}>{message}</p>
       <div className="ml-auto flex gap-2">
         <button ref={cancelRef} type="button" className="btn btn-ghost" onClick={thenGiveFocusBack(onCancel)} onKeyDown={ignoreHeldEnter}>

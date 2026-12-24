@@ -3,6 +3,7 @@ import { createElement, useEffect, act, type ComponentProps } from 'react';
 import { Window } from 'happy-dom';
 import type { AuroraSong } from '../src/components/SongListEditor';
 import type { fetchItunesDuration } from '../src/lib/itunes';
+import { later } from './clock';
 
 // The card 歌單 on the editor's own hook: its head, the table with one row to write in, 新增下一首, and the bar that acts
 // on the selected song. A press selects, the focus alone never does; after a press with the pointer the page has the
@@ -117,22 +118,17 @@ const asked = () => question() && need('p', question()!).textContent;
 const names = () => editor.songs.map(({ name }) => name);
 const ends = () => editor.songs.map(({ endSeconds }) => endSeconds);
 
-/** When the last press came, in ms. Each comes a second after the one before, unless a test has it come sooner. */
-let pressedAt = 0;
-/** Sends an event as one of that time. */
-const send = (element: HTMLElement, event: InstanceType<typeof win.Event>) => {
-  Object.defineProperty(event, 'timeStamp', { value: pressedAt });
-  element.dispatchEvent(event as unknown as Event);
-};
+const send = (element: HTMLElement, event: InstanceType<typeof win.Event>) => element.dispatchEvent(event as unknown as Event);
 /**
  * As Chrome does it: the press puts the focus on the button, then comes the click, whose `detail` is 0 for a key. Only one
- * with the pointer has a pointerdown, `held` ms before its click.
+ * with the pointer has a pointerdown, `held` ms before its click. Each comes a second after the one before, unless a test
+ * has it come sooner.
  */
 const press = (element: HTMLElement, device: 'pointer' | 'keyboard' = 'pointer', { detail = 1, after = 1000, held = 0 } = {}) => act(async () => {
-  pressedAt += after;
+  later(after);
   if (device === 'pointer') send(element, new win.PointerEvent('pointerdown', { bubbles: true }));
   element.focus();
-  pressedAt += held;
+  later(held);
   send(element, new win.MouseEvent('click', { bubbles: true, detail: device === 'pointer' ? detail : 0 }));
 });
 /** Two quick presses in one place, on whatever is there by then. */
@@ -435,11 +431,11 @@ async function testADoublePressDeletesOneSong() {
   await remove(1, 'pointer', 200);
   assert.equal(names().length, left - 1, 'down after it');
   // A click may have no pointerdown: then neither the press before it counts, nor one that came up elsewhere.
-  pressedAt += 1000;
-  await act(async () => send(button('刪除', bar()!), new win.MouseEvent('click', { bubbles: true, detail: 1 })));
+  later(1000);
+  await act(async () => { send(button('刪除', bar()!), new win.MouseEvent('click', { bubbles: true, detail: 1 })); });
   assert.equal(names().length, left - 2, 'one made by a script counts by itself');
-  pressedAt += 100;
-  await act(async () => send(button('刪除', bar()!), new win.PointerEvent('pointerdown', { bubbles: true })));
+  later(100);
+  await act(async () => { send(button('刪除', bar()!), new win.PointerEvent('pointerdown', { bubbles: true })); });
   await remove(1000, 'keyboard');
   assert.equal(names().length, left - 3, 'and so does one made by a key');
   await closeCard();

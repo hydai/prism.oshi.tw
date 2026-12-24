@@ -103,25 +103,3 @@ body {
     overflow: hidden;
   }
 }
-
-/* The variables of the parts that have not moved to the tokens yet. They go with the last of those parts.
-   The secondary and tertiary text point at a token, since greys of their own are too faint on the canvas. */
-@layer base {
-  :root {
-    --border-default: #E2E8F0;
-    --bg-surface: #FFFFFF;
-    --bg-surface-frosted: rgba(255,255,255,0.6);
-    --accent-purple: #8B5CF6;
-    --text-primary: #1E293B;
-    --text-secondary: var(--fg-muted);
-    --text-tertiary: var(--fg-muted);
-  }
-
-  html.dark {
-    --border-default: rgba(255,255,255,0.10);
-    --bg-surface: #1A1B2E;
-    --bg-surface-frosted: rgba(26,27,46,0.85);
-    --accent-purple: #C084FC;
-    --text-primary: #E8EAF0;
-  }
-}

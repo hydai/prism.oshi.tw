@@ -230,9 +230,11 @@ const SONG_LIST_STACKS = [
 
 /**
  * Aurora's dialogs (tools/aurora/src/components/AuroraDialog.tsx): a box of --glass-pop twice on the --scrim, over a card
- * (glass, or solid below 640 px) or over the canvas. On the box lie its text and the icon's tile (--selected-bg), its
- * fields and the preview's table (--field), the Segmented track (--row-hover) with its pressed option (--glass-pop), a
- * hovered × or ghost button (--row-hover) and the note of a refused copy (the warn tone).
+ * (glass, or solid below 640 px) or over the canvas. On the box lie its text and the icon's tile (--selected-bg, or the
+ * ok tone for a receipt), its fields, the preview's table and the box of a receipt's ID (--field) with its 複製 (a .btn,
+ * --glass-pop), the Segmented track (--row-hover) with its pressed option (--glass-pop), a hovered × or ghost button
+ * (--row-hover) and notes: of a refused copy or an unchanged list (warn), of a refused submission (danger) and of what a
+ * receipt keeps (info).
  */
 const DIALOG_STACKS = [
   [[], ['--fg', '--fg-muted', '--fg-subtle', '--accent-fg']],
@@ -240,7 +242,11 @@ const DIALOG_STACKS = [
   [['selected-bg'], ['--accent-fg']],
   [['row-hover'], ['--fg', '--fg-muted']],
   [['row-hover', 'glass-pop'], ['--fg']],
+  [['field', 'glass-pop'], ['--fg']],
   [['tone-warn-bg'], ['--tone-warn-fg']],
+  [['tone-danger-bg'], ['--tone-danger-fg']],
+  [['tone-info-bg'], ['--tone-info-fg']],
+  [['tone-ok-bg'], ['--tone-ok-fg']],
 ] as const;
 
 /*

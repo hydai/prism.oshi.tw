@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createElement, act } from 'react';
 import { Window } from 'happy-dom';
+import { later } from './clock';
 import AuroraAppView from '../src/components/AuroraAppView';
 import type { ParsedSong } from '../src/lib/parse';
 
@@ -42,6 +43,8 @@ const container = win.document.createElement('div');
 win.document.body.appendChild(container);
 const root = createRoot(container as unknown as HTMLElement);
 await act(async () => root.render(view));
+// The dialog is open from the start; it has been there a while before anything in it is pressed.
+later();
 
 function find(selector: string): HTMLElement {
   const found = container.querySelector(selector);

@@ -144,7 +144,7 @@ assert.equal(loader.message, NOT_ARCHIVED);
 assert.equal(imports.length, 0);
 assert.equal(questions.length, 0);
 
-// The note clears when the next load starts, and goes by itself after 8 seconds like the submit banner.
+// The note clears when the next load starts, and goes by itself after 8 seconds.
 await startLoad();
 assert.equal(loader.message, null);
 const realSetTimeout = globalThis.setTimeout;

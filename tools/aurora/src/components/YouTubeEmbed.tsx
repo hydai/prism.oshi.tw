@@ -152,7 +152,7 @@ export const YouTubeEmbed = forwardRef<YouTubeEmbedHandle, Props>(
     return (
       <div
         ref={containerRef}
-        className="aspect-video w-full overflow-hidden rounded-[18px] border border-glass-edge bg-black"
+        className="aspect-video w-full overflow-hidden rounded-[18px] border border-glass-edge bg-[#0B0912]"
       />
     );
   },

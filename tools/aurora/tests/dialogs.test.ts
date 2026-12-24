@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { createElement, Fragment, StrictMode, useEffect, useState, act } from 'react';
 import { Window } from 'happy-dom';
+import { later } from './clock';
 
 // The page's two dialogs of the list, 貼上匯入 and 匯出文字, opened as the page opens them, from the card 歌單: the frame
-// that they share (the ways out, where the focus is then, the part of the window it keeps to and the room of the page's
-// scrollbar, which it keeps) and what each does in it.
+// that they share (the ways out, the half second in which it takes no press, the place that the press which closed it
+// holds, where the focus is then, the part of the window it keeps to and the room of the page's scrollbar, which it keeps)
+// and what each does in it. A submission's receipt can come to stand over either.
 
 const win = new Window({ url: 'http://localhost/' });
 for (const [name, value] of Object.entries({ window: win, document: win.document, navigator: win.navigator, localStorage: win.localStorage, HTMLElement: win.HTMLElement, Element: win.Element, Node: win.Node, IS_REACT_ACT_ENVIRONMENT: true })) {
@@ -52,6 +54,7 @@ const { createRoot } = await import('react-dom/client');
 const { default: SongCard } = await import('../src/components/SongCard');
 const { default: PasteImportModal } = await import('../src/components/PasteImportModal');
 const { default: ExportModal } = await import('../src/components/ExportModal');
+const { default: AuroraReceipt } = await import('../src/components/AuroraReceipt');
 const { useAuroraSongEditor } = await import('../src/hooks/useAuroraSongEditor');
 const { useConfirm } = await import('../src/hooks/useConfirm');
 const doc = win.document as unknown as Document;
@@ -67,16 +70,25 @@ const player = { current: { getCurrentTime: () => 0, seekTo: () => {} } } as nev
 const idleList = { load: async () => {}, loading: false, waits: false, message: null };
 
 let editor!: Editor;
-/** The card with the two dialogs, as AuroraAppView mounts them. */
+/** Opens or closes a receipt over the page, and the dialog of the list under it. */
+let setReceipt!: (shown: boolean) => void;
+let setList!: (open: Name | null) => void;
+/** The card with the two dialogs, as AuroraAppView mounts them, and a receipt that can come over them. */
 function Page() {
   const value = useAuroraSongEditor('video-a', player);
   const confirm = useConfirm();
   const [open, setOpen] = useState<Name | null>(null);
-  useEffect(() => { editor = value; });
+  const [receipt, showReceipt] = useState(false);
+  useEffect(() => {
+    editor = value;
+    setReceipt = showReceipt;
+    setList = setOpen;
+  });
   return createElement(Fragment, null,
     createElement(SongCard, { editor: value, archived: 'none', currentList: idleList, confirm, onOpenDialog: setOpen }),
     createElement(PasteImportModal, { open: open === 'import', onClose: () => setOpen(null), onImport: value.importSongs, songCount: value.songs.length, existingSongs: value.songs }),
-    createElement(ExportModal, { open: open === 'export', onClose: () => setOpen(null), songs: value.songs, vodUrl: VOD }));
+    createElement(ExportModal, { open: open === 'export', onClose: () => setOpen(null), songs: value.songs, vodUrl: VOD }),
+    receipt && createElement(AuroraReceipt, { id: 'vod-0123abcd', correction: false, vtuberName: 'V', videoTitle: 'T', songCount: 1, onClose: () => showReceipt(false) }));
 }
 
 let container!: HTMLElement;
@@ -121,10 +133,14 @@ const textarea = (which: Name) => byTestId<HTMLTextAreaElement>(which === 'impor
 const has = (element: Element | null) => element !== null && doc.activeElement === element;
 const onPage = () => doc.activeElement === doc.body;
 
-/** As Chrome does it: the press puts the focus on the button, then comes the click, whose `detail` is 0 for a key. */
+/**
+ * As Chrome does it: the press puts the focus on the button, then comes the click, whose `detail` is 0 for a key. On the
+ * page a press comes a while after the last one, as a hand's does: one that closed a dialog holds its place for a time.
+ */
 const press = (element: HTMLElement, device: 'pointer' | 'keyboard' = 'pointer') => act(async () => {
+  if (!element.closest('dialog')) later();
   element.focus();
-  element.dispatchEvent(new win.MouseEvent('click', { bubbles: true, detail: device === 'pointer' ? 1 : 0 }) as unknown as Event);
+  element.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, detail: device === 'pointer' ? 1 : 0 }) as unknown as Event);
 });
 const mouse = (type: 'mousedown' | 'mouseup' | 'click') => new win.MouseEvent(type, { bubbles: true, cancelable: true, detail: 1 }) as unknown as Event;
 /** What a browser does with a press that begins on one element and ends on another: the click goes to what holds both. */
@@ -169,10 +185,51 @@ async function write(element: HTMLTextAreaElement, value: string) {
 }
 const pause = (ms: number) => act(async () => { await new Promise((resolve) => setTimeout(resolve, ms)); });
 
+/** What a browser sends for a press at a point, in its order: the last with the second press of a double click. */
+const PRESS = ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click', 'dblclick'];
+const at = (type: string, x: number, y: number) => new win.MouseEvent(type, { bubbles: true, cancelable: true, detail: 1, clientX: x, clientY: y }) as unknown as Event;
+/** A press at a point, on an element of a dialog: whether its mousedown was refused, so that the focus stays. */
+async function tap(element: HTMLElement, x = 300, y = 500) {
+  const down = at('mousedown', x, y);
+  await act(async () => {
+    element.dispatchEvent(at('pointerdown', x, y));
+    element.dispatchEvent(down);
+    if (!down.defaultPrevented) element.focus();
+    element.dispatchEvent(at('mouseup', x, y));
+    element.dispatchEvent(at('click', x, y));
+  });
+  return down.defaultPrevented;
+}
+/** A press at a point of the page: what of it was heard there, and what of it was refused. */
+async function pressPage(under: Element, x = 300, y = 500, events = PRESS.map((type) => at(type, x, y))) {
+  const heard: string[] = [];
+  const hear = (event: Event) => heard.push(event.type);
+  for (const type of PRESS) under.addEventListener(type, hear);
+  await act(async () => { for (const event of events) under.dispatchEvent(event); });
+  for (const type of PRESS) under.removeEventListener(type, hear);
+  return { heard, refused: events.filter((event) => event.defaultPrevented).map((event) => event.type) };
+}
+const DROPPED = { heard: [] as string[], refused: PRESS };
+const TAKEN = { heard: PRESS, refused: [] as string[] };
+/** The events of a press that is down for 160 ms, as somebody makes it who does not hurry. */
+function slowPress([downX, downY]: readonly [number, number] = [300, 500], [upX, upY]: readonly [number, number] = [downX, downY]) {
+  const down = PRESS.slice(0, 2).map((type) => at(type, downX, downY));
+  later(160);
+  return [...down, ...PRESS.slice(2).map((type) => at(type, upX, upY))];
+}
+/** The click that Enter or Space makes of a button: it has no press before it, and names the corner of the window. */
+const keyClick = () => new win.MouseEvent('click', { bubbles: true, cancelable: true, detail: 0 }) as unknown as Event;
+
 const OPENER: Record<Name, string> = { import: 'import-button', export: 'export-button' };
-async function openDialog(which: Name, device: 'pointer' | 'keyboard' = 'keyboard') {
+/** Opens one, and nothing more: it takes no press yet. */
+async function openFresh(which: Name, device: 'pointer' | 'keyboard' = 'keyboard') {
   await press(byTestId(OPENER[which]), device);
   assert.ok(dialog(), `${which} is open`);
+}
+/** Opens one that has been there a while, so that it takes presses. */
+async function openDialog(which: Name, device: 'pointer' | 'keyboard' = 'keyboard') {
+  await openFresh(which, device);
+  later();
 }
 
 // --- The frame ---
@@ -394,6 +451,334 @@ async function testThePageKeepsTheRoomOfItsScrollbar() {
     Object.assign(win.HTMLDialogElement.prototype, { showModal, close });
     delete (page as { clientWidth?: number }).clientWidth;
   }
+  await closePage();
+}
+
+// The receipt of a submission can come while a dialog of the list is open: it stands over it, the page keeps the room
+// that the first one took, and closing the receipt leads back to where one was.
+async function testADialogOverAnother() {
+  await openPage();
+  const page = doc.documentElement;
+  let bar = 15;
+  Object.defineProperty(page, 'clientWidth', { configurable: true, get: () => win.innerWidth - bar });
+  try {
+    await openDialog('import');
+    await write(textarea('import'), '0:01:00 New / Artist');
+    textarea('import').focus();
+    // The page no longer scrolls, so the second dialog finds no scrollbar.
+    bar = 0;
+    await act(async () => setReceipt(true));
+    const [below, over] = Array.from(container.querySelectorAll('dialog'));
+    const shown = Array.from(modal);
+    assert.ok(over!.open && below!.open && shown.indexOf(over) > shown.indexOf(below), 'over it, in the top layer');
+    assert.equal(page.style.paddingRight, '15px', "the first one's room stays");
+    assert.ok(has(over!.querySelector('h2')), 'with the focus on what has happened');
+    const close = Array.from(over!.querySelectorAll('button')).find((one) => one.textContent!.trim() === '關閉')!;
+    // It counts from its own opening, however long the dialog under it has been there.
+    await press(close);
+    assert.equal(container.querySelectorAll('dialog').length, 2, 'the receipt takes no press yet');
+    assert.equal(await type('Escape'), true, 'nor an Escape');
+    later(500);
+    await tap(close);
+    assert.equal(container.querySelectorAll('dialog').length, 1, 'the receipt is gone');
+    // The second press of a double click comes to the dialog under it, which hears nothing of it: nothing is imported.
+    await pause(20);
+    assert.equal(await tap(byTestId('import-confirm-button')), true, 'nor does the focus move');
+    assert.equal(container.querySelectorAll('dialog').length, 1, 'the dialog under it did not hear it');
+    assert.equal(page.style.paddingRight, '15px', 'the first dialog is still open');
+    assert.ok(has(textarea('import')), 'back where one was');
+    assert.equal(textarea('import').value, '0:01:00 New / Artist', 'with what was typed');
+    await pressEscape();
+    assert.equal(page.style.paddingRight, '');
+
+    // Whichever goes first, the room goes with the last.
+    bar = 15;
+    await openDialog('export');
+    bar = 0;
+    await act(async () => setReceipt(true));
+    await act(async () => setList(null));
+    assert.equal(page.style.paddingRight, '15px', 'the receipt is still open');
+    await act(async () => setReceipt(false));
+    assert.equal(page.style.paddingRight, '');
+  } finally {
+    delete (page as { clientWidth?: number }).clientWidth;
+  }
+  await closePage();
+}
+
+// --- The first half second ----------------------------------------------------------------------------------------------
+
+// The second press of a double click, or of somebody who was not sure that the first one took, lands on what has just
+// come under the pointer: the dim, a button, a link.
+async function testANewDialogTakesNoPress() {
+  await openPage();
+  for (const which of ['import', 'export'] as const) {
+    await openFresh(which);
+    const open = dialog()!;
+    if (which === 'import') await write(textarea('import'), '0:01:00 New / Artist');
+    const reached: string[] = [];
+    for (const [how, close] of WAYS_OUT[which]) {
+      await close();
+      assert.ok(dialog() === open, `${which}: ${how} is not taken`);
+    }
+    if (which === 'import') {
+      await press(button('附加'));
+      assert.equal(button('取代').getAttribute('aria-pressed'), 'true', 'no press on the mode either');
+    } else {
+      const copy = byTestId('copy-export-button');
+      copy.addEventListener('click', () => reached.push('copy'));
+      await press(copy, 'keyboard');
+      assert.deepEqual([reached, copies], [[], []], 'the press does not even reach the button');
+    }
+    assert.deepEqual(editor.songs.map(({ name }) => name), DRAWN.map(({ songName }) => songName), 'and nothing was imported');
+    later(499);
+    await press(named(CLOSE[which]));
+    assert.ok(dialog() === open, `${which}: not at 499 ms`);
+    later(1);
+    await press(named(CLOSE[which]));
+    assert.ok(dialog() === null, `${which}: at 500 ms it does`);
+  }
+  await closePage();
+}
+
+// A busy page comes to a press later than it was made.
+async function testAPressCountsFromWhenItWasMade() {
+  await openPage();
+  const click = () => new win.MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }) as unknown as Event;
+  const cancel = () => new win.Event('cancel', { cancelable: true }) as unknown as Event;
+  const dispatch = (element: Element, event: Event) => act(async () => { element.dispatchEvent(event); });
+
+  // Made before the dialog was there, as the second press of a double click on a busy page can be.
+  const before = click();
+  later(100);
+  await openFresh('import');
+  later(1000);
+  await dispatch(named(CLOSE.import), before);
+  assert.ok(dialog(), 'made before it opened');
+  await press(named(CLOSE.import));
+  assert.ok(dialog() === null);
+
+  await openFresh('import');
+  later(100);
+  const early = click();
+  const wish = cancel();
+  later(1000);
+  await dispatch(named(CLOSE.import), early);
+  assert.ok(dialog(), 'made in its first half second');
+  await dispatch(need('dialog'), wish);
+  assert.ok(dialog(), 'and so for a wish to close it');
+  await press(named(CLOSE.import));
+  assert.ok(dialog() === null);
+  await closePage();
+}
+
+// A press is more than its click: its mousedown moves the focus, and a phone may bring up a picker for the field that
+// gets it.
+async function testADroppedPressMovesNoFocus() {
+  await openPage();
+  await openFresh('import');
+  for (const target of [named(CLOSE.import), button('取消'), button('附加'), need('dialog h2')]) {
+    assert.equal(await tap(target), true, 'its mousedown is refused');
+    assert.ok(has(textarea('import')), 'and the field keeps the focus that it was given');
+  }
+  // As a click, it counts from when it was made.
+  const early = at('mousedown', 300, 500);
+  later(500);
+  await act(async () => { need('dialog h2').dispatchEvent(early); });
+  assert.equal(early.defaultPrevented, true);
+  assert.equal(await tap(button('附加')), false, 'from then on a press moves it');
+  assert.ok(has(button('附加')));
+  await closePage();
+}
+
+// A press that goes down in that time and comes up after it is dropped whole: its click would press what lies there.
+async function testAPressInANewDialogIsDroppedWhole() {
+  await openPage();
+  await openFresh('import');
+  const append = button('附加');
+  const isAppending = () => append.getAttribute('aria-pressed') === 'true';
+  later(400);
+  assert.deepEqual((await pressPage(append, 300, 500, slowPress())).refused, ['mousedown', 'click'], 'down at 400 ms, up at 560');
+  assert.ok(!isAppending() && has(textarea('import')), 'nothing is pressed, and the field keeps the focus');
+  // A key's click has no press that went down before it, so it counts from when it was made itself.
+  await press(append, 'keyboard');
+  assert.ok(isAppending(), 'a key at 560 ms');
+  await press(named(CLOSE.import), 'keyboard');
+  assert.ok(dialog() === null);
+  await closePage();
+}
+
+// Chrome closes a <dialog> by itself on a second Escape with no press in between, whatever `cancel` said, unless the
+// keydown of the Escape was refused. Typing is not held back.
+async function testEscapeAndTypingInTheFirstHalfSecond() {
+  await openPage();
+  await openFresh('import');
+  const field = textarea('import');
+  field.focus();
+  assert.equal(await type('Escape'), true, 'Escape does not get as far as the browser');
+  for (const key of ['a', 'Enter', 'Process']) assert.equal(await type(key), false, key);
+  const paste = new win.Event('paste', { bubbles: true, cancelable: true }) as unknown as Event;
+  await act(async () => { field.dispatchEvent(paste); });
+  assert.equal(paste.defaultPrevented, false, 'a paste');
+  await write(field, '0:01:00 New / Artist');
+  assert.ok(need('dialog').textContent!.includes('預覽 — 識別到 1 首歌曲'), 'taken from the first moment');
+  // A focused element that goes leaves the keys to the page.
+  field.blur();
+  assert.equal(await type('Escape'), true, 'wherever the focus is');
+  later(500);
+  assert.equal(await type('Escape'), false, 'from then on the browser hears it, and sends cancel');
+  await closePage();
+}
+
+// A second back gesture on a phone closes it whatever the page said: what it shows and what it holds open stay the same.
+async function testADialogThatTheBrowserCloses() {
+  await openPage();
+  await openFresh('import');
+  const open = dialog()!;
+  // A browser gives the focus back to the opener as it closes a dialog.
+  textarea('import').blur();
+  await act(async () => open.close());
+  assert.ok(dialog() === open && open.open, 'in its first half second it comes back');
+  assert.ok(has(textarea('import')), 'with the focus where it opens');
+  later(500);
+  await act(async () => open.close());
+  assert.ok(dialog() === null, 'from then on the page closes it too');
+  await closePage();
+}
+
+// --- Where a dialog was -------------------------------------------------------------------------------------------------
+
+const CLOSERS: Record<Name, Array<[how: string, closer: () => HTMLElement]>> = {
+  import: [
+    ['×', () => named(CLOSE.import)],
+    ['the dim', () => named(DIM.import)],
+    ['取消', () => button('取消')],
+    ['匯入', () => byTestId('import-confirm-button')],
+  ],
+  export: [
+    ['×', () => named(CLOSE.export)],
+    ['the dim', () => named(DIM.export)],
+    ['關閉', () => button('關閉')],
+  ],
+};
+
+// The second press of a double click on what closes a dialog comes to the page under it: a song, 新增下一首.
+async function testASecondPressWhereADialogClosed() {
+  await openPage();
+  const under = doc.body.appendChild(doc.createElement('button'));
+  for (const which of ['import', 'export'] as const) {
+    for (const [how, closer] of CLOSERS[which]) {
+      await openDialog(which);
+      if (which === 'import') await write(textarea('import'), '0:01:00 New / Artist');
+      await tap(closer());
+      assert.ok(dialog() === null, `${which}: ${how} closes it`);
+      await pause(20);
+      later(499);
+      assert.deepEqual(await pressPage(under), DROPPED, `${which}: after ${how}`);
+      later(1);
+      assert.deepEqual(await pressPage(under), TAKEN, `${which}: half a second after ${how}`);
+    }
+  }
+  await closePage();
+}
+
+// By the place and the time alone, not by `detail`, which a phone's second tap need not count.
+async function testOnlyAPressInThatPlaceIsHeld() {
+  await openPage();
+  const under = doc.body.appendChild(doc.createElement('button'));
+  await openDialog('export');
+  await tap(button('關閉'), 300, 500);
+  await pause(20);
+  for (const [x, y] of [[324, 500], [300, 476], [316, 516]] as const) assert.deepEqual(await pressPage(under, x, y), DROPPED, `${x},${y}`);
+  for (const [x, y] of [[325, 500], [317, 517], [100, 100]] as const) assert.deepEqual(await pressPage(under, x, y), TAKEN, `${x},${y}`);
+  // It counts from when it was made, as a press in a dialog does.
+  const early = PRESS.map((type) => at(type, 300, 500));
+  later(600);
+  assert.deepEqual(await pressPage(under, 300, 500, early), DROPPED, 'made in time, heard late');
+  await closePage();
+}
+
+// The page listens for the held press no longer than until the first one that is made after its time.
+async function testTheHoldEnds() {
+  await openPage();
+  const under = doc.body.appendChild(doc.createElement('button'));
+  const listening: string[] = [];
+  const { addEventListener, removeEventListener } = win;
+  win.addEventListener = function (this: typeof win, ...args: Parameters<typeof addEventListener>) {
+    if (PRESS.includes(args[0])) listening.push(args[0]);
+    addEventListener.apply(this, args);
+  };
+  win.removeEventListener = function (this: typeof win, ...args: Parameters<typeof removeEventListener>) {
+    if (listening.includes(args[0])) listening.splice(listening.indexOf(args[0]), 1);
+    removeEventListener.apply(this, args);
+  };
+  try {
+    await openDialog('export');
+    await tap(button('關閉'));
+    await pause(20);
+    await pressPage(under);
+    await pressPage(under, 100, 100);
+    assert.deepEqual(listening, PRESS, 'a press in that time does not end it');
+    later(500);
+    await pressPage(under, 100, 100);
+    assert.deepEqual(listening, [], 'one after it does, wherever it is');
+  } finally {
+    Object.assign(win, { addEventListener, removeEventListener });
+  }
+  await closePage();
+}
+
+// A press is held whole or not at all: where and when it goes down decides, however long it is then down.
+async function testAPressIsHeldWhole() {
+  await openPage();
+  const under = doc.body.appendChild(doc.createElement('button'));
+  const PLACE = [300, 500] as const;
+  const ELSEWHERE = [400, 500] as const;
+  for (const [what, after, down, up, expected] of [
+    ['down in time and up after it', 400, PLACE, PLACE, DROPPED],
+    ['up in another place', 100, PLACE, ELSEWHERE, DROPPED],
+    ['down in another place and up in this one', 100, ELSEWHERE, PLACE, TAKEN],
+    ['down once the time is over', 500, PLACE, PLACE, TAKEN],
+  ] as const) {
+    await openDialog('export');
+    await tap(button('關閉'), ...PLACE);
+    await pause(20);
+    later(after);
+    assert.deepEqual(await pressPage(under, ...PLACE, slowPress(down, up)), expected, what);
+  }
+
+  // Not a key's click, neither at once nor once a press has been held: no press went down for it.
+  await openDialog('export');
+  await tap(button('關閉'), 0, 0);
+  await pause(20);
+  const byKey = { heard: ['click'], refused: [] as string[] };
+  assert.deepEqual(await pressPage(under, 0, 0, [keyClick()]), byKey);
+  assert.deepEqual(await pressPage(under, 0, 0), DROPPED);
+  assert.deepEqual(await pressPage(under, 0, 0, [keyClick()]), byKey, 'after a press that was held');
+  await closePage();
+}
+
+// Escape, and what the page does by itself (as Nova's answer closes the form), hold no place; neither does a key.
+async function testADialogThatClosesWithoutAPressHoldsNoPlace() {
+  await openPage();
+  const under = doc.body.appendChild(doc.createElement('button'));
+  const cases = [
+    ['Escape', 'import', () => button('附加'), pressEscape],
+    ['the page itself', 'export', () => byTestId('copy-export-button'), () => act(async () => setList(null))],
+  ] as const;
+  for (const [how, which, pressed, close] of cases) {
+    await openDialog(which);
+    await tap(pressed());
+    await pause(10); // What follows comes in a task of its own, as in a browser.
+    await close();
+    assert.ok(dialog() === null, how);
+    assert.deepEqual(await pressPage(under), TAKEN, how);
+  }
+  // A key's click names the corner of the window: by a key, not even that is held.
+  await openDialog('export');
+  await press(named(CLOSE.export), 'keyboard');
+  assert.ok(dialog() === null);
+  assert.deepEqual(await pressPage(under, 0, 0), TAKEN, 'by a key');
   await closePage();
 }
 
@@ -631,6 +1016,18 @@ const scenarios = [
   testAHeldEnterDoesOneThing,
   testItKeepsToThePartOfTheWindowThatCanBeSeen,
   testThePageKeepsTheRoomOfItsScrollbar,
+  testADialogOverAnother,
+  testADroppedPressMovesNoFocus,
+  testAPressInANewDialogIsDroppedWhole,
+  testASecondPressWhereADialogClosed,
+  testOnlyAPressInThatPlaceIsHeld,
+  testTheHoldEnds,
+  testAPressIsHeldWhole,
+  testADialogThatClosesWithoutAPressHoldsNoPlace,
+  testANewDialogTakesNoPress,
+  testAPressCountsFromWhenItWasMade,
+  testEscapeAndTypingInTheFirstHalfSecond,
+  testADialogThatTheBrowserCloses,
   testTheModeIsASegmentedGroup,
   testTheFieldAndThePreview,
   testTheStatusSaysWhatIsReplaced,
@@ -657,5 +1054,5 @@ if (failed > 0) {
   console.error(`${failed} of ${scenarios.length} scenarios of the dialogs failed`);
   process.exitCode = 1;
 } else {
-  console.log(`✓ the two dialogs open modal, focus what one comes for, close by Escape, × and a press on the dim alone, give the focus back where it was, keep to the part of the window that can be seen, keep the room of the page's scrollbar; the import previews what it reads and says when it reads nothing and what it replaces, the export reads back and says when it copied and when it could not (${scenarios.length} scenarios)`);
+  console.log(`✓ the two dialogs open modal, focus what one comes for, take no press and no wish to close in their first half second while typing goes on, hold the place of the press that closed them for as long, close by Escape, × and a press on the dim alone, give the focus back where it was, keep to the part of the window that can be seen, keep the room of the page's scrollbar; the import previews what it reads and says when it reads nothing and what it replaces, the export reads back and says when it copied and when it could not (${scenarios.length} scenarios)`);
 }

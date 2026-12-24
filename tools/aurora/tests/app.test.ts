@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createElement, Profiler, StrictMode, act } from 'react';
 import { Window } from 'happy-dom';
+import { later } from './clock';
 
 // A video in the whole app, from loading it to leaving it and coming back: its list is not lost on the way unless
 // someone says so, what speaks of it goes with it, and what does not (the VTuber, the address) stays. In between, the
@@ -37,7 +38,7 @@ const NOVA: Record<string, Answer> = {
   '/vod/api/video-info': (url) => json({ title: `【歌回】${url.searchParams.get('url')}`, thumbnail: '', date: '' }),
   '/vod/api/check': (url) => json({ exists: true, archived: url.searchParams.get('streamer_slug') === 'mizuki' }),
   '/vod/api/current': () => json({ archived: false, text: '' }),
-  '/vod/api/submit': () => json({ id: 'vod-1', kind: 'correction' }, 201),
+  '/vod/api/submit': () => json({ id: 'vod-0123abcd', kind: 'correction' }, 201),
 };
 let answers = NOVA;
 let requests: Array<{ path: string; signal: AbortSignal | null }> = [];
@@ -138,7 +139,8 @@ const savedText = () => need('[aria-live="polite"]').textContent;
 const SAVED = '已自動存在這個瀏覽器';
 const REFUSED = '這個瀏覽器無法自動保存，離開前請先匯出文字。';
 const importDialog = () => get('[data-testid="paste-import-textarea"]');
-const answer = () => container.textContent!.includes('修正已送出！ID: vod-1');
+const REFUSAL = '提交太頻繁了';
+const answer = () => container.textContent!.includes(REFUSAL);
 /** The names in the song list. The selected row has its own in a field. */
 const rows = () => Array.from(container.querySelectorAll('[data-testid="song-row"]'), (row) => (
   row.querySelector('input')?.value ?? /Song \w/.exec(row.textContent!)?.[0]
@@ -151,7 +153,7 @@ const click = (element: HTMLElement) => act(async () => element.click());
 /** As Chrome does it: the press puts the focus on the button, then comes the click, whose `detail` is 0 for a key. */
 const pressWith = (device: 'pointer' | 'keyboard', element: HTMLElement) => act(async () => {
   element.focus();
-  element.dispatchEvent(new win.MouseEvent('click', { bubbles: true, detail: device === 'pointer' ? 1 : 0 }) as unknown as Event);
+  element.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, detail: device === 'pointer' ? 1 : 0 }) as unknown as Event);
 });
 /** A key goes to whatever has the focus; whether its default action was taken away. */
 async function type(key: string, init: Record<string, unknown> = {}): Promise<boolean> {
@@ -168,7 +170,21 @@ const press = (label: string) => click(button(label));
 const question = () => get('[role="alertdialog"]');
 /** What the page asks, or null. */
 const asked = () => question() && question()!.querySelector('p')!.textContent;
-const reply = (label: string) => click(button(label, question()!));
+/** Answers what the page asks, once it takes presses. */
+const reply = (label: string) => {
+  later();
+  return click(button(label, question()!));
+};
+/** Sends the list and closes the form while it is out; Nova then refuses it, which the page says under the head. */
+async function submitAndBeRefusedAfterTheFormClosed() {
+  let release!: (response: Response) => void;
+  answers = { ...answers, '/vod/api/submit': () => new Promise<Response>((resolve) => { release = resolve; }) };
+  await click(need('[data-testid="submit-to-nova-button"]'));
+  later();
+  await press('確認提交');
+  await press('取消');
+  await act(async () => release(json({ error: REFUSAL }, 429)));
+}
 const CLEAR = '確定要清除所有歌曲嗎？此操作無法復原。';
 const REPLACE = '要用目前歌單取代編輯器裡的內容嗎？';
 const LEAVE = '這份歌單沒有存進瀏覽器，換影片後就不見了。要換嗎？';
@@ -188,6 +204,8 @@ async function loadVideo(address: string) {
 const choose = (slug: string) => enter(picker(), slug, 'change');
 async function importList(...names: string[]) {
   await click(need('[data-testid="import-button"]'));
+  // A dialog takes presses once it has been there a while.
+  later();
   await enter(need('[data-testid="paste-import-textarea"]'), names.map((name, index) => `0:0${index + 1}:00 ${name} / Artist`).join('\n'), 'input');
   await click(need('[data-testid="import-confirm-button"]'));
   assert.deepEqual(rows(), names);
@@ -235,7 +253,7 @@ async function aListIsSavedAsThePageGoes() {
 }
 
 async function whatSpeaksOfTheVideoGoesWithIt() {
-  const submitDialog = () => Array.from(container.querySelectorAll('h3')).some((heading) => heading.textContent === '提交到 Nova');
+  const submitDialog = () => Array.from(container.querySelectorAll('h2')).some((heading) => heading.textContent === '提交到 Nova');
   const note = () => get('[data-testid="load-current-message"]')?.textContent;
   await openApp();
   await loadVideo(ADDRESS);
@@ -259,8 +277,7 @@ async function whatSpeaksOfTheVideoGoesWithIt() {
   await press('載入');
   assert.ok(!submitDialog());
 
-  await click(need('[data-testid="submit-to-nova-button"]'));
-  await press('確認提交');
+  await submitAndBeRefusedAfterTheFormClosed();
   assert.ok(answer());
   await press('換一部影片');
   await loadVideo(OTHER_ADDRESS);
@@ -658,6 +675,60 @@ async function theKeysWorkAfterAPressInTheList() {
   assert.deepEqual(stamps(), ['0:01:00', '0:02:00'], 'and after the buttons under the list');
 }
 
+// Everything that the workspace shows, pressed once with the pointer: then the keys are the page's again, or the focus is
+// where one types, chooses or answers. A control that is added and keeps it leaves Space with a button, and fails here.
+async function noPressLeavesTheFocusOnAControl() {
+  const open = async () => {
+    await openApp();
+    await loadVideo(ADDRESS);
+    await choose('mizuki');
+    await importList('Song A', 'Song B');
+  };
+  /** Each by its name, and by a number besides where several have the same. */
+  const controls = () => {
+    const found = new Map<string, HTMLElement>();
+    for (const control of container.querySelectorAll<HTMLElement>('button, select, a[target="_blank"]')) {
+      if (control.closest('[hidden]')) continue;
+      const name = control.getAttribute('aria-label') ?? control.textContent!.trim();
+      let key = name;
+      for (let number = 2; found.has(key); number += 1) key = `${name} (${number})`;
+      found.set(key, control);
+    }
+    return found;
+  };
+  await open();
+  await clock(); // The timeline has its songs once the length of the video is known.
+  const names = Array.from(controls().keys());
+  await closeApp();
+  for (const name of ['深色', '前往 Prism (2)', '選單', '選擇 VTuber', '在 Prism 中查看', '第 1 首 Song A，0:01:00 到 0:02:00', '設定結束 m', '貼上匯入', '刪除']) {
+    assert.ok(names.includes(name), `${name} is there`);
+  }
+
+  const keepers: string[] = [];
+  for (const name of names) {
+    await open();
+    if (!controls().has(name)) await clock();
+    const control = controls().get(name)!;
+    assert.ok(!(control as HTMLButtonElement).disabled, `${name} can be pressed`);
+    await act(async () => {
+      control.dispatchEvent(new win.PointerEvent('pointerdown', { bubbles: true }) as unknown as Event);
+      control.dispatchEvent(new win.MouseEvent('mousedown', { bubbles: true }) as unknown as Event);
+    });
+    if (control === picker()) {
+      control.focus();
+      await choose('ichii');
+    } else {
+      await pressWith('pointer', control);
+    }
+    const focused = doc.activeElement!;
+    const isAtHome = focused === doc.body || focused.matches('input, textarea') || focused.closest('dialog, [role="alertdialog"]') !== null
+      || (name === '選單' && focused.closest('#nav-sheet') !== null);
+    if (!isAtHome) keepers.push(name);
+    await closeApp();
+  }
+  assert.deepEqual(keepers, [], 'what keeps the focus');
+}
+
 // A text pasted for one video would replace the list of the next.
 async function theImportStartsAnewWithAnotherVideo() {
   const open = async () => {
@@ -741,6 +812,7 @@ async function aBrowserThatRefusesToSaveSaysSo() {
   for (const cancel of [() => type('Escape'), () => pressWith('pointer', button('取消', question()!))]) {
     await pressWith('pointer', button('換一部影片'));
     assert.equal(asked(), LEAVE);
+    later();
     await cancel();
     assert.equal(asked(), null);
     assert.ok(doc.activeElement === doc.body, 'after a click it is on the page, where the keys work');
@@ -818,8 +890,7 @@ async function aListTheBrowserRefusesKeepsItsVideo() {
   await loadVideo(ADDRESS);
   await choose('mizuki');
   await importList('Song A');
-  await click(need('[data-testid="submit-to-nova-button"]'));
-  await press('確認提交');
+  await submitAndBeRefusedAfterTheFormClosed();
   player.time = 83;
   await player.plays();
   await settle();
@@ -839,7 +910,12 @@ async function aListTheBrowserRefusesKeepsItsVideo() {
   assert.deepEqual(rows(), ['Song A', 'Song B'], 'with its list');
   assert.ok(region === need('[aria-live="polite"]'), 'in the region that was there before');
   assert.ok(importDialog(), 'the open dialog stays');
+  // Nova's answer is not shown behind it, and is there once it closes.
+  assert.ok(!answer());
+  later();
+  await click(need('[aria-label="關閉匯入時間戳對話框"]'));
   assert.ok(answer(), "Nova's last answer, too");
+  await click(need('[data-testid="import-button"]'));
   assert.ok(get('[data-testid="toggle-play-button"] .lucide-pause'), 'the player plays on');
   assert.equal(timer(), '0:01:23');
   assert.equal(readout(), '0:01:23 / 2:10:00');
@@ -868,7 +944,7 @@ async function nothingUnderADialogOrTheSheetTakesAKey() {
   const covers: Array<[what: string, open: () => Promise<unknown>, close: () => Promise<unknown>]> = [
     ['貼上匯入', () => click(need('[data-testid="import-button"]')), cancel],
     ['匯出文字', () => click(need('[data-testid="export-button"]')), cancel],
-    ['提交到 Nova', () => click(need('[data-testid="submit-to-nova-button"]')), () => pressIn('[data-covers-page]:not(#nav-sheet)', '取消')],
+    ['提交到 Nova', () => click(need('[data-testid="submit-to-nova-button"]')), () => pressIn('dialog', '取消')],
     // The sheet closes by its own Escape, the one that the question must not hear.
     ['the 選單 sheet', () => click(need('button.menu-btn')), async () => assert.ok(need('#nav-sheet').hidden, 'the sheet is closed')],
   ];
@@ -882,6 +958,7 @@ async function nothingUnderADialogOrTheSheetTakesAKey() {
     assert.deepEqual([rows(), player.time], [['Song A', 'Song B'], 500], what);
     await escape();
     assert.equal(asked(), CLEAR, `${what}: the question under it hears no Escape`);
+    later();
     await close();
     // A key that is held closes one thing: its repeats answer nothing.
     await escape({ repeat: true });
@@ -908,6 +985,7 @@ const scenarios = [
   theKeysWorkAfterAVTuberIsChosen,
   theKeysWorkAfterAPressAroundTheWorkbench,
   theKeysWorkAfterAPressInTheList,
+  noPressLeavesTheFocusOnAControl,
   theImportStartsAnewWithAnotherVideo,
   theSongsComeAfterTheWorkbench,
   theHeadSaysWhatIsKnown,

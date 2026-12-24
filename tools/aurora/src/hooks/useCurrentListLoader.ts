@@ -21,7 +21,7 @@ interface UseCurrentListLoaderOptions {
 /**
  * 載入目前歌單: put the archived VOD's public song list into the editor, ready to be corrected.
  * `loading` is true until the list is there, `waits` until the load is over: before that no other one begins.
- * `message` says why nothing was loaded; it goes away by itself like the submit banner does.
+ * `message` says why nothing was loaded. It goes by itself after 8 s, with the next load, or with another video or VTuber.
  * The list goes into the editor with its revision, for the streamer and the video id it was loaded for, and the editor
  * keeps that revision with the video's session (useAuroraSongEditor). The next list loaded replaces it; a declined
  * replace and a failed or stale load hand the editor nothing, so it stays; a load that finds no list has the editor

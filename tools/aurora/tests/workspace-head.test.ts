@@ -139,7 +139,16 @@ function testSubmit() {
     const refused = submit(props);
     assert.deepEqual([refused.disabled, refused.title], [true, missing]);
   }
-  assert.equal(submit({ submitting: true }).disabled, true, 'a send is out');
+  // While a submission is out it waits without being disabled, so that the focus can come back to it.
+  const waiting = submit({ submitting: true });
+  assert.deepEqual([waiting.disabled, waiting.getAttribute('aria-disabled')], [false, 'true'], 'a send is out');
+  assert.equal(button.getAttribute('aria-disabled'), null);
+  // With the form closed only the button says so. An unseen copy of the longer label keeps its width.
+  assert.equal(waiting.textContent, '提交中...', 'in words');
+  for (const found of [button, waiting]) {
+    const box = find(found, '[data-room="提交到 Nova"]');
+    assert.ok(box.classList.contains('after:invisible') && box.classList.contains('after:content-[attr(data-room)]'));
+  }
 }
 
 testPicker();

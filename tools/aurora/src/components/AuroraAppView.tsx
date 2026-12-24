@@ -4,8 +4,10 @@ import type { AuroraSongEditorController } from '../hooks/useAuroraSongEditor';
 import type { ConfirmController } from '../hooks/useConfirm';
 import type { CurrentListLoaderController } from '../hooks/useCurrentListLoader';
 import type { NovaSubmissionController } from '../hooks/useNovaSubmission';
+import { streamerName } from '../lib/nova';
 import AuroraFooter from './AuroraFooter';
 import AuroraLanding from './AuroraLanding';
+import AuroraReceipt from './AuroraReceipt';
 import AuroraStampConsole from './AuroraStampConsole';
 import AuroraTimeline from './AuroraTimeline';
 import AuroraTopBar from './AuroraTopBar';
@@ -13,6 +15,7 @@ import ExportModal from './ExportModal';
 import PasteImportModal from './PasteImportModal';
 import ShortcutHints from './ShortcutHints';
 import SongCard from './SongCard';
+import SubmitDialog, { SubmitStatusBanner } from './SubmitDialog';
 import WorkspaceHead, { type StreamerSelection } from './WorkspaceHead';
 import { YouTubeEmbed, type YouTubeEmbedHandle } from './YouTubeEmbed';
 
@@ -100,46 +103,6 @@ function AuroraWorkbench({ videoId, player, editor }: WorkbenchProps) {
   );
 }
 
-interface SubmitStatusBannerProps {
-  status: NovaSubmissionController['status'];
-  /** Whether the answer shows here; where it does not, the live region stays mounted, empty. */
-  shown: boolean;
-  className?: string;
-}
-
-// Each answer's colours. A notice (the list repeats the archived one, nothing to fix) is amber like Nova's own
-// warning for it, not an error's red, and it does not interrupt as an alert does.
-const STATUS_TONES = {
-  success: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400',
-  notice: 'bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300',
-  error: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-400',
-} as const;
-
-// Nova's answer to a submission, shown where the curator is looking: in the modal while it is open (the head
-// with its button is behind the backdrop), under the head once it is closed. A screen reader may not announce
-// a live region that mounts with its text already in it, so a success or a notice fills a polite region that is
-// mounted before the answer arrives: the modal's mounts with the modal, the head's stays mounted while the
-// modal is open, so a success that closes the modal fills it. An error is an alert, announced as it appears.
-function SubmitStatusBanner({ status, shown, className = '' }: SubmitStatusBannerProps) {
-  const answer = shown ? status : null;
-  return (
-    <>
-      <div role="status">
-        {answer && answer.type !== 'error' && (
-          <div className={`text-[13px] px-3 py-2 rounded-lg ${STATUS_TONES[answer.type]} ${className}`}>
-            {answer.message}
-          </div>
-        )}
-      </div>
-      {answer?.type === 'error' && (
-        <div role="alert" className={`text-[13px] px-3 py-2 rounded-lg ${STATUS_TONES.error} ${className}`}>
-          {answer.message}
-        </div>
-      )}
-    </>
-  );
-}
-
 interface WorkspaceProps {
   videoId: string;
   archived: ArchivedCheck;
@@ -173,90 +136,40 @@ function AuroraWorkspace(props: WorkspaceProps) {
   );
 }
 
-interface SubmitModalProps {
+interface NovaSubmissionViewProps {
   streamer: StreamerSelection;
+  videoId: string | null;
   editor: AuroraSongEditorController;
   submission: NovaSubmissionController;
 }
 
-function NovaSubmitModal({ streamer, editor, submission }: SubmitModalProps) {
-  if (!submission.isOpen) return null;
+// The form of 提交到 Nova, and the receipt that takes its place once Nova has the submission. The receipt comes also when
+// the form was closed meanwhile, or the video left.
+function NovaSubmissionDialog({ streamer, videoId, editor, submission }: NovaSubmissionViewProps) {
+  const { receipt } = submission;
 
-  const streamerName = streamer.options.find((option) => option.slug === streamer.selected)?.display_name
-    ?? streamer.selected;
-  const songCount = editor.songs.filter((song) => song.name.trim() !== '').length;
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm" data-covers-page>
-      <button
-        type="button"
-        className="absolute inset-0"
-        onClick={submission.close}
-        aria-label="關閉提交到 Nova 對話框"
+  if (receipt) {
+    return (
+      <AuroraReceipt
+        id={receipt.id}
+        correction={receipt.correction}
+        vtuberName={receipt.vtuberName}
+        videoTitle={receipt.videoName}
+        songCount={receipt.songCount}
+        onClose={submission.dismissReceipt}
       />
-      <div
-        className="relative mx-4 w-full max-w-sm rounded-2xl border border-[var(--border-default)] p-5 shadow-xl"
-        style={{ background: 'var(--bg-surface)' }}
-      >
-        <h3 className="text-[15px] font-semibold mb-2 text-[var(--text-primary)]">提交到 Nova</h3>
-        <p className="text-[13px] text-[var(--text-secondary)] mb-1">
-          VTuber: <strong>{streamerName}</strong>
-        </p>
-        <p className="text-[13px] text-[var(--text-secondary)] mb-4">
-          {songCount} 首歌曲的時間戳
-        </p>
-
-        <div className="flex flex-col gap-3 mb-4">
-          <div>
-            <label htmlFor="aurora-submit-stream-date" className="block text-[13px] text-[var(--text-secondary)] mb-1">
-              直播日期
-            </label>
-            <input
-              id="aurora-submit-stream-date"
-              type="date"
-              value={submission.streamDate}
-              onChange={(event) => submission.setStreamDate(event.target.value)}
-              className="w-full rounded-lg border border-[var(--border-default)] bg-white/60 dark:bg-white/[0.06] px-3 py-1.5 text-[13px] outline-none focus:border-[var(--accent-purple)]"
-            />
-          </div>
-          <div>
-            <label htmlFor="aurora-submit-note" className="block text-[13px] text-[var(--text-secondary)] mb-1">
-              備註（選填）
-            </label>
-            <input
-              id="aurora-submit-note"
-              type="text"
-              value={submission.note}
-              onChange={(event) => submission.setNote(event.target.value)}
-              placeholder="任何補充說明（選填）"
-              className="w-full rounded-lg border border-[var(--border-default)] bg-white/60 dark:bg-white/[0.06] px-3 py-1.5 text-[13px] outline-none focus:border-[var(--accent-purple)] placeholder:text-[var(--text-tertiary)]"
-            />
-          </div>
-        </div>
-
-        <div className="flex justify-center mb-4">
-          <div ref={submission.turnstileContainerRef} />
-        </div>
-
-        <SubmitStatusBanner status={submission.status} shown className="mb-4" />
-
-        <div className="flex gap-2">
-          <button
-            onClick={submission.close}
-            className="flex-1 px-4 py-2 rounded-lg bg-white/60 dark:bg-white/[0.06] border border-[var(--border-default)] text-[var(--text-secondary)] text-[13px] font-medium hover:bg-white/80 dark:hover:bg-white/[0.10]"
-          >
-            取消
-          </button>
-          <button
-            onClick={submission.submit}
-            disabled={!submission.turnstileToken || submission.submitting}
-            className="flex-1 px-4 py-2 rounded-lg bg-emerald-500 dark:bg-emerald-600 text-white text-[13px] font-medium hover:opacity-90 disabled:opacity-40"
-          >
-            {submission.submitting ? '提交中...' : '確認提交'}
-          </button>
-        </div>
-      </div>
-    </div>
+    );
+  }
+  if (!submission.isOpen || !videoId) return null;
+  const songCount = editor.songs.filter((song) => song.name.trim() !== '').length;
+  return (
+    <SubmitDialog
+      submission={submission}
+      vtuberName={streamerName(streamer.options, streamer.selected)}
+      videoId={videoId}
+      songCount={songCount}
+      namelessCount={editor.songs.length - songCount}
+    />
   );
 }
 
@@ -270,6 +183,9 @@ export default function AuroraAppView({
   currentList,
   confirm,
 }: AuroraAppViewProps) {
+  // Behind a modal dialog an answer is neither seen nor heard: the page shows it once none is open.
+  const dialogOpen = dialogs.active !== null || submission.isOpen || submission.receipt !== null;
+
   return (
     // With #root set aside (globals.css), these are the flex items of <body class="studio-page">.
     <>
@@ -292,7 +208,7 @@ export default function AuroraAppView({
                 onLeaveVideo={video.onLeave}
                 onSubmit={submission.open}
               />
-              <SubmitStatusBanner status={submission.status} shown={!submission.isOpen} className="mt-3" />
+              <SubmitStatusBanner status={submission.status} shown={!dialogOpen} className="mt-3" />
             </div>
             <AuroraWorkspace
               videoId={video.id}
@@ -305,7 +221,10 @@ export default function AuroraAppView({
             />
           </>
         ) : (
-          <AuroraLanding video={video} />
+          <AuroraLanding video={video}>
+            {/* The answer to a submission whose video has been left shows here. */}
+            <SubmitStatusBanner status={submission.status} shown={!dialogOpen} className="max-w-[672px]" />
+          </AuroraLanding>
         )}
       </main>
       <AuroraFooter />
@@ -327,7 +246,7 @@ export default function AuroraAppView({
         songs={editor.songs}
         vodUrl={video.url || (video.id ? `https://youtube.com/watch?v=${video.id}` : '')}
       />
-      <NovaSubmitModal streamer={streamer} editor={editor} submission={submission} />
+      <NovaSubmissionDialog streamer={streamer} videoId={video.id} editor={editor} submission={submission} />
     </>
   );
 }

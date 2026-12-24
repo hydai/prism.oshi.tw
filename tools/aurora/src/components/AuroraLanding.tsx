@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 interface LandingVideo {
   url: string;
@@ -8,7 +8,8 @@ interface LandingVideo {
   onLoad: () => boolean;
 }
 
-export default function AuroraLanding({ video }: { video: LandingVideo }) {
+/** The first screen: the address of the video, and under its card what is passed as children. */
+export default function AuroraLanding({ video, children }: { video: LandingVideo; children?: ReactNode }) {
   const fieldRef = useRef<HTMLInputElement>(null);
   // How often an address was refused, as the message's key: a screen reader says the same words again only when they are
   // inserted anew.
@@ -73,6 +74,7 @@ export default function AuroraLanding({ video }: { video: LandingVideo }) {
           )}
         </div>
       </div>
+      {children}
     </>
   );
 }

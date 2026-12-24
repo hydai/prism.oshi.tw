@@ -5,7 +5,7 @@ import {
   loadNovaStreamers,
   loadNovaVideoInfo,
   NOVA_ORIGIN,
-  submitResultMessage,
+  submitOutcome,
 } from '../src/lib/nova';
 import { TURNSTILE_SITE_KEY } from '../src/lib/origins';
 
@@ -35,7 +35,7 @@ async function main(): Promise<void> {
   });
 
   assert.equal(requestedUrl, 'https://nova.oshi.tw/vod/api/streamers');
-  assert.equal(requestedSignal, controller.signal);
+  assert.ok(requestedSignal === controller.signal, 'the request gets the signal that cancels it');
   assert.equal(streamers[0]?.slug, 'mizuki');
 
   await assert.rejects(
@@ -60,7 +60,7 @@ async function main(): Promise<void> {
     },
   );
   assert.equal(infoUrl, 'https://nova.oshi.tw/vod/api/video-info?url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DqgMiX4lw2TQ');
-  assert.equal(infoSignal, controller.signal);
+  assert.ok(infoSignal === controller.signal, 'the request gets the signal that cancels it');
   assert.deepEqual(videoInfo, { title: '【歌回】唱歌', date: '2026-08-13' });
 
   for (const [body, expected] of [
@@ -101,7 +101,7 @@ async function main(): Promise<void> {
     currentUrl,
     'https://nova.oshi.tw/vod/api/current?streamer_slug=mizuki&url=https%3A%2F%2Fyoutu.be%2Fx',
   );
-  assert.equal(currentSignal, controller.signal);
+  assert.ok(currentSignal === controller.signal, 'the request gets the signal that cancels it');
   assert.deepEqual(archived, { archived: true, text: archivedText, revision }, 'the list comes with its revision');
 
   const notArchived = await loadNovaCurrentList(
@@ -154,7 +154,7 @@ async function main(): Promise<void> {
     true,
   );
   assert.equal(checkUrl, 'https://nova.oshi.tw/vod/api/check?streamer_slug=mizuki&url=https%3A%2F%2Fyoutu.be%2Fx');
-  assert.equal(checkSignal, controller.signal);
+  assert.ok(checkSignal === controller.signal, 'the request gets the signal that cancels it');
   // Submitted but not archived yet: `exists` is about the submissions, too.
   assert.equal(
     await loadNovaArchived('mizuki', 'https://youtu.be/x', controller.signal, async () => jsonResponse({ exists: true, archived: false, count: 1 })),
@@ -173,41 +173,46 @@ async function main(): Promise<void> {
     /status 500/,
   );
 
+  // A 201 is a receipt, which shows the id and links to it: Nova has the submission.
+  assert.deepEqual(submitOutcome(201, { id: 'vod-0123abcd', kind: 'new' }), { type: 'receipt', id: 'vod-0123abcd', correction: false });
+  assert.deepEqual(submitOutcome(201, { id: 'vod-89abcdef', kind: 'correction' }), { type: 'receipt', id: 'vod-89abcdef', correction: true });
+  // A Nova that names no kind has taken a new submission.
+  assert.deepEqual(submitOutcome(201, { id: 'vod-0123abcd' }), { type: 'receipt', id: 'vod-0123abcd', correction: false });
+  const failed = { type: 'error', message: '提交失敗，請稍後再試' };
+  // Whatever Nova gives as the id is shown: a second attempt would send the list a second time.
+  for (const id of ['vod-7', 'sub-0123abcd', 'vod-0123ABCD', 'x', ' ', 'vod-0123abcd?x']) {
+    assert.deepEqual(submitOutcome(201, { id }), { type: 'receipt', id, correction: false }, JSON.stringify(id));
+  }
+  // Only a 201 without one is a failure.
+  for (const body of [{ id: '' }, { id: ['vod-0123abcd'] }, { id: 7 }, { id: null }, {}, null, 'vod-0123abcd']) {
+    assert.deepEqual(submitOutcome(201, body), failed, JSON.stringify(body));
+  }
+  // Only a 201 is a receipt.
+  assert.deepEqual(submitOutcome(200, { id: 'vod-0123abcd' }), failed);
   assert.deepEqual(
-    submitResultMessage(201, { id: 'vod-1', kind: 'correction' }),
-    { type: 'success', message: '修正已送出！ID: vod-1' },
-  );
-  assert.deepEqual(
-    submitResultMessage(201, { id: 'vod-2', kind: 'new' }),
-    { type: 'success', message: '提交成功！ID: vod-2' },
-  );
-  assert.deepEqual(
-    submitResultMessage(422, { error: 'no_changes' }),
+    submitOutcome(422, { error: 'no_changes' }),
     { type: 'notice', message: '與目前歌單相同，沒有需要修正的地方' },
   );
-  assert.deepEqual(
-    submitResultMessage(500, {}),
-    { type: 'error', message: '提交失敗，請稍後再試' },
-  );
+  assert.deepEqual(submitOutcome(500, {}), failed);
   // The server's own words win over the fallback, and only no_changes is special on a 422.
   assert.deepEqual(
-    submitResultMessage(400, { error: '歌曲 "X" 的開始時間格式無效' }),
+    submitOutcome(400, { error: '歌曲 "X" 的開始時間格式無效' }),
     { type: 'error', message: '歌曲 "X" 的開始時間格式無效' },
   );
   assert.deepEqual(
-    submitResultMessage(422, { error: 'something_else' }),
+    submitOutcome(422, { error: 'something_else' }),
     { type: 'error', message: 'something_else' },
   );
   // The list changed after it was loaded: an error that asks for a reload, and says the reload replaces the editor.
   assert.deepEqual(
-    submitResultMessage(409, { error: 'list_changed' }),
+    submitOutcome(409, { error: 'list_changed' }),
     { type: 'error', message: '目前歌單在你載入之後更新過了。請按「載入目前歌單」重新載入（會取代編輯器裡的內容），再修正一次。' },
   );
   // Only list_changed is special on a 409.
-  assert.deepEqual(submitResultMessage(409, { error: 'something_else' }), { type: 'error', message: 'something_else' });
+  assert.deepEqual(submitOutcome(409, { error: 'something_else' }), { type: 'error', message: 'something_else' });
   // A body that is not an object (or an error that is not text) falls back instead of throwing.
-  assert.deepEqual(submitResultMessage(502, null), { type: 'error', message: '提交失敗，請稍後再試' });
-  assert.deepEqual(submitResultMessage(500, { error: 42 }), { type: 'error', message: '提交失敗，請稍後再試' });
+  assert.deepEqual(submitOutcome(502, null), failed);
+  assert.deepEqual(submitOutcome(500, { error: 42 }), failed);
 
   console.log('✓ Aurora loads the current song list, asks whether a video is archived and words every submit answer');
 }

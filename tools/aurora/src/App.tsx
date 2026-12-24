@@ -6,7 +6,7 @@ import { useAuroraSongEditor } from './hooks/useAuroraSongEditor';
 import { useConfirm, type Question } from './hooks/useConfirm';
 import { useCurrentListLoader } from './hooks/useCurrentListLoader';
 import { useNovaSubmission } from './hooks/useNovaSubmission';
-import { loadNovaStreamers, type StreamerOption } from './lib/nova';
+import { loadNovaStreamers, streamerName, type StreamerOption } from './lib/nova';
 import { pushRecentVideo } from './lib/recent';
 import { extractVideoId, validateYoutubeUrl } from './lib/utils';
 import { isPageCovered } from './lib/workbench';
@@ -47,6 +47,7 @@ export function App() {
   const editor = useAuroraSongEditor(videoId, playerRef);
   const submission = useNovaSubmission({
     selectedStreamer,
+    vtuberName: streamerName(streamers, selectedStreamer),
     songs: editor.songs,
     videoId,
     vodUrl,

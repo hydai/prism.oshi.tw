@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { createElement, useEffect, act, type ComponentProps } from 'react';
 import { Window } from 'happy-dom';
+import { later } from './clock';
 
-// What the page asks in place of the browser's own dialogs: a question that takes the focus on the safe answer, can be
-// answered from anywhere with Escape, and gives the focus back; and never more than one of them.
+// What the page asks in place of the browser's own dialogs: a question that takes the focus on the safe answer, takes no
+// press in its first half second, can be answered from anywhere with Escape, and gives the focus back; and never more
+// than one of them.
 
 const win = new Window({ url: 'http://localhost/' });
 for (const [name, value] of Object.entries({ window: win, document: win.document, navigator: win.navigator, HTMLElement: win.HTMLElement, Element: win.Element, Node: win.Node, IS_REACT_ACT_ENVIRONMENT: true })) {
@@ -35,10 +37,36 @@ const button = (label: string) => {
   assert.ok(found, `the question has a ${label} button`);
   return found;
 };
-/** As Chrome does it: the press puts the focus on the button, then comes the click, whose `detail` is 0 for a key. */
+const mouse = (type: 'mousedown' | 'click', detail = 1) => new win.MouseEvent(type, { bubbles: true, cancelable: true, detail }) as unknown as Event;
+/**
+ * As Chrome does it: the press puts the focus on the button, then comes the click, whose `detail` is 0 for a key. It comes
+ * a while after the last one, when the question takes it.
+ */
 const press = (element: HTMLElement, device: 'pointer' | 'keyboard') => act(async () => {
+  later();
   element.focus();
-  element.dispatchEvent(new win.MouseEvent('click', { bubbles: true, detail: device === 'pointer' ? 1 : 0 }) as unknown as Event);
+  element.dispatchEvent(mouse('click', device === 'pointer' ? 1 : 0));
+});
+const pointerDown = (element: HTMLElement) => element.dispatchEvent(new win.PointerEvent('pointerdown', { bubbles: true }) as unknown as Event);
+/** One that is refused leaves the focus where it is. */
+const mouseDown = (element: HTMLElement) => {
+  const down = mouse('mousedown');
+  element.dispatchEvent(down);
+  if (!down.defaultPrevented) element.focus();
+};
+/** A press with the pointer in its parts, down for `held` ms. */
+const tap = (element: HTMLElement, held = 0) => act(async () => {
+  pointerDown(element);
+  mouseDown(element);
+  later(held);
+  element.dispatchEvent(mouse('click'));
+});
+/** A finger that goes down on one button and slides onto another in `held` ms: as it goes up, that one gets the rest. */
+const slide = (from: HTMLElement, to: HTMLElement, held: number) => act(async () => {
+  pointerDown(from);
+  later(held);
+  mouseDown(to);
+  to.dispatchEvent(mouse('click'));
 });
 /** A key goes to whatever has the focus; whether its default action was taken away. */
 async function type(key: string, init: Record<string, unknown> = {}): Promise<boolean> {
@@ -91,6 +119,46 @@ async function testConfirm() {
   await press(button('取消'), 'pointer');
   assert.deepEqual(answers, ['yes', 'no']);
   await close();
+}
+
+// It comes up beside the pointer, and the page scrolls to it: the second press of a double one could be its answer.
+async function testTakesNoPressInItsFirstHalfSecond() {
+  for (const [label, answer] of [['清除', 'yes'], ['取消', 'no']] as const) {
+    const first = await open();
+    await tap(button(label));
+    later(499);
+    await tap(button(label), 200);
+    assert.deepEqual(first.answers, [], `${label}: when it goes down counts, however long it is then down`);
+    assert.ok(doc.activeElement === button('取消'), `${label}: and it does not move the focus`);
+    await tap(button(label));
+    assert.deepEqual(first.answers, [answer], `${label}: one that goes down after that answers`);
+    await first.close();
+
+    // So it is for one that goes down beside the question, on the button that asked, and comes up on an answer.
+    const second = await open();
+    later(499);
+    await slide(asker, button(label), 200);
+    assert.deepEqual(second.answers, [], `${label}: down beside it in that time, it does nothing`);
+    assert.ok(doc.activeElement === button('取消'), `${label}: nor does it move the focus`);
+    await second.close();
+    const third = await open();
+    await tap(button(label));
+    later(500);
+    await slide(asker, button(label), 200);
+    assert.deepEqual(third.answers, [answer], `${label}: down beside it after that, it answers, also when an early one came before it`);
+    await third.close();
+
+    // A finger that was down before the question came has no pointerdown since then, and Enter has none.
+    const fourth = await open();
+    const clicks = () => act(async () => { for (const detail of [1, 0]) button(label).dispatchEvent(mouse('click', detail)); });
+    later(499);
+    await clicks();
+    assert.deepEqual(fourth.answers, [], `${label}: a click with no pointerdown counts by its own time`);
+    later(1);
+    await clicks();
+    assert.deepEqual(fourth.answers, [answer, answer], label);
+    await fourth.close();
+  }
 }
 
 async function testEscapeAnswersWhereverTheFocusIs() {
@@ -232,9 +300,12 @@ async function testOneQuestionAtATime() {
 
   // The same question once more, from its button: it takes the focus again.
   elsewhere.focus();
+  later();
   const third = await ask({ place: 'video', ...LEAVE });
   assert.deepEqual([second.answer, third.answer], [false, undefined]);
   assert.ok(doc.activeElement === button('取消'));
+  await tap(button('換影片'));
+  assert.equal(third.answer, undefined, 'and has a half second of its own');
   await press(button('換影片'), 'keyboard');
   assert.equal(third.answer, true);
   await act(async () => confirm.answer(true));
@@ -287,6 +358,7 @@ function testNoNativeConfirm() {
 
 await testFocusesCancel();
 await testConfirm();
+await testTakesNoPressInItsFirstHalfSecond();
 await testEscapeAnswersWhereverTheFocusIs();
 await testTheFocusGoesBack();
 await testAHeldEnterAnswersNothing();
@@ -296,4 +368,4 @@ await testAPageThatGoesAnswersNo();
 await testACalledOffQuestionAnswersNo();
 testNoNativeConfirm();
 await win.happyDOM.close();
-console.log('✓ the page asks for itself: one question at a time, with the focus on the safe answer and back where it was after, and Escape, another question, a cancelled load or a closed page all say no');
+console.log('✓ the page asks for itself: one question at a time, with the focus on the safe answer and back where it was after, no press taken in its first half second, and Escape, another question, a cancelled load or a closed page all say no');

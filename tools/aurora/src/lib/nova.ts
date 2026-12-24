@@ -32,6 +32,11 @@ async function requestNovaJson<T>(
   return response.json() as Promise<T>;
 }
 
+/** The VTuber's name, or the slug where the list does not have it. */
+export function streamerName(options: StreamerOption[], slug: string): string {
+  return options.find((option) => option.slug === slug)?.display_name ?? slug;
+}
+
 function isStreamerOption(value: unknown): value is StreamerOption {
   if (!value || typeof value !== 'object') return false;
   const streamer = value as Record<string, unknown>;
@@ -123,26 +128,28 @@ export async function loadNovaCurrentList(
   return { archived: data.archived, text: data.text, revision: data.revision ?? null };
 }
 
+/** What Nova did with a submission, as the page goes on from it. */
+export type SubmitOutcome =
+  | { type: 'receipt'; id: string; correction: boolean }
+  | { type: 'notice'; message: string }
+  | { type: 'error'; message: string };
+
 /**
- * What Aurora tells the curator after Nova answers a submission (201, 422 `no_changes`, 409 `list_changed`,
- * or any error). `no_changes` is a notice, not an error: the list repeats the archived one, so there is
- * nothing to fix. `list_changed` is an error: the archived list changed after it was loaded, so the
- * correction has to be made again against a reload.
+ * What Aurora does with Nova's answer to a submission (201, 422 `no_changes`, 409 `list_changed`, or any error).
+ * A 201 is taken: Nova has the submission, and its receipt shows the ID it gave, whatever that looks like, and links to
+ * it, with its own steps for a correction. Only one with no ID counts as a failure: a receipt has nothing to show of it.
+ * `no_changes` is a notice, not an error: the list repeats the archived one, so there is nothing to fix. `list_changed`
+ * is an error: the archived list changed after it was loaded, so the correction has to be made again against a reload.
  */
-export function submitResultMessage(
-  status: number,
-  data: unknown,
-): { type: 'success' | 'notice' | 'error'; message: string } {
+export function submitOutcome(status: number, data: unknown): SubmitOutcome {
   const answer: { id?: unknown; kind?: unknown; error?: unknown } =
     data !== null && typeof data === 'object' ? data : {};
+  const failed = { type: 'error', message: '提交失敗，請稍後再試' } as const;
 
   if (status === 201) {
-    return {
-      type: 'success',
-      message: answer.kind === 'correction'
-        ? `修正已送出！ID: ${answer.id}`
-        : `提交成功！ID: ${answer.id}`,
-    };
+    return typeof answer.id === 'string' && answer.id !== ''
+      ? { type: 'receipt', id: answer.id, correction: answer.kind === 'correction' }
+      : failed;
   }
   if (status === 422 && answer.error === 'no_changes') {
     return { type: 'notice', message: '與目前歌單相同，沒有需要修正的地方' };
@@ -153,8 +160,5 @@ export function submitResultMessage(
       message: '目前歌單在你載入之後更新過了。請按「載入目前歌單」重新載入（會取代編輯器裡的內容），再修正一次。',
     };
   }
-  return {
-    type: 'error',
-    message: typeof answer.error === 'string' && answer.error !== '' ? answer.error : '提交失敗，請稍後再試',
-  };
+  return typeof answer.error === 'string' && answer.error !== '' ? { type: 'error', message: answer.error } : failed;
 }
