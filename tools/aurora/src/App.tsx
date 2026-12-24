@@ -9,6 +9,7 @@ import { useNovaSubmission } from './hooks/useNovaSubmission';
 import { loadNovaStreamers, type StreamerOption } from './lib/nova';
 import { pushRecentVideo } from './lib/recent';
 import { extractVideoId, validateYoutubeUrl } from './lib/utils';
+import { isPageCovered } from './lib/workbench';
 
 // Where the focus is says which keys are left to the page. A field or a choice takes them all, and so does an open
 // question: who is asked about the list does not mean to change it. A button or a link takes only Space.
@@ -130,7 +131,7 @@ export function App() {
 
   const handleShortcutKeyDown = useEffectEvent((event: KeyboardEvent) => {
     // With Ctrl, Cmd or Alt it is a key of the browser: Cmd+F finds.
-    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || isPageCovered()) return;
     // What has the focus by now, not what the key was sent to: the VTuber picker gives it up as it hears the key.
     if (isFocusIn(TAKES_EVERY_KEY) || (event.key === ' ' && isFocusIn(TAKES_SPACE))) return;
     if (event.repeat && ONCE_A_PRESS.has(event.key)) {

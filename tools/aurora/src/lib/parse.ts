@@ -1,3 +1,4 @@
+import type { AuroraSong } from '../components/SongListEditor';
 import { parseSongLine, parseTextToSongs, secondsToTimestamp, type ParsedSong } from '../../../../lib/parse';
 
 export * from '../../../../lib/parse';
@@ -11,6 +12,19 @@ export function toHMS(seconds: number): string {
   const m = Math.floor((seconds % 3600) / 60);
   const s = seconds % 60;
   return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+/**
+ * The list as text that the import reads back: `04. 0:15:00 ~ 0:19:31 歌名 / 原唱` for each song, and without the `~` when
+ * it has no end. formatSongList (lib/parse.ts) writes `~ --:--:--` for that, which the parser takes for a part of the name.
+ * A song with neither a name nor an artist has a line too, but none that is read.
+ */
+export function songListText(songs: ReadonlyArray<Omit<AuroraSong, 'id'>>): string {
+  return songs.map(({ name, artist, startSeconds, endSeconds }, index) => {
+    const number = String(index + 1).padStart(2, '0');
+    const end = endSeconds === null ? '' : ` ~ ${toHMS(endSeconds)}`;
+    return `${number}. ${toHMS(startSeconds)}${end} ${name}${artist && ` / ${artist}`}`;
+  }).join('\n');
 }
 
 /**

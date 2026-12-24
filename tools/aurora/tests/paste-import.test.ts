@@ -155,6 +155,13 @@ assert.deepEqual((editorImports.at(-1)![0] as ParsedSong[]).map(({ songName, sta
   ['Pasted', 100, 300],
 ], 'the import ends it there too: a blank editor row ends nothing');
 
+// 取代 takes every row of the editor with it, one with no name too, and says how many go.
+const said = () => find('dialog [role="status"]').textContent;
+await click(button('取代'));
+await paste('0:01:40 Pasted / p');
+assert.equal(said(), '預覽 — 識別到 1 首歌曲，會取代編輯器裡的 3 首');
+await click(button('附加'));
+
 // Copilot r20: a pasted line with no name is left out of the submission as well, so it ends nothing either. Pasted at
 // 0:01:40 above a nameless line at 0:03:20, with the blank editor row at 0:02:30 between them, the line ends where
 // Named starts: ended at 0:03:20, it would keep that end, since the submission refills an end only from the row right
@@ -179,4 +186,4 @@ assert.deepEqual(previewColumn(2), ['a', 'D / W', 'b'], 'and its artist still sh
 
 await act(async () => root.unmount());
 await win.happyDOM.close();
-console.log('✓ the paste dialog imports into the editor with no revision, in the mode the curator picked, reading the lines in time order, an append filling a missing end from the editor\'s rows; the preview warns about a line with no title');
+console.log('✓ the paste dialog imports into the editor with no revision, in the mode the curator picked, reading the lines in time order, an append filling a missing end from the editor\'s rows; the preview warns about a line with no title and says how many rows a replace takes with it');

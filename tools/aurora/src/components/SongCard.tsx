@@ -130,10 +130,10 @@ export default function SongCard({ editor, archived, currentList, confirm, onOpe
           <h2 id={headingId} className="card-title">歌單</h2>
           <span className="mono text-[12.5px] text-fg-subtle">{songs.length} 首</span>
           <div className="ml-auto flex flex-wrap gap-2">
-            <CardButton className={HEAD_BUTTON} onPress={() => onOpenDialog('import')} data-testid="import-button">
+            <CardButton className={HEAD_BUTTON} onPress={() => onOpenDialog('import')} onKeyDown={ignoreHeldEnter} data-testid="import-button">
               貼上匯入
             </CardButton>
-            <CardButton className={HEAD_BUTTON} disabled={songs.length === 0} onPress={() => onOpenDialog('export')} data-testid="export-button">
+            <CardButton className={HEAD_BUTTON} disabled={songs.length === 0} onPress={() => onOpenDialog('export')} onKeyDown={ignoreHeldEnter} data-testid="export-button">
               匯出文字
             </CardButton>
           </div>

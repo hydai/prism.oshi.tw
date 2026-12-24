@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, type RefObject } from 'react';
 import type { ConfirmController, Question } from '../hooks/useConfirm';
-import { ignoreHeldEnter, isImeKey, thenGiveFocusBack } from '../lib/workbench';
+import { ignoreHeldEnter, isImeKey, isPageCovered, thenGiveFocusBack } from '../lib/workbench';
 
 interface ConfirmPopoverProps {
   message: string;
@@ -12,7 +12,7 @@ interface ConfirmPopoverProps {
   fallbackRef?: RefObject<HTMLElement | null>;
 }
 
-/** A question in the page, under the button that asked it. Escape cancels, wherever the focus is. */
+/** A question in the page, under the button that asked it. Escape cancels, wherever the focus is, while nothing lies over it. */
 export default function ConfirmPopover({ message, confirmLabel, cancelLabel, onConfirm, onCancel, fallbackRef }: ConfirmPopoverProps) {
   const messageId = useId();
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -34,9 +34,11 @@ export default function ConfirmPopover({ message, confirmLabel, cancelLabel, onC
   }, [fallbackRef]);
 
   const cancelOnEscape = useEffectEvent((event: KeyboardEvent) => {
-    if (event.key !== 'Escape' || isImeKey(event)) return;
-    // A dialog lies above the question: its Escape closes the dialog.
-    if (event.target instanceof Element && event.target.closest('dialog')) return;
+    // A held Escape closes one thing, and its repeats come to what was under it. One that is default-prevented is taken
+    // already, as by the 選單 sheet, which may have gone by the time it comes here.
+    if (event.key !== 'Escape' || event.repeat || event.defaultPrevented || isImeKey(event)) return;
+    // What lies above the question, a dialog or the 選單 sheet, takes the Escape to close itself.
+    if (isPageCovered()) return;
     onCancel();
   });
   useEffect(() => {

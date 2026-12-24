@@ -50,7 +50,10 @@ export default function AuroraTopBar() {
     sheet.querySelector('a')?.focus();
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') close(true);
+      if (event.key !== 'Escape') return;
+      // The sheet takes it, and says so: a question on the page hears it too, perhaps once the sheet has gone.
+      event.preventDefault();
+      close(true);
     };
     const onFocusIn = (event: FocusEvent) => {
       if (!isInside(event.target)) close(false);
@@ -127,7 +130,7 @@ export default function AuroraTopBar() {
       {open && (
         <div className="fixed inset-0 z-[24]" aria-hidden="true" data-testid="nav-sheet-layer" onClick={() => close(true)} />
       )}
-      <div className="sheet" id="nav-sheet" ref={sheetRef} hidden={!open}>
+      <div className="sheet" id="nav-sheet" ref={sheetRef} hidden={!open} data-covers-page>
         {/* The bar's nav and this one are never both there: below 860 px studio-ui.css hides the bar's, from 860 px the sheet. */}
         {/* react-doctor-disable-next-line react-doctor/no-multiple-unlabeled-navigation-landmarks */}
         <nav aria-label="工具">

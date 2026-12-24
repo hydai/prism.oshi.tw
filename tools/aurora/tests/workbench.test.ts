@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import type { AuroraSong } from '../src/components/SongListEditor';
-import { formatSongList, toHMS } from '../src/lib/parse';
+import { songListText, toHMS } from '../src/lib/parse';
 import { nextStampAction, timelineBlocks, timelinePercent } from '../src/lib/workbench';
 
 // What the workbench works out of the list and the player: the next step, and where each song lies on the timeline.
@@ -67,8 +67,7 @@ function testTimelinePercent() {
 function testToHMS() {
   assert.deepEqual([0, 83, 1791, 3600, 36177].map(toHMS), ['0:00:00', '0:01:23', '0:29:51', '1:00:00', '10:02:57']);
   for (const seconds of [0, 59, 60, 3599, 3600, 7800, 36177]) {
-    const line = formatSongList([{ title: 'Song', originalArtist: '', timestamp: seconds, endTimestamp: null }]);
-    assert.equal(line, `01. ${toHMS(seconds)} ~ --:--:-- Song`);
+    assert.equal(songListText([song(seconds, seconds + 60)]), `01. ${toHMS(seconds)} ~ ${toHMS(seconds + 60)} Song / Artist`);
   }
 }
 

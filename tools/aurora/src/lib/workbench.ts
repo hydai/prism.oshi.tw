@@ -69,6 +69,15 @@ export function ignoreHeldEnter(event: ReactKeyboardEvent): void {
 }
 
 /**
+ * Whether something lies over the page: an open dialog, or what marks itself with `data-covers-page`, the 選單 sheet and
+ * the submit dialog. What is under it takes no key then, wherever the focus is: no key of the page, and no Escape of a
+ * question.
+ */
+export function isPageCovered(): boolean {
+  return document.querySelector('dialog[open], [data-covers-page]:not([hidden])') !== null;
+}
+
+/**
  * Whether a key is for an IME, where Enter picks a word and Escape drops it. Safari sends the one that ends a composition
  * after it, with `isComposing` false and keyCode 229.
  */

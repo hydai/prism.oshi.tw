@@ -228,6 +228,21 @@ const SONG_LIST_STACKS = [
   ['row-hover', ['--tone-danger-fg']],
 ] as const;
 
+/**
+ * Aurora's dialogs (tools/aurora/src/components/AuroraDialog.tsx): a box of --glass-pop twice on the --scrim, over a card
+ * (glass, or solid below 640 px) or over the canvas. On the box lie its text and the icon's tile (--selected-bg), its
+ * fields and the preview's table (--field), the Segmented track (--row-hover) with its pressed option (--glass-pop), a
+ * hovered × or ghost button (--row-hover) and the note of a refused copy (the warn tone).
+ */
+const DIALOG_STACKS = [
+  [[], ['--fg', '--fg-muted', '--fg-subtle', '--accent-fg']],
+  [['field'], ['--fg', '--fg-muted', '--fg-subtle', '--tone-ok-fg', '--tone-warn-fg']],
+  [['selected-bg'], ['--accent-fg']],
+  [['row-hover'], ['--fg', '--fg-muted']],
+  [['row-hover', 'glass-pop'], ['--fg']],
+  [['tone-warn-bg'], ['--tone-warn-fg']],
+] as const;
+
 /*
  * Not checked: white text on --accent-gradient (the primary button's label, studio-css.ts's
  * .btn-primary), exempt by design decision, as admin's design-tokens test leaves it out. WCAG 2
@@ -359,6 +374,12 @@ function testTextContrast(): void {
     };
 
     for (const textName of BARE_CANVAS_TEXT) check(textName, 'the bare canvas', backdrops);
+    for (const card of [[], ['glass-card'], ['glass-pop']]) {
+      for (const [surface, texts] of DIALOG_STACKS) {
+        const stack = [...card, 'scrim', 'glass-pop', 'glass-pop', ...surface].join('+');
+        for (const textName of texts) check(textName, stack, lay(stack));
+      }
+    }
     for (const stack of [...TEXT_STACKS, ...SHELL_STACKS, ...PICKER_STACKS]) {
       const among = lay(stack);
       for (const textName of TEXT) check(textName, stack, among);

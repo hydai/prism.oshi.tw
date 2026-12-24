@@ -69,9 +69,12 @@ async function openPage() {
     isOpen: () => !sheet.hidden,
     click: (element: HTMLElement) => act(async () => element.click()),
     focusOn: (element: HTMLElement) => act(async () => element.focus()),
-    key: (key: string) => act(async () => {
-      (doc.activeElement ?? doc.body).dispatchEvent(new win.KeyboardEvent('keydown', { key, bubbles: true }) as unknown as Event);
-    }),
+    /** Whether the key's default action was taken away. */
+    key: async (key: string) => {
+      const event = new win.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }) as unknown as Event;
+      await act(async () => { (doc.activeElement ?? doc.body).dispatchEvent(event); });
+      return event.defaultPrevented;
+    },
     close: async () => {
       await act(async () => root.unmount());
       container.remove();
@@ -136,16 +139,17 @@ async function testEscapeClosesFromAnywhere() {
     await page.click(page.menu);
     await moveThere();
     page.menuFocus.length = 0;
-    await page.key('a');
+    assert.equal(await page.key('a'), false);
     assert.equal(page.isOpen(), true, `another key from ${where} leaves it open`);
-    await page.key('Escape');
+    // Taken, so that a question on the page, which hears it too, leaves it alone.
+    assert.equal(await page.key('Escape'), true, `Escape from ${where} is the sheet's`);
     assert.equal(page.isOpen(), false, `Escape from ${where}`);
     focusIsOn(page.menu, `Escape from ${where}`);
     assert.deepEqual(page.menuFocus, RETURNED);
     assert.equal(listening.size, 0);
   }
   await page.focusOn(page.field);
-  await page.key('Escape');
+  assert.equal(await page.key('Escape'), false, 'closed, the sheet takes no Escape');
   focusIsOn(page.field, 'Escape with the sheet closed moves nothing');
   await page.close();
 }

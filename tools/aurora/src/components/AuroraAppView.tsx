@@ -187,7 +187,7 @@ function NovaSubmitModal({ streamer, editor, submission }: SubmitModalProps) {
   const songCount = editor.songs.filter((song) => song.name.trim() !== '').length;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm" data-covers-page>
       <button
         type="button"
         className="absolute inset-0"
@@ -311,11 +311,14 @@ export default function AuroraAppView({
       <AuroraFooter />
 
       {/* A pasted list carries no revision, so a replacing import leaves the session without the loaded list's. An
-          append fills a missing end only from the rows the submission sends, which skips a row with no name. */}
+          append fills a missing end only from the rows the submission sends, which skips a row with no name.
+          By its key it starts anew with another video: a text pasted for the last one would replace this one's list. */}
       <PasteImportModal
+        key={video.id}
         open={dialogs.active === 'import'}
         onClose={dialogs.close}
         onImport={editor.importSongs}
+        songCount={editor.songs.length}
         existingSongs={editor.songs.filter((song) => song.name.trim() !== '')}
       />
       <ExportModal

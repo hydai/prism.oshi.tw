@@ -1,52 +1,41 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import { X, FileText, Plus, Replace } from 'lucide-react';
-import { parseTextToSongsByStart, parsedSongKey, type ParsedSong } from '../lib/parse';
+import { useId, useRef, useState } from 'react';
+import { FileText, Plus, Replace } from 'lucide-react';
+import { parseTextToSongsByStart, parsedSongKey, toHMS, type ParsedSong } from '../lib/parse';
+import { ignoreHeldEnter } from '../lib/workbench';
+import AuroraDialog from './AuroraDialog';
 
-function toHMS(seconds: number): string {
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  const s = seconds % 60;
-  return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-}
+const MODES = [
+  { value: 'replace', label: '取代', Icon: Replace },
+  { value: 'append', label: '附加', Icon: Plus },
+] as const;
+
+const NO_SONG_FOUND = '還沒有認出歌曲。每行一首：時間、歌名 / 原唱。';
+
+// Narrower than the shell's cells: five columns have to fit in a phone's dialog.
+const CELL = 'px-2.5 py-1.5 max-sm:px-1.5';
 
 interface Props {
   open: boolean;
   onClose: () => void;
   onImport: (songs: ParsedSong[], mode: 'replace' | 'append') => void;
+  /** How many songs the editor holds, those without a name too: 取代 takes them all. */
+  songCount: number;
   /** The editor's rows the submission sends: an append fills a missing end from them too (parseTextToSongsByStart). */
   existingSongs: ReadonlyArray<{ startSeconds: number }>;
 }
 
-export default function PasteImportModal({ open, onClose, onImport, existingSongs }: Props) {
+export default function PasteImportModal({ open, onClose, onImport, songCount, existingSongs }: Props) {
+  // Here, above the dialog: what was typed is still there when it is opened again.
   const [text, setText] = useState('');
   const [mode, setMode] = useState<'replace' | 'append'>('replace');
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const titleId = useId();
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const textareaId = useId();
-
-  useEffect(() => {
-    if (!open) return;
-
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-
-    const previouslyFocused = document.activeElement instanceof HTMLElement
-      ? document.activeElement
-      : null;
-    dialog.showModal();
-    closeButtonRef.current?.focus();
-
-    return () => {
-      if (dialog.open) dialog.close();
-      previouslyFocused?.focus();
-    };
-  }, [open]);
 
   if (!open) return null;
 
   // What the preview shows is what the import carries: an append reads the missing ends against the editor's rows.
   const parsed = text.trim() ? parseTextToSongsByStart(text, mode === 'append' ? existingSongs : undefined) : [];
+  const replaces = mode === 'replace' && songCount > 0 ? `，會取代編輯器裡的 ${songCount} 首` : '';
 
   const handleImport = () => {
     if (parsed.length === 0) return;
@@ -56,136 +45,89 @@ export default function PasteImportModal({ open, onClose, onImport, existingSong
   };
 
   return (
-    <dialog
-      ref={dialogRef}
-      className="fixed inset-0 z-50 m-0 h-dvh max-h-none w-screen max-w-none border-0 bg-transparent p-0"
-      aria-labelledby={titleId}
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
-    >
-      <div className="flex h-full items-center justify-center bg-black/30 backdrop-blur-sm" onClick={onClose}>
-      <div
-        className="w-full max-w-2xl mx-4 rounded-2xl shadow-xl border border-[var(--border-default)]"
-        style={{ background: 'var(--bg-surface)' }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border-default)]">
-          <div className="flex items-center gap-2">
-            <FileText size={18} className="text-[var(--accent-purple)]" />
-            <h2 id={titleId} className="text-[15px] font-semibold text-[var(--text-primary)]">匯入時間戳</h2>
-          </div>
-          <button
-            ref={closeButtonRef}
-            type="button"
-            onClick={onClose}
-            className="p-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/[0.06]"
-            aria-label="關閉匯入時間戳對話框"
-          >
-            <X size={18} />
-          </button>
-        </div>
-
-        {/* Body */}
-        <div className="px-5 py-4 flex flex-col gap-4 max-h-[70vh] overflow-y-auto">
-          {/* Mode toggle */}
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setMode('replace')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors ${
-                mode === 'replace'
-                  ? 'bg-[var(--accent-purple)] text-white'
-                  : 'bg-white/60 dark:bg-white/[0.06] text-[var(--text-secondary)] hover:bg-white/80 dark:hover:bg-white/[0.10]'
-              }`}
-            >
-              <Replace size={14} />
-              取代
-            </button>
-            <button
-              onClick={() => setMode('append')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors ${
-                mode === 'append'
-                  ? 'bg-[var(--accent-purple)] text-white'
-                  : 'bg-white/60 dark:bg-white/[0.06] text-[var(--text-secondary)] hover:bg-white/80 dark:hover:bg-white/[0.10]'
-              }`}
-            >
-              <Plus size={14} />
-              附加
-            </button>
-          </div>
-
-          {/* Textarea */}
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor={textareaId} className="text-[12px] font-medium text-[var(--text-secondary)]">
-              時間戳文字
-            </label>
-            <textarea
-              id={textareaId}
-              className="w-full h-40 rounded-lg border border-[var(--border-default)] bg-white/60 dark:bg-white/[0.06] px-3 py-2 text-base font-mono outline-none focus:border-[var(--accent-purple)] resize-none"
-              placeholder={'貼上時間戳文字...\n例如:\n0:00 歌名 / 原唱\n5:30 另一首歌 - 歌手'}
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              data-testid="paste-import-textarea"
-            />
-          </div>
-
-          {/* Preview */}
-          {parsed.length > 0 && (
-            <div>
-              <p className="text-[12px] text-[var(--text-secondary)] mb-2">
-                預覽 — 識別到 {parsed.length} 首歌曲
-              </p>
-              <div className="rounded-lg border border-[var(--border-default)] bg-white/40 dark:bg-white/[0.04] overflow-hidden max-h-48 overflow-y-auto">
-                <table className="w-full text-[12px]">
-                  <thead>
-                    <tr className="border-b border-[var(--border-default)] text-[var(--text-tertiary)]">
-                      <th className="text-left px-3 py-1.5 font-medium">#</th>
-                      <th className="text-left px-3 py-1.5 font-medium">歌名</th>
-                      <th className="text-left px-3 py-1.5 font-medium">原唱</th>
-                      <th className="text-left px-3 py-1.5 font-medium">開始</th>
-                      <th className="text-left px-3 py-1.5 font-medium">結束</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {parsed.map((s, i) => (
-                      <tr key={parsedSongKey(s)} className="border-b border-[var(--border-default)] last:border-0" data-testid="import-preview-row">
-                        <td className="px-3 py-1 font-mono text-[var(--text-tertiary)]">{String(i + 1).padStart(2, '0')}</td>
-                        {s.songName.trim() === ''
-                          ? <td className="px-3 py-1 text-amber-700 dark:text-amber-300">這行沒有歌名，送出時會略過</td>
-                          : <td className="px-3 py-1 text-[var(--text-primary)]">{s.songName}</td>}
-                        <td className="px-3 py-1 text-[var(--text-secondary)]">{s.artist || '—'}</td>
-                        <td className="px-3 py-1 font-mono text-emerald-600 dark:text-emerald-400">{toHMS(s.startSeconds)}</td>
-                        <td className="px-3 py-1 font-mono text-orange-500 dark:text-orange-400">{s.endSeconds !== null ? toHMS(s.endSeconds) : '--:--:--'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Footer */}
-        <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-[var(--border-default)]">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 rounded-lg text-[13px] font-medium text-[var(--text-secondary)] hover:bg-black/5 dark:hover:bg-white/[0.06]"
-          >
+    <AuroraDialog
+      icon={FileText}
+      title="匯入時間戳"
+      closeLabel="關閉匯入時間戳對話框"
+      dimLabel="關閉匯入視窗背景"
+      onClose={onClose}
+      initialFocusRef={textareaRef}
+      actions={
+        <>
+          {/* With the actions it stays in sight, where under the field a short window or a phone's keyboard would hide it.
+              It is there before it says something, so that what it comes to say is heard, and takes no room until then. */}
+          <p role="status" className="mr-auto text-[12.5px] text-fg-muted empty:sr-only max-sm:basis-full">
+            {text.trim() !== '' && (parsed.length > 0 ? `預覽 — 識別到 ${parsed.length} 首歌曲${replaces}` : NO_SONG_FOUND)}
+          </p>
+          <button type="button" className="btn btn-ghost" onClick={onClose} onKeyDown={ignoreHeldEnter}>
             取消
           </button>
           <button
+            type="button"
+            className="btn btn-primary"
             onClick={handleImport}
+            onKeyDown={ignoreHeldEnter}
             disabled={parsed.length === 0}
-            className="px-4 py-2 rounded-lg text-[13px] font-medium bg-[var(--accent-purple)] text-white hover:opacity-90 disabled:opacity-40"
             data-testid="import-confirm-button"
           >
             匯入 {parsed.length > 0 ? `(${parsed.length})` : ''}
           </button>
+        </>
+      }
+    >
+      <div className="seg flex w-fit" role="group" aria-label="匯入方式">
+        {MODES.map(({ value, label, Icon }) => (
+          <button key={value} type="button" aria-pressed={mode === value} onClick={() => setMode(value)} onKeyDown={ignoreHeldEnter}>
+            <Icon size={14} />
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {/* The Enter that opened the dialog may still be down as the field takes the focus: it types no blank lines. */}
+      <div className="field mt-3">
+        <label htmlFor={textareaId}>時間戳文字</label>
+        <textarea
+          ref={textareaRef}
+          id={textareaId}
+          className="textarea mono"
+          rows={10}
+          placeholder={'貼上時間戳文字...\n例如:\n0:00 歌名 / 原唱\n5:30 另一首歌 - 歌手'}
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          onKeyDown={ignoreHeldEnter}
+          data-testid="paste-import-textarea"
+        />
+      </div>
+
+      {parsed.length > 0 && (
+        <div className="mt-3 max-h-48 overflow-auto overscroll-contain rounded-[14px] border border-line-soft bg-field text-[13px]">
+          <table className="table">
+            <thead>
+              <tr>
+                {['#', '歌名', '原唱', '開始', '結束'].map((name) => (
+                  <th key={name} scope="col" className={CELL}>{name}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {parsed.map((song, index) => (
+                <tr key={parsedSongKey(song)} data-testid="import-preview-row">
+                  <td className={`${CELL} mono text-fg-subtle`}>{String(index + 1).padStart(2, '0')}</td>
+                  {song.songName.trim() === ''
+                    ? <td className={`${CELL} text-tone-warn-fg`}>這行沒有歌名，送出時會略過</td>
+                    : <td className={`${CELL} wrap-anywhere`}>{song.songName}</td>}
+                  <td className={`${CELL} wrap-anywhere text-fg-muted`}>{song.artist || '—'}</td>
+                  <td className={`${CELL} mono whitespace-nowrap text-tone-ok-fg`}>{toHMS(song.startSeconds)}</td>
+                  <td className={`${CELL} mono whitespace-nowrap text-tone-warn-fg`}>
+                    {song.endSeconds !== null ? toHMS(song.endSeconds) : '—'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-      </div>
-      </div>
-    </dialog>
+      )}
+    </AuroraDialog>
   );
 }

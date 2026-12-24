@@ -658,6 +658,24 @@ async function theKeysWorkAfterAPressInTheList() {
   assert.deepEqual(stamps(), ['0:01:00', '0:02:00'], 'and after the buttons under the list');
 }
 
+// A text pasted for one video would replace the list of the next.
+async function theImportStartsAnewWithAnotherVideo() {
+  const open = async () => {
+    await click(need('[data-testid="import-button"]'));
+    return need<HTMLTextAreaElement>('[data-testid="paste-import-textarea"]');
+  };
+  await openApp();
+  await loadVideo(ADDRESS);
+  await importList('Song A');
+  await enter(await open(), '0:02:00 Song B', 'input');
+  await click(need('[data-testid="export-button"]'));
+  assert.ok(!importDialog(), 'the other dialog takes its place');
+  assert.equal((await open()).value, '0:02:00 Song B', 'opened again on the same video it still has its text');
+  await press('換一部影片');
+  await loadVideo(OTHER_ADDRESS);
+  assert.equal((await open()).value, '', 'and nothing of it with another');
+}
+
 // In one column, as on a phone, the parts of the page follow each other in this order.
 async function theSongsComeAfterTheWorkbench() {
   await openApp();
@@ -836,6 +854,47 @@ async function aListTheBrowserRefusesKeepsItsVideo() {
   assert.ok(!importDialog() && !answer(), 'and what spoke of the video has gone');
 }
 
+// What lies over the page takes the keys with it, wherever the focus is: a dialog, and the 選單 sheet, on whose blank part
+// a press leaves the focus on the page. A question under them hears no Escape, and a held Escape closes one thing.
+async function nothingUnderADialogOrTheSheetTakesAKey() {
+  await openApp();
+  await loadVideo(ADDRESS);
+  await choose('mizuki');
+  await importList('Song A', 'Song B');
+  const escape = (init: Record<string, unknown> = {}) => type('Escape', init);
+  const cancel = () => act(async () => { need('dialog').dispatchEvent(new win.Event('cancel', { cancelable: true }) as unknown as Event); });
+  const pressIn = (selector: string, label: string) => click(button(label, need(selector)));
+  /** What each opens and closes, and whether its Escape is the browser's cancel. */
+  const covers: Array<[what: string, open: () => Promise<unknown>, close: () => Promise<unknown>]> = [
+    ['貼上匯入', () => click(need('[data-testid="import-button"]')), cancel],
+    ['匯出文字', () => click(need('[data-testid="export-button"]')), cancel],
+    ['提交到 Nova', () => click(need('[data-testid="submit-to-nova-button"]')), () => pressIn('[data-covers-page]:not(#nav-sheet)', '取消')],
+    // The sheet closes by its own Escape, the one that the question must not hear.
+    ['the 選單 sheet', () => click(need('button.menu-btn')), async () => assert.ok(need('#nav-sheet').hidden, 'the sheet is closed')],
+  ];
+  await press('清除');
+  assert.equal(asked(), CLEAR);
+  for (const [what, open, close] of covers) {
+    await open();
+    (doc.activeElement as HTMLElement).blur();
+    player.time = 500;
+    for (const key of ['a', 't', 'm', ' ', 'ArrowRight']) assert.equal(await type(key), false, `${what}: ${key}`);
+    assert.deepEqual([rows(), player.time], [['Song A', 'Song B'], 500], what);
+    await escape();
+    assert.equal(asked(), CLEAR, `${what}: the question under it hears no Escape`);
+    await close();
+    // A key that is held closes one thing: its repeats answer nothing.
+    await escape({ repeat: true });
+    assert.equal(asked(), CLEAR, `${what}: nor a repeat of the Escape that closed it`);
+  }
+  await escape();
+  assert.equal(asked(), null, 'once nothing lies over it, it does');
+  // The sheet gave the focus back to 選單, which takes only Space.
+  assert.ok(doc.activeElement === need('button.menu-btn'));
+  assert.equal(await type('a'), true);
+  assert.equal(rows().length, 3, 'and the keys act again');
+}
+
 const scenarios = [
   aListIsThereAgainAfterLeavingItsVideo,
   aListIsSavedAsThePageGoes,
@@ -849,12 +908,14 @@ const scenarios = [
   theKeysWorkAfterAVTuberIsChosen,
   theKeysWorkAfterAPressAroundTheWorkbench,
   theKeysWorkAfterAPressInTheList,
+  theImportStartsAnewWithAnotherVideo,
   theSongsComeAfterTheWorkbench,
   theHeadSaysWhatIsKnown,
   aBrowserThatRefusesToSaveSaysSo,
   aListTheBrowserRefusesKeepsItsVideo,
   aRefusedListIsLeftOnceSomeoneSaysSo,
   aQuestionGoesWithWhatItAsksAbout,
+  nothingUnderADialogOrTheSheetTakesAKey,
 ];
 let failed = 0;
 for (const scenario of scenarios) {
@@ -881,5 +942,5 @@ if (failed > 0) {
   console.error(`${failed} of ${scenarios.length} scenarios of the whole app failed`);
   process.exitCode = 1;
 } else {
-  console.log(`✓ a list survives leaving its video or the page, a refused one is left only after a yes, what speaks of a video goes with it, questions included, the workbench follows the player, its keys work after a click, and the head says what is known (${scenarios.length} scenarios)`);
+  console.log(`✓ a list survives leaving its video or the page, a refused one is left only after a yes, what speaks of a video goes with it, questions included, the workbench follows the player, its keys work after a click and not at all under a dialog or the sheet, and the head says what is known (${scenarios.length} scenarios)`);
 }

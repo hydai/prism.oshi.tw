@@ -110,7 +110,29 @@ async function testEscapeAnswersWhereverTheFocusIs() {
   inDialog.focus();
   await type('Escape');
   assert.deepEqual(answers, ['no'], 'not from within a dialog');
+  // The focus can be on the page under an open dialog, as when what had it goes: Escape closes the dialog all the same.
+  inDialog.blur();
+  await type('Escape');
+  assert.deepEqual(answers, ['no'], 'nor from the page while a dialog is open');
   dialog.remove();
+  // What else lies over the page says so itself: the 選單 sheet, while it is open.
+  const cover = doc.body.appendChild(doc.createElement('div'));
+  cover.setAttribute('data-covers-page', '');
+  await type('Escape');
+  assert.deepEqual(answers, ['no'], 'nor while something else lies over the page');
+  cover.hidden = true;
+  await type('Escape', { repeat: true });
+  assert.deepEqual(answers, ['no'], 'nor as a repeat of a held Escape, which closes one thing');
+  await type('Escape');
+  assert.deepEqual(answers, ['no', 'no'], 'and once nothing lies over it, it hears Escape again');
+  // One that something else has taken is not the question's, as the one that closes the 選單 sheet: the sheet may be gone
+  // by the time the question hears it, and nothing lies over the page then.
+  const take = (event: Event) => event.preventDefault();
+  doc.addEventListener('keydown', take, true);
+  await type('Escape');
+  doc.removeEventListener('keydown', take, true);
+  assert.deepEqual(answers, ['no', 'no'], 'nor one that is taken already');
+  cover.remove();
   await close();
 }
 

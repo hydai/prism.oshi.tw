@@ -80,6 +80,30 @@ body {
   overflow-anchor: none;
 }
 
+@layer components {
+  /* The box of a dialog (AuroraDialog.tsx), on the dim. It takes --glass-pop twice, as a toast does, so that nothing
+     under it shows through. */
+  .dialog-box {
+    border: 1px solid var(--glass-edge);
+    border-radius: 18px;
+    background: linear-gradient(var(--glass-pop), var(--glass-pop)), var(--glass-pop);
+    box-shadow: var(--shadow-pop);
+    color: var(--fg);
+  }
+
+  /* Forced colors keep a fill's alpha and drop its gradient, which would leave the box see-through. */
+  @media (forced-colors: active) {
+    .dialog-box {
+      background: Canvas;
+    }
+  }
+
+  /* The page under a dialog does not scroll. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+}
+
 /* The variables of the parts that have not moved to the tokens yet. They go with the last of those parts.
    The secondary and tertiary text point at a token, since greys of their own are too faint on the canvas. */
 @layer base {
