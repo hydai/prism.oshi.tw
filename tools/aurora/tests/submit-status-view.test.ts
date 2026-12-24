@@ -75,7 +75,7 @@ assert.ok(open.indexOf(NO_CHANGES) > modalAt, 'and that one is inside the modal'
 // Nothing to fix is a notice: amber like Nova's warning for it, announced politely rather than as an alert.
 assert.match(open, new RegExp(`role="status"><div class="[^"]*bg-amber-50[^"]*">${NO_CHANGES}<`), 'no_changes is an amber notice in a polite region');
 assert.doesNotMatch(open, new RegExp(`class="[^"]*bg-red-50[^"]*">${NO_CHANGES}<`), 'not an error');
-// The toolbar's region stays mounted behind the modal, empty, so a success that closes the modal fills a region that
+// The head's region stays mounted behind the modal, empty, so a success that closes the modal fills a region that
 // is already there. The current-list note's region is the other empty one.
 assert.equal(count(open.slice(0, modalAt), EMPTY_REGION), 2, 'behind the modal, both regions are mounted and empty');
 
@@ -88,13 +88,16 @@ const failed = render({ isOpen: true, status: { type: 'error', message: '提交�
 assert.match(failed, /role="alert" class="[^"]*bg-red-50[^"]*">提交失敗，請稍後再試</, 'an error is a red alert');
 assert.ok(failed.indexOf(EMPTY_REGION, failed.indexOf(MODAL_TITLE)) !== -1, 'and the polite region holds nothing');
 
-// Once it is closed, the answer is under the toolbar as before, inside the region that stayed mounted.
+// Once it is closed, the answer is under the head, where the button is, inside the region that stayed mounted.
 const closed = render({ isOpen: false, status: refused });
 assert.equal(closed.indexOf(MODAL_TITLE), -1, 'no modal when closed');
 assert.equal(count(closed, NO_CHANGES), 1);
 const accepted = render({ isOpen: false, status: { type: 'success', message: SUCCESS } });
 assert.equal(count(accepted, SUCCESS), 1);
-assert.match(accepted, new RegExp(`role="status"><div class="[^"]*bg-emerald-50[^"]*">${SUCCESS}<`), 'a success fills the toolbar region');
+assert.match(accepted, new RegExp(`role="status"><div class="[^"]*bg-emerald-50[^"]*">${SUCCESS}<`), 'a success fills the region under the head');
+const answerAt = accepted.indexOf(SUCCESS);
+assert.ok(accepted.indexOf('data-testid="submit-to-nova-button"') < answerAt, 'below the button');
+assert.ok(answerAt < accepted.indexOf('data-testid="aurora-workspace"'), 'and above the workspace');
 
 // No answer, nothing to show in either place.
 assert.equal(count(render({ isOpen: true, status: null }), NO_CHANGES), 0);
@@ -109,4 +112,4 @@ assert.match(
   'the note fills its region',
 );
 
-console.log('✓ the submit answer shows inside the modal while it is open and under the toolbar once it is closed, each in a live region mounted before it');
+console.log('✓ the submit answer shows inside the modal while it is open and under the head once it is closed, each in a live region mounted before it');

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AuroraSong } from '../components/SongListEditor';
 import type { LoadedListRevision } from './useAuroraSongEditor';
-import { loadNovaVideoDate, NOVA_ORIGIN, submitResultMessage } from '../lib/nova';
+import { loadNovaVideoInfo, NOVA_ORIGIN, submitResultMessage, type VideoInfo } from '../lib/nova';
 import { TURNSTILE_SITE_KEY } from '../lib/origins';
 
 interface UseNovaSubmissionOptions {
@@ -17,6 +17,8 @@ type SubmitStatus = {
   type: 'success' | 'notice' | 'error';
   message: string;
 };
+
+const NO_VIDEO_INFO: VideoInfo = { title: null, date: null };
 
 type TurnstileWindow = Window & {
   turnstile?: {
@@ -49,6 +51,8 @@ export function useNovaSubmission({
   const [status, setStatus] = useState<SubmitStatus | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
+  // What Nova gives for the video, for the page to show. The date only starts streamDate, which the contributor edits.
+  const [videoInfo, setVideoInfo] = useState(NO_VIDEO_INFO);
   const [streamDate, setStreamDate] = useState('');
   const [note, setNote] = useState('');
   const [turnstileToken, setTurnstileToken] = useState('');
@@ -66,10 +70,17 @@ export function useNovaSubmission({
     const controller = new AbortController();
     setStreamDate('');
     const url = vodUrl || `https://youtube.com/watch?v=${videoId}`;
-    loadNovaVideoDate(url, controller.signal)
-      .then((date) => { if (date) setStreamDate(date); })
+    loadNovaVideoInfo(url, controller.signal)
+      .then((info) => {
+        if (controller.signal.aborted) return;
+        setVideoInfo(info);
+        if (info.date) setStreamDate(info.date);
+      })
       .catch(() => {});
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      setVideoInfo(NO_VIDEO_INFO);
+    };
   }, [videoId, vodUrl]);
 
   useEffect(() => {
@@ -115,6 +126,12 @@ export function useNovaSubmission({
     setIsOpen(false);
     setNote('');
   }, []);
+
+  // Neither the open dialog nor Nova's last answer says anything of the next video.
+  const leaveVideo = useCallback(() => {
+    close();
+    setStatus(null);
+  }, [close]);
 
   const submit = useCallback(async () => {
     if (!selectedStreamer || songs.length === 0 || !videoId || !turnstileToken) return;
@@ -214,6 +231,8 @@ export function useNovaSubmission({
     status,
     submitting,
     isOpen,
+    videoTitle: videoInfo.title,
+    videoDate: videoInfo.date,
     streamDate,
     note,
     turnstileToken,
@@ -222,6 +241,7 @@ export function useNovaSubmission({
     setNote,
     open,
     close,
+    leaveVideo,
     submit,
   };
 }

@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import {
+  loadNovaArchived,
   loadNovaCurrentList,
   loadNovaStreamers,
-  loadNovaVideoDate,
+  loadNovaVideoInfo,
   NOVA_ORIGIN,
   submitResultMessage,
 } from '../src/lib/nova';
@@ -46,22 +47,39 @@ async function main(): Promise<void> {
     /invalid shape/,
   );
 
-  const videoDate = await loadNovaVideoDate(
+  // The title and the date are each null unless Nova gave one: this route sends '' for what it does not know.
+  let infoUrl = '';
+  let infoSignal: AbortSignal | null = null;
+  const videoInfo = await loadNovaVideoInfo(
     'https://www.youtube.com/watch?v=qgMiX4lw2TQ',
     controller.signal,
-    async (input) => {
-      assert.match(String(input), /url=https%3A%2F%2Fwww\.youtube\.com/);
-      return jsonResponse({ date: '2026-08-13' });
+    async (input, init) => {
+      infoUrl = String(input);
+      infoSignal = init?.signal as AbortSignal;
+      return jsonResponse({ title: '【歌回】唱歌', thumbnail: 'https://example.com/t.jpg', date: '2026-08-13' });
     },
   );
-  assert.equal(videoDate, '2026-08-13');
+  assert.equal(infoUrl, 'https://nova.oshi.tw/vod/api/video-info?url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DqgMiX4lw2TQ');
+  assert.equal(infoSignal, controller.signal);
+  assert.deepEqual(videoInfo, { title: '【歌回】唱歌', date: '2026-08-13' });
 
-  const missingDate = await loadNovaVideoDate(
-    'https://youtu.be/qgMiX4lw2TQ',
-    controller.signal,
-    async () => jsonResponse({ title: 'Video without a date' }),
+  for (const [body, expected] of [
+    [{ title: 'Video without a date', thumbnail: '', date: '' }, { title: 'Video without a date', date: null }],
+    [{ title: '', date: '2026-08-13' }, { title: null, date: '2026-08-13' }],
+    [{ title: 42, date: ['2026-08-13'] }, { title: null, date: null }],
+    [{}, { title: null, date: null }],
+    [null, { title: null, date: null }],
+  ] as const) {
+    assert.deepEqual(
+      await loadNovaVideoInfo('https://youtu.be/qgMiX4lw2TQ', controller.signal, async () => jsonResponse(body)),
+      expected,
+      JSON.stringify(body),
+    );
+  }
+  await assert.rejects(
+    loadNovaVideoInfo('https://youtu.be/qgMiX4lw2TQ', controller.signal, async () => jsonResponse({ error: 'Forbidden' }, 403)),
+    /status 403/,
   );
-  assert.equal(missingDate, null);
 
   console.log('✓ Aurora Nova requests validate responses and forward cancellation');
 
@@ -124,6 +142,37 @@ async function main(): Promise<void> {
     /status 403/,
   );
 
+  // Whether the video is in the archive for the VTuber: true or false, and nothing else is an answer.
+  let checkUrl = '';
+  let checkSignal: AbortSignal | null = null;
+  assert.equal(
+    await loadNovaArchived('mizuki', 'https://youtu.be/x', controller.signal, async (input, init) => {
+      checkUrl = String(input);
+      checkSignal = init?.signal as AbortSignal;
+      return jsonResponse({ exists: true, archived: true, count: 0, hasApproved: false, pendingCount: 0, rejectedCount: 0, latestStatus: null });
+    }),
+    true,
+  );
+  assert.equal(checkUrl, 'https://nova.oshi.tw/vod/api/check?streamer_slug=mizuki&url=https%3A%2F%2Fyoutu.be%2Fx');
+  assert.equal(checkSignal, controller.signal);
+  // Submitted but not archived yet: `exists` is about the submissions, too.
+  assert.equal(
+    await loadNovaArchived('mizuki', 'https://youtu.be/x', controller.signal, async () => jsonResponse({ exists: true, archived: false, count: 1 })),
+    false,
+  );
+  // An address Nova cannot read gets { exists: false }, with no `archived`: that is no answer, as a malformed body is none.
+  for (const bad of [{ exists: false }, { archived: 'yes' }, { archived: null }, null, [], 'archived']) {
+    await assert.rejects(
+      loadNovaArchived('mizuki', 'https://youtu.be/x', controller.signal, async () => jsonResponse(bad)),
+      /invalid shape/,
+      JSON.stringify(bad),
+    );
+  }
+  await assert.rejects(
+    loadNovaArchived('mizuki', 'https://youtu.be/x', controller.signal, async () => jsonResponse({ archived: true }, 500)),
+    /status 500/,
+  );
+
   assert.deepEqual(
     submitResultMessage(201, { id: 'vod-1', kind: 'correction' }),
     { type: 'success', message: '修正已送出！ID: vod-1' },
@@ -160,7 +209,7 @@ async function main(): Promise<void> {
   assert.deepEqual(submitResultMessage(502, null), { type: 'error', message: '提交失敗，請稍後再試' });
   assert.deepEqual(submitResultMessage(500, { error: 42 }), { type: 'error', message: '提交失敗，請稍後再試' });
 
-  console.log('✓ Aurora loads the current song list and words every submit answer');
+  console.log('✓ Aurora loads the current song list, asks whether a video is archived and words every submit answer');
 }
 
 await main();

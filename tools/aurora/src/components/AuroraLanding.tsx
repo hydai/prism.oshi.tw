@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 interface LandingVideo {
   url: string;
@@ -13,6 +13,16 @@ export default function AuroraLanding({ video }: { video: LandingVideo }) {
   // How often an address was refused, as the message's key: a screen reader says the same words again only when they are
   // inserted anew.
   const [refusals, setRefusals] = useState(0);
+
+  // An address that is there as the landing appears is the one of the video that was just left: it waits, selected, for
+  // the next one to be typed or pasted over it. On a first visit the field is empty and gets no focus, which would open
+  // a phone's keyboard.
+  useEffect(() => {
+    const field = fieldRef.current;
+    if (!field?.value) return;
+    field.focus();
+    field.select();
+  }, []);
 
   // A refused address puts the focus in the field, each time, to be put right there.
   const load = () => {

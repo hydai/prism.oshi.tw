@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import AuroraAppView from './components/AuroraAppView';
 import type { YouTubeEmbedHandle } from './components/YouTubeEmbed';
+import { useArchivedCheck } from './hooks/useArchivedCheck';
 import { useAuroraSongEditor } from './hooks/useAuroraSongEditor';
 import { useCurrentListLoader } from './hooks/useCurrentListLoader';
 import { useNovaSubmission } from './hooks/useNovaSubmission';
@@ -17,6 +18,7 @@ function isInteractiveShortcutTarget(target: EventTarget | null): boolean {
 
 export function App() {
   const [streamers, setStreamers] = useState<StreamerOption[]>([]);
+  const [streamersFailed, setStreamersFailed] = useState(false);
   const [selectedStreamer, setSelectedStreamer] = useState('');
   const [vodUrl, setVodUrl] = useState('');
   const [videoId, setVideoId] = useState<string | null>(null);
@@ -26,6 +28,8 @@ export function App() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const playerRef = useRef<YouTubeEmbedHandle>(null);
+
+  const videoUrl = videoId ? vodUrl || `https://youtube.com/watch?v=${videoId}` : '';
 
   const editor = useAuroraSongEditor(videoId, playerRef);
   const submission = useNovaSubmission({
@@ -38,17 +42,20 @@ export function App() {
   const currentList = useCurrentListLoader({
     streamerSlug: selectedStreamer,
     videoId,
-    videoUrl: videoId ? vodUrl || `https://youtube.com/watch?v=${videoId}` : '',
+    videoUrl,
     hasSongs: editor.songs.length > 0,
     importSongs: editor.importSongs,
     forgetListRevision: editor.forgetListRevision,
   });
+  const archived = useArchivedCheck({ streamerSlug: selectedStreamer, videoId, videoUrl });
 
   useEffect(() => {
     const controller = new AbortController();
     loadNovaStreamers(controller.signal)
       .then(setStreamers)
-      .catch(() => {});
+      .catch(() => {
+        if (!controller.signal.aborted) setStreamersFailed(true);
+      });
     return () => controller.abort();
   }, []);
 
@@ -76,6 +83,18 @@ export function App() {
     pushRecentVideo(nextVideoId);
     return true;
   }, [editor.loadVideoSession, vodUrl]);
+
+  // Back to the landing. What speaks of the video goes with it (a list that is loading and its note go by themselves
+  // once there is no video); the address and the chosen VTuber stay. While the browser refuses the list the editor
+  // keeps it, so the whole workspace stays as it is, and its head says why.
+  const handleLeaveVideo = useCallback(() => {
+    if (!editor.leaveVideoSession()) return;
+    submission.leaveVideo();
+    setActiveDialog(null);
+    setIsPlaying(false);
+    setCurrentTime(0);
+    setVideoId(null);
+  }, [editor.leaveVideoSession, submission.leaveVideo]);
 
   const handleTogglePlay = useCallback(() => {
     playerRef.current?.togglePlay();
@@ -134,6 +153,7 @@ export function App() {
     <AuroraAppView
       streamer={{
         options: streamers,
+        failed: streamersFailed,
         selected: selectedStreamer,
         onChange: setSelectedStreamer,
       }}
@@ -141,8 +161,10 @@ export function App() {
         url: vodUrl,
         id: videoId,
         error: urlError,
+        archived,
         onUrlChange: handleVodUrlChange,
         onLoad: handleLoadVideo,
+        onLeave: handleLeaveVideo,
       }}
       player={{
         ref: playerRef,

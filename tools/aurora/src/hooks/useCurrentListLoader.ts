@@ -51,9 +51,13 @@ export function useCurrentListLoader({
     return () => clearTimeout(timer);
   }, [message]);
 
-  // A list belongs to the streamer and video it was asked for: switching either, or leaving, cancels it. The video id
-  // counts on its own, since the URL can stay the same text while a new video is loaded.
-  useEffect(() => () => inFlightRef.current?.abort(), [streamerSlug, videoId, videoUrl]);
+  // A list belongs to the streamer and video it was asked for: switching either, or leaving, cancels it, and takes the
+  // note about it away. The video id counts on its own, since the URL can stay the same text while a new video is
+  // loaded.
+  useEffect(() => () => {
+    inFlightRef.current?.abort();
+    setMessage(null);
+  }, [streamerSlug, videoId, videoUrl]);
 
   const load = useCallback(async () => {
     if (!streamerSlug || !videoId || !videoUrl || inFlightRef.current) return;

@@ -224,7 +224,7 @@ const BARE_TONE_TEXT = [
   ['--tone-ok-fg', 'glass-pop'],
 ] as const;
 
-/** A ghost button on the bare canvas, hovered, such as 在 Prism 中查看 in Aurora's page head: --fg on --row-hover. */
+/** A ghost button on the bare canvas, hovered: --fg on --row-hover. */
 const BARE_HOVER_STACK = 'row-hover';
 
 /** Pills and Notes: each tone's text on its own background, in a card, in a popover and on the canvas. */

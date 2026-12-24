@@ -77,9 +77,10 @@ function loadSession(videoId: string): Session {
   return { songs, listRevision: raw ? loadListRevision(videoId, raw) : null };
 }
 
-// One save writes the list and the revision that goes with it. A storage that refuses keeps the session in memory
-// only, revision included, and is never allowed to break an edit, a load or a submission.
-function saveSession(videoId: string, session: Session) {
+// One save writes the list and the revision that goes with it, and tells whether the browser took it. A storage that
+// refuses keeps the session in memory only, revision included, and is never allowed to break an edit, a load or a
+// submission.
+function saveSession(videoId: string, session: Session): boolean {
   try {
     const listRecord = JSON.stringify(session.songs);
     localStorage.setItem(`aurora:${videoId}`, listRecord);
@@ -93,8 +94,10 @@ function saveSession(videoId: string, session: Session) {
     } else {
       localStorage.removeItem(`aurora:revision:${videoId}`);
     }
+    return true;
   } catch {
     // A full or blocked storage: a reload then finds what was saved before, or nothing.
+    return false;
   }
 }
 
@@ -113,6 +116,13 @@ export function useAuroraSongEditor(
   const [scope] = useState(createAsyncScope);
   const [bulkFillStatus, setBulkFillStatus] = useState<string | null>(null);
   const pendingSaveRef = useRef<{ videoId: string; session: Session } | null>(null);
+  // The session last saved, or loaded, for the video in the editor, and whether the browser has it.
+  const [lastSave, setLastSave] = useState<{ session: Session; taken: boolean } | null>(null);
+  const saveFailed = lastSave !== null && !lastSave.taken;
+  const isSaved = lastSave !== null && lastSave.taken
+    && lastSave.session.songs === songs && lastSave.session.listRevision === listRevision;
+  // From leaving a video to loading the next: the emptied editor is no video's list.
+  const [hasLeft, setHasLeft] = useState(false);
   const bulkFillStatusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const clearBulkFillStatusTimer = useCallback(() => {
@@ -131,21 +141,56 @@ export function useAuroraSongEditor(
     setBulkFillStatus(null);
   }, [scope, clearBulkFillStatusTimer]);
 
-  useEffect(() => {
-    if (!videoId) return;
-    const pendingSave = { videoId, session: { songs, listRevision } };
-    pendingSaveRef.current = pendingSave;
-    const timer = setTimeout(() => {
-      saveSession(videoId, pendingSave.session);
-      if (pendingSaveRef.current === pendingSave) pendingSaveRef.current = null;
-    }, 500);
-    return () => clearTimeout(timer);
-  }, [videoId, songs, listRevision]);
-
-  useEffect(() => () => {
+  // Writes the save that waits, if one does, and tells whether the browser has the list then. A refused list waits on:
+  // whatever comes to save next tries it again. A refused save without songs is dropped: the browser may hold a list
+  // for the video all the same, one it could not read at the load or one another tab saved since, and tried again later
+  // the save would empty it. For a list emptied with 清除 this only means that the old one comes back.
+  const savePending = useCallback((): boolean => {
     const pendingSave = pendingSaveRef.current;
-    if (pendingSave) saveSession(pendingSave.videoId, pendingSave.session);
+    if (!pendingSave) return true;
+    const taken = saveSession(pendingSave.videoId, pendingSave.session);
+    if (taken || pendingSave.session.songs.length === 0) pendingSaveRef.current = null;
+    setLastSave({ session: pendingSave.session, taken });
+    return taken;
   }, []);
+
+  useEffect(() => {
+    if (!videoId || hasLeft) return;
+    pendingSaveRef.current = { videoId, session: { songs, listRevision } };
+    const timer = setTimeout(savePending, 500);
+    return () => clearTimeout(timer);
+  }, [videoId, hasLeft, songs, listRevision, savePending]);
+
+  useEffect(() => () => { savePending(); }, [savePending]);
+
+  // The links of the top bar leave the page in this tab, and a phone may never bring a page back from the background:
+  // what waits is written as the page goes. The page may also come back as it was, so nothing else changes.
+  useEffect(() => {
+    const saveWhenHidden = () => {
+      if (document.visibilityState === 'hidden') savePending();
+    };
+    window.addEventListener('pagehide', savePending);
+    document.addEventListener('visibilitychange', saveWhenHidden);
+    return () => {
+      window.removeEventListener('pagehide', savePending);
+      document.removeEventListener('visibilitychange', saveWhenHidden);
+    };
+  }, [savePending]);
+
+  // A list the browser refuses is lost with the page, so leaving asks first. pagehide is too late to ask: while a save
+  // waits it is tried here, and only a refusal asks. Once the list is saved nothing listens, since a beforeunload
+  // listener that stays can keep the page out of the back/forward cache.
+  const wouldBeLost = songs.length > 0 && !isSaved;
+  useEffect(() => {
+    if (!wouldBeLost) return;
+    const askUnlessSaved = (event: BeforeUnloadEvent) => {
+      if (savePending()) return;
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', askUnlessSaved);
+    return () => window.removeEventListener('beforeunload', askUnlessSaved);
+  }, [wouldBeLost, savePending]);
 
   const updateSongs = useCallback((updater: (previous: AuroraSong[]) => AuroraSong[]) => {
     setSongs(updater);
@@ -153,17 +198,29 @@ export function useAuroraSongEditor(
 
   const loadVideoSession = useCallback((nextVideoId: string) => {
     cancelDurationLookup();
-    const pendingSave = pendingSaveRef.current;
-    if (pendingSave) {
-      saveSession(pendingSave.videoId, pendingSave.session);
-      pendingSaveRef.current = null;
-    }
+    savePending();
 
     const saved = loadSession(nextVideoId);
     setSongs(saved.songs);
     setSelectedIndex(saved.songs.length > 0 ? 0 : null);
     setListRevision(saved.listRevision);
-  }, [cancelDurationLookup]);
+    setLastSave({ session: saved, taken: true });
+    setHasLeft(false);
+  }, [cancelDurationLookup, savePending]);
+
+  // Empties the editor, and tells whether it did: a list the browser does not have would be lost, so then nothing
+  // changes. Without songs there is nothing to lose.
+  const leaveVideoSession = useCallback((): boolean => {
+    if (!savePending() && songs.length > 0) return false;
+    cancelDurationLookup();
+
+    setSongs([]);
+    setSelectedIndex(null);
+    setListRevision(null);
+    setLastSave(null);
+    setHasLeft(true);
+    return true;
+  }, [cancelDurationLookup, savePending, songs.length]);
 
   const addSong = useCallback(() => {
     const currentTime = playerRef.current?.getCurrentTime() ?? 0;
@@ -350,7 +407,9 @@ export function useAuroraSongEditor(
     selectedIndex,
     fillingIndex,
     bulkFillStatus,
+    saveFailed,
     loadVideoSession,
+    leaveVideoSession,
     addSong,
     updateSong,
     deleteSong,

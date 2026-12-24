@@ -8,8 +8,10 @@ export interface StreamerOption {
   avatar_url: string;
 }
 
-interface VideoInfo {
-  date?: unknown;
+/** What Nova knows of a video: each is null when it gave none. */
+export interface VideoInfo {
+  title: string | null;
+  date: string | null;
 }
 
 interface CurrentList {
@@ -49,17 +51,43 @@ export async function loadNovaStreamers(
   return data;
 }
 
-export async function loadNovaVideoDate(
+function textOrNull(value: unknown): string | null {
+  return typeof value === 'string' && value !== '' ? value : null;
+}
+
+/** The video's title and stream date. Nova sends '' for one it does not know: today that is every date on this route. */
+export async function loadNovaVideoInfo(
   videoUrl: string,
   signal: AbortSignal,
   fetchImpl: typeof fetch = fetch,
-): Promise<string | null> {
-  const info = await requestNovaJson<VideoInfo>(
+): Promise<VideoInfo> {
+  const info = await requestNovaJson<{ title?: unknown; date?: unknown } | null>(
     `/vod/api/video-info?url=${encodeURIComponent(videoUrl)}`,
     signal,
     fetchImpl,
   );
-  return typeof info.date === 'string' && info.date.length > 0 ? info.date : null;
+  return { title: textOrNull(info?.title), date: textOrNull(info?.date) };
+}
+
+/**
+ * Whether the video is in the archive for the VTuber. An answer without a boolean `archived` is a failure to load:
+ * a malformed body, or the bare `{ exists: false }` that an address Nova cannot read gets.
+ */
+export async function loadNovaArchived(
+  streamerSlug: string,
+  videoUrl: string,
+  signal: AbortSignal,
+  fetchImpl: typeof fetch = fetch,
+): Promise<boolean> {
+  const check = await requestNovaJson<{ archived?: unknown } | null>(
+    `/vod/api/check?streamer_slug=${encodeURIComponent(streamerSlug)}&url=${encodeURIComponent(videoUrl)}`,
+    signal,
+    fetchImpl,
+  );
+  if (typeof check?.archived !== 'boolean') {
+    throw new Error('Nova check response has an invalid shape');
+  }
+  return check.archived;
 }
 
 function isCurrentList(value: unknown): value is CurrentList {

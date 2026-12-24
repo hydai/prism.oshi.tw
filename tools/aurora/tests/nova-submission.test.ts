@@ -48,7 +48,9 @@ function json(body: unknown, status = 200): Response {
     headers: { 'content-type': 'application/json' },
   });
 }
-// Nova's video-info lookup answers by itself; each test says how /vod/api/submit answers.
+// Nova's video-info lookup answers by itself until the tests at the end say otherwise; each test says how
+// /vod/api/submit answers.
+let videoInfo: (signal: AbortSignal) => Promise<Response> = async () => json({ date: '2026-09-25' });
 const submitted: Array<{ url: string; body: Record<string, unknown> }> = [];
 let answer: () => Promise<Response> = async () => json({ error: 'unset' }, 500);
 Object.defineProperty(globalThis, 'fetch', {
@@ -56,7 +58,7 @@ Object.defineProperty(globalThis, 'fetch', {
   writable: true,
   value: async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
-    if (url.startsWith('https://nova.oshi.tw/vod/api/video-info')) return json({ date: '2026-09-25' });
+    if (url.startsWith('https://nova.oshi.tw/vod/api/video-info')) return videoInfo(init?.signal as AbortSignal);
     submitted.push({ url, body: JSON.parse(String(init?.body)) });
     return answer();
   },
@@ -275,6 +277,49 @@ assert.deepEqual(await rowsSent('token-f6', [filledA, firstNameless, secondNamel
 const endsAtSecond = row('a', 'A', 100, 270);
 assert.deepEqual(await rowsSent('token-f7', [endsAtSecond, firstNameless, secondNameless, startOnlyB]), [sentWith(endsAtSecond), sentWith(startOnlyB)], 'an end at the second nameless row\'s start is the curator\'s');
 
+// --- The video is left ---------------------------------------------------------------------------------------------------
+// Its dialog goes with it, and so does Nova's last answer: neither says anything of the next video.
+await act(async () => submission.close());
+await openModal('token-l1');
+await act(async () => submission.setNote('about this video'));
+await submit(async () => json({ error: 'no_changes' }, 422));
+assert.deepEqual([submission.isOpen, submission.status?.message], [true, NO_CHANGES]);
+await act(async () => submission.leaveVideo());
+assert.deepEqual([submission.isOpen, submission.status, submission.note, submission.turnstileToken], [false, null, '', '']);
+
+// --- What Nova gives for the video ---------------------------------------------------------------------------------------
+// The page shows the video's title and date. Both are null until Nova answers for that very video, also when the
+// answer for the last one comes late. streamDate, which the contributor edits in the dialog, starts from the date.
+interface InfoRequest { signal: AbortSignal; answer: (body: unknown, status?: number) => Promise<void> }
+const infoRequests: InfoRequest[] = [];
+// This lookup goes on after its signal has aborted, unlike the real one, to show that a late answer is dropped.
+videoInfo = (signal) => new Promise((resolve) => {
+  infoRequests.push({ signal, answer: (body, status) => act(async () => resolve(json(body, status))) });
+});
+const shown = () => [submission.videoTitle, submission.videoDate, submission.streamDate];
+
+await render({ videoId: 'first' });
+assert.deepEqual(shown(), [null, null, ''], 'nothing before the answer');
+await infoRequests[0]!.answer({ title: '【歌回】第一場', date: '2026-01-12' });
+assert.deepEqual(shown(), ['【歌回】第一場', '2026-01-12', '2026-01-12']);
+await act(async () => submission.setStreamDate('2026-01-13'));
+assert.deepEqual(shown(), ['【歌回】第一場', '2026-01-12', '2026-01-13'], "the contributor's date is not the video's");
+
+await render({ videoId: 'second' });
+assert.deepEqual(shown(), [null, null, ''], 'another video has none of it');
+await render({ videoId: 'third' });
+assert.equal(infoRequests[1]!.signal.aborted, true);
+await infoRequests[1]!.answer({ title: '第二場', date: '2026-02-02' });
+assert.deepEqual(shown(), [null, null, ''], "the second video's late answer is not the third's");
+await infoRequests[2]!.answer({ title: '第三場', date: '' });
+assert.deepEqual(shown(), ['第三場', null, ''], 'a title without a date');
+
+await render({ videoId: null });
+assert.deepEqual(shown().slice(0, 2), [null, null], 'and with no video there is nothing to show');
+await render({ videoId: 'fourth' });
+await infoRequests[3]!.answer({ error: 'Failed to fetch video info' }, 502);
+assert.deepEqual(shown(), [null, null, ''], 'nor after a failure');
+
 await act(async () => root.unmount());
 await win.happyDOM.close();
-console.log('✓ a refused submission keeps the modal open, shows why and gets a fresh Turnstile token; the loaded revision goes along for its own streamer and video; the rows go in time order; an end a nameless row filled goes to the next row sent');
+console.log('✓ a refused submission keeps the modal open, shows why and gets a fresh Turnstile token; the loaded revision goes along for its own streamer and video; the rows go in time order; an end a nameless row filled goes to the next row sent; the title, the date, the dialog and the last answer go with the video');

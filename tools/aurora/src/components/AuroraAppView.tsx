@@ -3,15 +3,12 @@ import {
   Clock,
   CloudDownload,
   Download,
-  ExternalLink,
   FileText,
   Keyboard,
   Plus,
-  Send,
   Trash2,
 } from 'lucide-react';
-import { PRISM_URL } from '../../../shared/web/tool-nav';
-import type { StreamerOption } from '../lib/nova';
+import type { ArchivedCheck } from '../hooks/useArchivedCheck';
 import type { AuroraSongEditorController } from '../hooks/useAuroraSongEditor';
 import type { CurrentListLoaderController } from '../hooks/useCurrentListLoader';
 import type { NovaSubmissionController } from '../hooks/useNovaSubmission';
@@ -23,23 +20,22 @@ import AuroraTopBar from './AuroraTopBar';
 import ExportModal from './ExportModal';
 import PasteImportModal from './PasteImportModal';
 import SongListEditor from './SongListEditor';
+import WorkspaceHead, { type StreamerSelection } from './WorkspaceHead';
 import { YouTubeEmbed, type YouTubeEmbedHandle } from './YouTubeEmbed';
 
 type SecondaryDialog = 'import' | 'export' | null;
-
-interface StreamerSelection {
-  options: StreamerOption[];
-  selected: string;
-  onChange: (slug: string) => void;
-}
 
 interface VideoController {
   url: string;
   id: string | null;
   error: string;
+  /** Whether it is in the archive for the chosen VTuber. */
+  archived: ArchivedCheck;
   onUrlChange: (url: string) => void;
   /** Loads the address in the field; false when it was refused, and `error` says why. */
   onLoad: () => boolean;
+  /** Back to the landing. */
+  onLeave: () => void;
 }
 
 interface PlayerController {
@@ -86,39 +82,6 @@ const SHORTCUTS = [
   ['Space', '播放 / 暫停'],
   ['← →', '倒退 / 快進 5 秒'],
 ] as const;
-
-// Above the workspace: the page's heading, the VTuber picker and the VTuber's page in Prism.
-function WorkspaceHead({ streamer }: { streamer: StreamerSelection }) {
-  return (
-    <header className="page-head">
-      <div>
-        <p className="eyebrow">Aurora</p>
-        <h1>時間戳編輯器</h1>
-      </div>
-      <div className="flex max-w-full flex-wrap items-center gap-2">
-        {streamer.options.length > 0 && (
-          <select
-            aria-label="選擇 VTuber"
-            value={streamer.selected}
-            onChange={(event) => streamer.onChange(event.target.value)}
-            className="input w-auto max-w-full"
-          >
-            <option value="">選擇 VTuber...</option>
-            {streamer.options.map((option) => (
-              <option key={option.slug} value={option.slug}>{option.display_name}</option>
-            ))}
-          </select>
-        )}
-        {streamer.selected && (
-          <a className="btn btn-ghost px-2" href={`${PRISM_URL}/${streamer.selected}`} target="_blank" rel="noopener noreferrer">
-            在 Prism 中查看
-            <ExternalLink size={13} />
-          </a>
-        )}
-      </div>
-    </header>
-  );
-}
 
 interface VideoPanelProps {
   videoId: string;
@@ -182,10 +145,10 @@ const STATUS_TONES = {
   error: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-400',
 } as const;
 
-// Nova's answer to a submission, shown where the curator is looking: in the modal while it is open (the
-// toolbar is behind its backdrop), under the toolbar once it is closed. A screen reader may not announce a
-// live region that mounts with its text already in it, so a success or a notice fills a polite region that is
-// mounted before the answer arrives: the modal's mounts with the modal, the toolbar's stays mounted while the
+// Nova's answer to a submission, shown where the curator is looking: in the modal while it is open (the head
+// with its button is behind the backdrop), under the head once it is closed. A screen reader may not announce
+// a live region that mounts with its text already in it, so a success or a notice fills a polite region that is
+// mounted before the answer arrives: the modal's mounts with the modal, the head's stays mounted while the
 // modal is open, so a success that closes the modal fills it. An error is an alert, announced as it appears.
 function SubmitStatusBanner({ status, shown, className = '' }: SubmitStatusBannerProps) {
   const answer = shown ? status : null;
@@ -249,7 +212,6 @@ interface SongEditorPanelProps {
   selectedStreamer: string;
   editor: AuroraSongEditorController;
   dialogs: DialogController;
-  submission: NovaSubmissionController;
   currentList: CurrentListLoaderController;
 }
 
@@ -257,7 +219,6 @@ function AuroraSongEditorPanel({
   selectedStreamer,
   editor,
   dialogs,
-  submission,
   currentList,
 }: SongEditorPanelProps) {
   const selectedSong = editor.selectedIndex === null
@@ -302,16 +263,6 @@ function AuroraSongEditorPanel({
           <Clock size={14} className={editor.fillingIndex !== null ? 'animate-spin' : ''} />
           <span className="hidden sm:inline">{editor.bulkFillStatus ?? '填入時長'}</span>
         </button>
-        <button
-          onClick={submission.open}
-          disabled={editor.songs.length === 0 || !selectedStreamer || submission.submitting}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500 dark:bg-emerald-600 text-white text-[13px] font-medium hover:opacity-90 disabled:opacity-40"
-          title={!selectedStreamer ? '請先選擇 VTuber' : '提交到 Nova'}
-          data-testid="submit-to-nova-button"
-        >
-          <Send size={14} />
-          <span className="hidden sm:inline">提交 Nova</span>
-        </button>
         <div className="flex-1" />
         {editor.songs.length > 0 && (
           <button
@@ -324,10 +275,9 @@ function AuroraSongEditorPanel({
         )}
       </div>
 
-      {/* Both live regions stay mounted, empty until they have something to say. While empty they would add the
-          column's gap, which -mt-3 takes back; each message spaces itself with mt-3. */}
+      {/* The live region stays mounted, empty until it has something to say. While empty it would add the column's
+          gap, which -mt-3 takes back; the message spaces itself with mt-3. */}
       <div className="-mt-3">
-        <SubmitStatusBanner status={submission.status} shown={!submission.isOpen} className="mt-3" />
         <CurrentListNote message={currentList.message} />
       </div>
 
@@ -372,7 +322,6 @@ interface WorkspaceProps {
   editor: AuroraSongEditorController;
   shortcuts: ShortcutController;
   dialogs: DialogController;
-  submission: NovaSubmissionController;
   currentList: CurrentListLoaderController;
 }
 
@@ -389,7 +338,6 @@ function AuroraWorkspace(props: WorkspaceProps) {
         selectedStreamer={props.selectedStreamer}
         editor={props.editor}
         dialogs={props.dialogs}
-        submission={props.submission}
         currentList={props.currentList}
       />
     </div>
@@ -500,7 +448,22 @@ export default function AuroraAppView({
       <main id="main" className="studio-main">
         {video.id ? (
           <>
-            <WorkspaceHead streamer={streamer} />
+            {/* One item of the page's column with the head: an empty region of its own would add the column's gap. */}
+            <div>
+              <WorkspaceHead
+                streamer={streamer}
+                videoId={video.id}
+                videoTitle={submission.videoTitle}
+                videoDate={submission.videoDate}
+                archived={video.archived}
+                saveFailed={editor.saveFailed}
+                hasSongs={editor.songs.length > 0}
+                submitting={submission.submitting}
+                onLeaveVideo={video.onLeave}
+                onSubmit={submission.open}
+              />
+              <SubmitStatusBanner status={submission.status} shown={!submission.isOpen} className="mt-3" />
+            </div>
             <AuroraWorkspace
               videoId={video.id}
               vodUrl={video.url}
@@ -509,7 +472,6 @@ export default function AuroraAppView({
               editor={editor}
               shortcuts={shortcuts}
               dialogs={dialogs}
-              submission={submission}
               currentList={currentList}
             />
           </>

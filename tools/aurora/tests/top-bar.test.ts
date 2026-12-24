@@ -156,24 +156,16 @@ function testRefusedAddress() {
   assert.equal(input.getAttribute('aria-describedby'), message.id);
 }
 
-// Until the workspace gets a head of its own, it has a plain page head with the picker and the link to the VTuber.
+// The workspace has a head of its own (tests/workspace-head.test.ts) in the place of the landing's.
 function testWorkspaceHead() {
   const { body } = render({ videoId: 'x' });
   assert.equal(body.querySelectorAll('h1').length, 1);
-  const head = find(body, 'main > header.page-head');
-  assert.equal(find(head, 'h1').textContent, '時間戳編輯器');
-  assert.equal(find(head, '.eyebrow').textContent, 'Aurora');
-  assert.ok(!head.querySelector('.page-desc'));
-  const picker = find<HTMLSelectElement>(head, 'select[aria-label="選擇 VTuber"]');
-  assert.ok(picker.classList.contains('input'));
-  assert.deepEqual(Array.from(picker.options, (option) => option.textContent), ['選擇 VTuber...', 'Mizuki']);
-  assert.deepEqual(links(head, 'a'), [['在 Prism 中查看', 'https://prism.oshi.tw/mizuki', '_blank']]);
-  assert.ok(find(head, 'a').classList.contains('btn') && find(head, 'a').classList.contains('btn-ghost'));
-  assert.equal(find(head, 'a').getAttribute('rel'), 'noopener noreferrer');
-  assert.ok(find(body, 'main > header.page-head + [data-testid="aurora-workspace"]'), 'the workspace is below the head');
-
-  assert.deepEqual(links(find(render({ videoId: 'x', selected: '' }).body, 'main > header.page-head'), 'a'), [], 'no link before a VTuber is chosen');
-  assert.ok(!render({ videoId: 'x', streamers: [], selected: '' }).body.querySelector('select'), 'no picker without the list');
+  assert.ok(!body.querySelector('.page-head'), "none of the landing's");
+  const head = find(body, 'main > div > header');
+  assert.ok(find(head, 'select[aria-label="選擇 VTuber"]'), 'the picker is in it');
+  assert.ok(find(head, '[data-testid="submit-to-nova-button"]'), 'and 提交到 Nova');
+  assert.equal(body.querySelectorAll('[data-testid="submit-to-nova-button"]').length, 1, 'which is nowhere else');
+  assert.ok(find(body, 'main > div:has(> header) + [data-testid="aurora-workspace"]'), 'the workspace is below the head');
 }
 
 testShellShape();

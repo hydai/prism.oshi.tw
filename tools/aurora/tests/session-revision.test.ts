@@ -22,10 +22,14 @@ const realStorage = win.localStorage;
 function installStorage(descriptor: PropertyDescriptor) {
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, ...descriptor });
 }
-// An error thrown from a timer would otherwise end the run; it is collected instead, and the runner checks after
-// every scenario that none was.
+// An error thrown from a timer or by this file itself, outside a scenario's own steps: printed, and the run fails. The
+// runner also counts it against the scenario it came in.
 const uncaught: string[] = [];
-process.on('uncaughtException', (error) => { uncaught.push(String(error)); });
+process.on('uncaughtException', (error) => {
+  uncaught.push(String(error));
+  console.error(error);
+  process.exitCode = 1;
+});
 
 const A = 'vidAAAAAAAA';
 const B = 'vidBBBBBBBB';

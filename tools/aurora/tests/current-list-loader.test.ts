@@ -358,6 +358,16 @@ await startLoad();
 await answer({ archived: true, text: '', revision: R2 });
 assert.deepEqual(forgets, [['mizuki', 'x']], "one for the player's own video, spelt youtu.be, still forgets");
 
+// The note speaks of the list that was asked for, so it goes at once with the video or the streamer it speaks of.
+for (const next of [{ videoId: null, videoUrl: '' }, { videoId: 'y', videoUrl: 'https://youtu.be/y' }, { streamerSlug: 'ichii' }]) {
+  await reset();
+  await startLoad();
+  await answer({ archived: false, text: '' });
+  assert.equal(loader.message, NOT_ARCHIVED);
+  await render(next);
+  assert.equal(loader.message, null, JSON.stringify(next));
+}
+
 // Leaving the page cancels the request.
 await reset();
 await startLoad();
@@ -367,4 +377,4 @@ await pending;
 assert.equal(imports.length, 0);
 
 await win.happyDOM.close();
-console.log('✓ the current-list loader asks before replacing, drops stale answers, says why it loaded nothing and hands the editor the list with its revision');
+console.log('✓ the current-list loader asks before replacing, drops stale answers and notes, says why it loaded nothing and hands the editor the list with its revision');
