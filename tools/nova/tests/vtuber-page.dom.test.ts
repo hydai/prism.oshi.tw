@@ -135,8 +135,9 @@ function novaWith(answers: Partial<Answers> = {}): Nova {
 const CHANNEL = 'https://www.youtube.com/@MizukiPrism';
 const OTHER = 'https://www.youtube.com/@GabuCh';
 const AVATAR = 'https://yt3.googleusercontent.com/avatar-a';
-const ANSWERED = { exists: true, status: 'pending', submittedAt: '2026-12-01 08:00:00', canResubmit: false };
-const REJECTED = { exists: true, status: 'rejected', submittedAt: '2026-10-01 00:00:00', canResubmit: true };
+// The worker gives the time in Taiwan. These are at the ends of a day, so that a page that moved them would show another.
+const ANSWERED = { exists: true, status: 'pending', submittedAt: '2026-12-01 23:59', canResubmit: false };
+const REJECTED = { exists: true, status: 'rejected', submittedAt: '2026-10-01 00:00', canResubmit: true };
 
 const errorsOf = (doc: Doc): string[] => all(doc, '.field-error').map((error) => `${error.id} ${error.textContent}`);
 
@@ -664,7 +665,7 @@ async function testDuplicateNote(): Promise<void> {
     ['approved', '已通過', '已通過 · 2026-12-01'],
   ];
   for (const [status, label, pill] of cases) {
-    const nova = novaWith({ submit: () => json(409, { error: 'duplicate', status, submittedAt: '2026-12-01 08:00:00' }) });
+    const nova = novaWith({ submit: () => json(409, { error: 'duplicate', status, submittedAt: '2026-12-01 23:59' }) });
     await withPage({ fetch: nova.fetch }, async ({ win, doc }) => {
       fillIn(win, doc);
       await waitFor(() => draftOf(win) !== null, 'the draft');
@@ -695,7 +696,7 @@ async function testDuplicateNote(): Promise<void> {
  * that channel stays as it is, and the Note says which channel it means.
  */
 async function testLateDuplicateLeavesTheOtherChannel(): Promise<void> {
-  const duplicate = { error: 'duplicate', status: 'pending', submittedAt: '2026-12-01 08:00:00' };
+  const duplicate = { error: 'duplicate', status: 'pending', submittedAt: '2026-12-01 23:59' };
   const late = '剛才送出的頻道已於 2026-12-01 提交過（審核中）';
   /** Sends `CHANNEL`, lets `meanwhile` happen, then gives the refusal. */
   const refused = async (win: PageWindow, doc: Doc, meanwhile: () => Promise<void> | void, nova: Nova, give: (response: Response) => void): Promise<void> => {

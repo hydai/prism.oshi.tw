@@ -363,6 +363,43 @@ async function testADeletedStreamFreesItsVod(): Promise<void> {
   console.log('✓ /vod/api/submit: an approved submission blocks nothing; a deleted stream\'s VOD takes a new submission, one with a stream a correction');
 }
 
+// The recommendation page says on which day a channel was recommended, and takes the day from these two answers. The
+// database keeps UTC, where a night in Taiwan is still the day before.
+async function testADuplicateIsDatedInTaiwan(): Promise<void> {
+  installMockFetch();
+  try {
+    const nova = makeNovaSqlite();
+    nova.sqlite.exec(`INSERT INTO submissions
+      (id, youtube_channel_url, youtube_channel_url_normalized, slug, display_name, status, submitted_at) VALUES
+      ('sub-evening', 'https://www.youtube.com/@evening', 'https://www.youtube.com/@evening', 'evening', 'Evening', 'pending', '2026-11-30 15:59:59'),
+      ('sub-night', 'https://www.youtube.com/@night', 'https://www.youtube.com/@night', 'night', 'Night', 'approved', '2026-11-30 16:00:00')`);
+    const env = makeEnv({ DB: nova.db, TURNSTILE_SECRET_KEY: 'test-secret' });
+    const cases = [['@evening', '2026-11-30 23:59'], ['@night', '2026-12-01 00:00']];
+    for (const [channel, taiwan] of cases) {
+      const url = `https://www.youtube.com/${channel}`;
+      const checked = await app.request('/api/check?url=' + encodeURIComponent(url), {}, env);
+      assertEqual(checked.status, 200, `${channel}: the check answers`);
+      const refused = await app.request(
+        '/api/submit',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ youtube_channel_url: url, display_name: 'Again', turnstile_token: 'test-token' }),
+        },
+        env,
+      );
+      assertEqual(refused.status, 409, `${channel}: a second recommendation is refused`);
+      for (const [route, res] of [['/api/check', checked], ['/api/submit', refused]] as const) {
+        const { submittedAt } = (await res.json()) as { submittedAt?: string };
+        assertEqual(submittedAt, taiwan, `${channel}: when it was recommended, from ${route}`);
+      }
+    }
+  } finally {
+    restoreFetch();
+  }
+  console.log('✓ /api/check and /api/submit say in Taiwan’s time when a channel was recommended');
+}
+
 // === Security headers: Hono defaults plus the Content-Security-Policy, on a page
 // route, an API route and a CORS preflight. ===
 function makeCheckDb(): D1Database {
@@ -715,6 +752,7 @@ async function main(): Promise<void> {
   await testChannelInfoGateAcceptsRefererOnly();
   await testSubmitRequiresTimeline();
   await testADeletedStreamFreesItsVod();
+  await testADuplicateIsDatedInTaiwan();
   await testSecurityHeadersOnPageRoute();
   await testSecurityHeadersOnApiRoute();
   await testSecurityHeadersOnCorsPreflight();

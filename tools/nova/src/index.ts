@@ -31,6 +31,7 @@ import {
 import { NOVA_IMAGE_HOSTS, sanitizeNovaUrl, type NovaUrlProvider } from '../../../admin/shared/nova-url-safety';
 import { ALLOWED_ORIGINS, isTrustedRequest } from './origins';
 import { parseJsonBody } from '../../shared/web/json-body';
+import { taiwanTime } from '../../shared/web/taiwan-time';
 import { toolOriginsFrom } from '../../shared/web/tool-nav';
 
 // Public-form URL fields → the host allow-list each one must satisfy.
@@ -193,7 +194,8 @@ app.get('/', (c) => {
   return c.html(renderPage(c.env.TURNSTILE_SITE_KEY, requireNonce(c), toolOriginsFrom(c.env)));
 });
 
-// GET /api/check — Duplicate check by YouTube channel URL
+// GET /api/check — Duplicate check by YouTube channel URL. `submittedAt` is in Taiwan's time, for the page to show,
+// as it is in the 409 of POST /api/submit.
 app.get('/api/check', async (c) => {
   const rawUrl = c.req.query('url');
   if (!rawUrl) {
@@ -210,7 +212,7 @@ app.get('/api/check', async (c) => {
     return c.json({
       exists: true,
       status: existing.status,
-      submittedAt: existing.submitted_at,
+      submittedAt: taiwanTime(existing.submitted_at),
       canResubmit: existing.status === 'rejected',
     });
   }
@@ -340,7 +342,7 @@ app.post('/api/submit', async (c) => {
       {
         error: 'duplicate',
         status: existing.status,
-        submittedAt: existing.submitted_at,
+        submittedAt: taiwanTime(existing.submitted_at),
       },
       409,
     );
