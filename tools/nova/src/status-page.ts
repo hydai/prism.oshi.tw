@@ -9,6 +9,7 @@
  */
 import { escapeHtml as esc } from '../../shared/web/html';
 import { studioShell } from '../../shared/web/studio-shell';
+import { taiwanTime } from '../../shared/web/taiwan-time';
 import { svgIcon } from '../../shared/web/theme';
 import type { ToolOrigins } from '../../shared/web/tool-nav';
 import { avatarHtml } from './avatar-markup';
@@ -71,19 +72,9 @@ function knownStatus(status: string): RowStatus {
   return Object.hasOwn(STATUS_LABELS, status) ? (status as RowStatus) : 'pending';
 }
 
-/** A stored time, in UTC. SQLite writes a space between date and time, `toISOString` a `T`. */
-const STORED_TIME = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/;
-
-/** Taiwan is eight hours ahead of UTC, all year round. */
-const TAIWAN_OFFSET_MS = 8 * 60 * 60 * 1000;
-
-/** `YYYY-MM-DD HH:MM` in Taiwan, or '' for none. What is no such time shows as it is stored. */
-function taiwanTime(stored: string | null): string {
-  if (!stored) return '';
-  const [, date, clock] = STORED_TIME.exec(stored) ?? [];
-  const utc = Date.parse(`${date}T${clock}Z`);
-  if (Number.isNaN(utc)) return stored.slice(0, 16);
-  return new Date(utc + TAIWAN_OFFSET_MS).toISOString().replace('T', ' ').slice(0, 16);
+/** A stored time as this page shows it, in Taiwan's time, or '' for none. What is no time shows as it is stored. */
+function shownTime(stored: string | null): string {
+  return taiwanTime(stored) || (stored ?? '').slice(0, 16);
 }
 
 function countByStatus(rows: ReadonlyArray<{ status: RowStatus }>): Record<RowStatus, number> {
@@ -223,8 +214,8 @@ function timeCell(time: string, which: 'submitted' | 'reviewed'): string {
 }
 
 function vodRowHtml(row: VodRow, name: string, avatarUrl: string): string {
-  const submitted = taiwanTime(row.submittedAt);
-  const reviewed = taiwanTime(row.reviewedAt);
+  const submitted = shownTime(row.submittedAt);
+  const reviewed = shownTime(row.reviewedAt);
   const correction = row.kind === 'correction';
   const attributes = dataAttributes([
     ['id', row.id],
@@ -254,8 +245,8 @@ function vodRowHtml(row: VodRow, name: string, avatarUrl: string): string {
 
 function vtuberRowHtml(submission: SubmissionSummary): string {
   const status = knownStatus(submission.status);
-  const submitted = taiwanTime(submission.submitted_at);
-  const reviewed = taiwanTime(submission.reviewed_at);
+  const submitted = shownTime(submission.submitted_at);
+  const reviewed = shownTime(submission.reviewed_at);
   const attributes = dataAttributes([
     ['id', submission.id || null],
     ['kind', 'vtuber'],
