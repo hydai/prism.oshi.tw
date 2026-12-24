@@ -90,10 +90,31 @@ async function testTheWorkerFindsTheSeededStreamers(): Promise<void> {
   existing.sqlite.exec(migration0016); // A second run has nothing to change, and does not fail.
 }
 
+/** Migration 0017 dates five submissions in Taiwan. Whatever else is on their days, or has been corrected since, stays. */
+function testFiveSubmissionsAreDatedInTaiwan(): void {
+  const { sqlite } = databaseOf('schema.sql');
+  sqlite.exec(`INSERT INTO vod_submissions (id, streamer_slug, video_id, video_url, stream_date) VALUES
+    ('a', 'nagi', 'cSoSm46DxN0', '', '2026-04-06'), ('b', 'lanyue', 'RT7d7ypuomI', '', '2026-03-31'),
+    ('c', 'sakuro', 'XlioyFAXBeo', '', '2025-08-02'), ('d', 'cesium', 'jIqb5uCl_bE', '', '2026-10-05'),
+    ('e', 'cesium', 'wtj6w82Jx1I', '', '2026-08-07'),
+    ('f', 'nagi', 'other-video', '', '2026-04-06'), ('g', 'nagi', 'cSoSm46DxN0', '', '2026-04-05')`);
+  const migration0017 = readFileSync(resolve(here, '../migrations/0017_date_vods_in_taiwan.sql'), 'utf8');
+  sqlite.exec(migration0017);
+  sqlite.exec(migration0017); // A second run has nothing to change, and does not fail.
+  const rows = sqlite.prepare('SELECT id, stream_date FROM vod_submissions ORDER BY id').all();
+  const dates = rows.map((row) => `${row.id} ${row.stream_date}`).join(', ');
+  assert(
+    dates === 'a 2026-04-07, b 2026-04-01, c 2026-08-02, d 2026-05-10, e 2026-08-03, f 2026-04-06, g 2026-04-05',
+    `after migration 0017: ${dates}`,
+  );
+}
+
 testTheWorkerFindsTheSeededStreamers()
   .then(() => {
+    testFiveSubmissionsAreDatedInTaiwan();
     console.log('✓ schema.sql is DDL + state only; seed.sql holds the two demo streamers');
     console.log('✓ the worker finds the seeded streamers by their channel URL, in a fresh database and after migration 0016');
+    console.log('✓ migration 0017 dates five submitted VODs in Taiwan, and no other');
   })
   .catch((error) => {
     console.error(error);
