@@ -1,6 +1,9 @@
 name = "prism-admin"
 main = "src/index.ts"
 compatibility_date = "2024-12-01"
+# A page opened by its address gets index.html, as is the default from 2025-04-01.
+# Without this the worker is asked first. It knows only /api/* and answers 404.
+compatibility_flags = ["assets_navigation_prefers_asset_serving"]
 # Cloudflare Access protects the configured Admin custom domain. Do not expose
 # a second origin that can bypass that Access application.
 workers_dev = false
