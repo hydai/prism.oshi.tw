@@ -8,19 +8,21 @@ import {
   Keyboard,
   Plus,
   Send,
-  Sparkles,
   Trash2,
 } from 'lucide-react';
+import { PRISM_URL } from '../../../shared/web/tool-nav';
 import type { StreamerOption } from '../lib/nova';
 import type { AuroraSongEditorController } from '../hooks/useAuroraSongEditor';
 import type { CurrentListLoaderController } from '../hooks/useCurrentListLoader';
 import type { NovaSubmissionController } from '../hooks/useNovaSubmission';
+import AuroraFooter from './AuroraFooter';
+import AuroraLanding from './AuroraLanding';
 import AuroraPlayerControls from './AuroraPlayerControls';
 import AuroraStampControls from './AuroraStampControls';
+import AuroraTopBar from './AuroraTopBar';
 import ExportModal from './ExportModal';
 import PasteImportModal from './PasteImportModal';
 import SongListEditor from './SongListEditor';
-import ThemeToggle from './ThemeToggle';
 import { YouTubeEmbed, type YouTubeEmbedHandle } from './YouTubeEmbed';
 
 type SecondaryDialog = 'import' | 'export' | null;
@@ -36,7 +38,8 @@ interface VideoController {
   id: string | null;
   error: string;
   onUrlChange: (url: string) => void;
-  onLoad: () => void;
+  /** Loads the address in the field; false when it was refused, and `error` says why. */
+  onLoad: () => boolean;
 }
 
 interface PlayerController {
@@ -84,29 +87,21 @@ const SHORTCUTS = [
   ['← →', '倒退 / 快進 5 秒'],
 ] as const;
 
-function AuroraHeader({ streamer }: { streamer: StreamerSelection }) {
+// Above the workspace: the page's heading, the VTuber picker and the VTuber's page in Prism.
+function WorkspaceHead({ streamer }: { streamer: StreamerSelection }) {
   return (
-    <header
-      className="sticky top-0 z-30 border-b border-[var(--border-default)]"
-      style={{ background: 'var(--bg-surface-frosted)', backdropFilter: 'blur(16px)' }}
-    >
-      {/* Wraps on a phone, where the theme control takes a row of its own, at the right. */}
-      <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-end gap-3">
-        <div className="flex items-center gap-2">
-          <Sparkles size={18} className="text-[var(--accent-purple)]" />
-          <h1 className="text-[17px] font-bold bg-gradient-to-r from-purple-500 to-teal-400 bg-clip-text text-transparent">
-            Aurora
-          </h1>
-        </div>
-        <span className="text-[12px] text-[var(--text-tertiary)] hidden sm:inline">社群時間戳工具</span>
-        <div className="flex-1" />
-
+    <header className="page-head">
+      <div>
+        <p className="eyebrow">Aurora</p>
+        <h1>時間戳編輯器</h1>
+      </div>
+      <div className="flex max-w-full flex-wrap items-center gap-2">
         {streamer.options.length > 0 && (
           <select
             aria-label="選擇 VTuber"
             value={streamer.selected}
             onChange={(event) => streamer.onChange(event.target.value)}
-            className="text-[13px] px-2 py-1.5 rounded-lg border border-[var(--border-default)] bg-white/60 dark:bg-white/[0.06] text-[var(--text-secondary)] outline-none focus:border-[var(--accent-purple)]"
+            className="input w-auto max-w-full"
           >
             <option value="">選擇 VTuber...</option>
             {streamer.options.map((option) => (
@@ -114,64 +109,14 @@ function AuroraHeader({ streamer }: { streamer: StreamerSelection }) {
             ))}
           </select>
         )}
-
         {streamer.selected && (
-          <a
-            href={`https://prism.oshi.tw/${streamer.selected}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-1 text-[12px] text-[var(--text-tertiary)] hover:text-[var(--accent-purple)] transition-colors"
-            title="在 Prism 中查看"
-          >
-            <ExternalLink size={12} />
-            <span className="hidden md:inline">Prism</span>
+          <a className="btn btn-ghost px-2" href={`${PRISM_URL}/${streamer.selected}`} target="_blank" rel="noopener noreferrer">
+            在 Prism 中查看
+            <ExternalLink size={13} />
           </a>
         )}
-
-        <ThemeToggle />
       </div>
     </header>
-  );
-}
-
-function AuroraLanding({ video }: { video: VideoController }) {
-  return (
-    <div className="flex flex-col items-center justify-center min-h-[60vh] gap-6">
-      <div className="text-center">
-        <div className="flex items-center justify-center gap-2 mb-3">
-          <Sparkles size={28} className="text-[var(--accent-purple)]" />
-          <h2 className="text-[28px] font-bold bg-gradient-to-r from-purple-500 to-teal-400 bg-clip-text text-transparent">
-            Aurora
-          </h2>
-        </div>
-        <p className="text-[var(--text-secondary)] text-[14px]">社群時間戳工具 — 為歌枠直播建立結構化的時間戳列表</p>
-      </div>
-      <div className="w-full max-w-lg">
-        <div className="flex gap-2">
-          <input
-            aria-label="貼上 YouTube 歌枠網址"
-            className="flex-1 rounded-xl border border-[var(--border-default)] bg-white/60 dark:bg-white/[0.06] px-4 py-3 text-base outline-none focus:border-[var(--accent-purple)] placeholder:text-[var(--text-tertiary)]"
-            placeholder="貼上 YouTube 歌枠網址..."
-            value={video.url}
-            onChange={(event) => video.onUrlChange(event.target.value)}
-            onKeyDown={(event) => { if (event.key === 'Enter') video.onLoad(); }}
-            data-testid="vod-url-input"
-          />
-          <button
-            onClick={video.onLoad}
-            className="px-5 py-3 rounded-xl bg-[var(--accent-purple)] text-white font-medium text-[14px] hover:opacity-90 transition-opacity shrink-0"
-            data-testid="load-video-button"
-          >
-            載入
-          </button>
-        </div>
-        {video.error && (
-          <p className="text-red-500 dark:text-red-400 text-[12px] mt-2" data-testid="url-error">
-            {video.error}
-          </p>
-        )}
-      </div>
-    </div>
   );
 }
 
@@ -451,21 +396,6 @@ function AuroraWorkspace(props: WorkspaceProps) {
   );
 }
 
-function AuroraFooter() {
-  return (
-    <footer className="py-4 text-center">
-      <div className="flex items-center justify-center gap-4 text-[13px]">
-        <a href="https://nova.oshi.tw/vod" className="text-[var(--accent-purple)] hover:opacity-70 transition-opacity">Nova VOD</a>
-        <span className="text-[var(--text-tertiary)]">|</span>
-        <a href="https://prism.oshi.tw" className="text-[var(--accent-purple)] hover:opacity-70 transition-opacity">前往 Prism 歌單</a>
-      </div>
-      <p className="text-[11px] text-[var(--text-tertiary)] mt-4">
-        Prism &mdash; 為你喜愛的 VTuber 打造歌單頁面
-      </p>
-    </footer>
-  );
-}
-
 interface SubmitModalProps {
   streamer: StreamerSelection;
   editor: AuroraSongEditorController;
@@ -564,21 +494,25 @@ export default function AuroraAppView({
   currentList,
 }: AuroraAppViewProps) {
   return (
-    <div className="min-h-screen flex flex-col">
-      <AuroraHeader streamer={streamer} />
-      <main className="flex-1 max-w-7xl mx-auto w-full px-4 py-6">
+    // With #root set aside (globals.css), these are the flex items of <body class="studio-page">.
+    <>
+      <AuroraTopBar />
+      <main id="main" className="studio-main">
         {video.id ? (
-          <AuroraWorkspace
-            videoId={video.id}
-            vodUrl={video.url}
-            selectedStreamer={streamer.selected}
-            player={player}
-            editor={editor}
-            shortcuts={shortcuts}
-            dialogs={dialogs}
-            submission={submission}
-            currentList={currentList}
-          />
+          <>
+            <WorkspaceHead streamer={streamer} />
+            <AuroraWorkspace
+              videoId={video.id}
+              vodUrl={video.url}
+              selectedStreamer={streamer.selected}
+              player={player}
+              editor={editor}
+              shortcuts={shortcuts}
+              dialogs={dialogs}
+              submission={submission}
+              currentList={currentList}
+            />
+          </>
         ) : (
           <AuroraLanding video={video} />
         )}
@@ -600,6 +534,6 @@ export default function AuroraAppView({
         vodUrl={video.url || (video.id ? `https://youtube.com/watch?v=${video.id}` : '')}
       />
       <NovaSubmitModal streamer={streamer} editor={editor} submission={submission} />
-    </div>
+    </>
   );
 }

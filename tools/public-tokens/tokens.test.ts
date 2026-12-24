@@ -224,6 +224,9 @@ const BARE_TONE_TEXT = [
   ['--tone-ok-fg', 'glass-pop'],
 ] as const;
 
+/** A ghost button on the bare canvas, hovered, such as 在 Prism 中查看 in Aurora's page head: --fg on --row-hover. */
+const BARE_HOVER_STACK = 'row-hover';
+
 /** Pills and Notes: each tone's text on its own background, in a card, in a popover and on the canvas. */
 const TONES = ['ok', 'warn', 'danger', 'info', 'neutral', 'violet', 'teal'] as const;
 
@@ -339,6 +342,7 @@ function testTextContrast(): void {
       for (const textName of TEXT) check(textName, stack, among);
     }
     for (const stack of TOPBAR_OVER_SCRIM_STACKS) check('--fg', stack, lay(stack));
+    check('--fg', BARE_HOVER_STACK, lay(BARE_HOVER_STACK));
     for (const [textName, stack] of BARE_TONE_TEXT) check(textName, stack, lay(stack));
     for (const tone of TONES) {
       // A Pill or a Note on a card, a popover or the canvas, and a .btn (its --glass-pop fill) in a Note.

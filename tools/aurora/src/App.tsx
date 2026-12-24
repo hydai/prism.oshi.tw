@@ -61,19 +61,20 @@ export function App() {
     const trimmed = vodUrl.trim();
     if (!validateYoutubeUrl(trimmed)) {
       setUrlError('請輸入有效的 YouTube 網址');
-      return;
+      return false;
     }
 
     const nextVideoId = extractVideoId(trimmed);
     if (!nextVideoId) {
       setUrlError('無法解析影片 ID');
-      return;
+      return false;
     }
 
     editor.loadVideoSession(nextVideoId);
     setUrlError('');
     setVideoId(nextVideoId);
     pushRecentVideo(nextVideoId);
+    return true;
   }, [editor.loadVideoSession, vodUrl]);
 
   const handleTogglePlay = useCallback(() => {
