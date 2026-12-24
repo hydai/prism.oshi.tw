@@ -1,61 +1,95 @@
-import { useEffect, useSyncExternalStore } from 'react';
-import { Sun, Moon } from 'lucide-react';
+import { useSyncExternalStore } from 'react';
+import { Monitor, Moon, Sun } from 'lucide-react';
 
-type Theme = 'light' | 'dark';
+type ThemeChoice = 'light' | 'dark' | 'system';
 
-const THEME_CHANGE_EVENT = 'prism-theme-change';
+/** The control's buttons, in order. */
+const CHOICES = [
+  { choice: 'light', label: '淺色', Icon: Sun },
+  { choice: 'dark', label: '深色', Icon: Moon },
+  { choice: 'system', label: '系統', Icon: Monitor },
+] as const;
 
-function getThemeSnapshot(): Theme {
-  return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+// The choice belongs to the page, not to one copy of the control, since the top bar and the 選單 sheet each show one.
+// It behaves as THEME_JS does on Nova and Crystal (tools/shared/web/client/theme.ts): localStorage `theme` is read
+// once, where a missing or other value means `system`, and then held here, so that the control also works when
+// storage throws.
+let pageChoice: ThemeChoice | null = null;
+const copies = new Set<() => void>();
+let media: MediaQueryList | null = null;
+
+function currentChoice(): ThemeChoice {
+  if (pageChoice === null) {
+    let stored: string | null = null;
+    try {
+      stored = localStorage.getItem('theme');
+    } catch {
+      // No storage: the page starts as `system`.
+    }
+    pageChoice = stored === 'light' || stored === 'dark' ? stored : 'system';
+  }
+  return pageChoice;
 }
 
-function getServerThemeSnapshot(): Theme {
-  return 'light';
+/** A window whose `matchMedia` is missing or throws reads as a light OS. */
+function osDarkQuery(): MediaQueryList | null {
+  try {
+    return window.matchMedia('(prefers-color-scheme: dark)');
+  } catch {
+    return null;
+  }
 }
 
-function subscribeToTheme(onStoreChange: () => void) {
-  window.addEventListener(THEME_CHANGE_EVENT, onStoreChange);
-  return () => window.removeEventListener(THEME_CHANGE_EVENT, onStoreChange);
+// Also the listener for the OS: it asks again, so the class moves only while the choice is `system`.
+function applyChoice(): void {
+  const choice = currentChoice();
+  const dark = choice === 'dark' || (choice === 'system' && !!osDarkQuery()?.matches);
+  document.documentElement.classList.toggle('dark', dark);
 }
 
-function updateDocumentTheme(theme: Theme) {
-  document.documentElement.classList.toggle('dark', theme === 'dark');
-  window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
+function choose(choice: ThemeChoice): void {
+  pageChoice = choice;
+  applyChoice();
+  for (const copy of copies) copy();
+  try {
+    localStorage.setItem('theme', choice);
+  } catch {
+    // The choice holds until the page is left.
+  }
+}
+
+// The first copy to mount applies the choice (the detector in index.html has set the same class before the first
+// paint, unless storage threw) and starts to follow the OS; the last one to go stops.
+function subscribe(copy: () => void): () => void {
+  if (copies.size === 0) {
+    applyChoice();
+    media = osDarkQuery();
+    media?.addEventListener('change', applyChoice);
+  }
+  copies.add(copy);
+  return () => {
+    copies.delete(copy);
+    if (copies.size === 0) media?.removeEventListener('change', applyChoice);
+  };
 }
 
 export default function ThemeToggle() {
-  const theme = useSyncExternalStore(
-    subscribeToTheme,
-    getThemeSnapshot,
-    getServerThemeSnapshot,
-  );
-
-  useEffect(() => {
-    const stored = localStorage.getItem('theme');
-    if (stored) return;
-
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const handler = (e: MediaQueryListEvent) => {
-      const next = e.matches ? 'dark' : 'light';
-      updateDocumentTheme(next);
-    };
-    mq.addEventListener('change', handler);
-    return () => mq.removeEventListener('change', handler);
-  }, []);
-
-  const toggleTheme = () => {
-    const next = theme === 'light' ? 'dark' : 'light';
-    updateDocumentTheme(next);
-    localStorage.setItem('theme', next);
-  };
+  const pressed = useSyncExternalStore(subscribe, currentChoice, () => 'system');
 
   return (
-    <button
-      onClick={toggleTheme}
-      aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
-      className="w-8 h-8 rounded-full flex items-center justify-center border border-[var(--border-default)] bg-white/60 dark:bg-white/[0.06] text-[var(--text-secondary)] hover:scale-110 transition-[background-color,border-color,color,transform] cursor-pointer shrink-0"
-    >
-      {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
-    </button>
+    <div className="seg theme-seg" role="group" aria-label="主題">
+      {CHOICES.map(({ choice, label, Icon }) => (
+        <button
+          key={choice}
+          type="button"
+          data-theme-choice={choice}
+          aria-label={label}
+          aria-pressed={pressed === choice}
+          onClick={() => choose(choice)}
+        >
+          <Icon size={17} />
+        </button>
+      ))}
+    </div>
   );
 }

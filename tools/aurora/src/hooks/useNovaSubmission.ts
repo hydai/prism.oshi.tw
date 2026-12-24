@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AuroraSong } from '../components/SongListEditor';
 import type { LoadedListRevision } from './useAuroraSongEditor';
 import { loadNovaVideoDate, NOVA_ORIGIN, submitResultMessage } from '../lib/nova';
+import { TURNSTILE_SITE_KEY } from '../lib/origins';
 
 interface UseNovaSubmissionOptions {
   selectedStreamer: string;
@@ -86,7 +87,7 @@ export function useNovaSubmission({
     }
 
     const widgetId = turnstile.render(turnstileContainerRef.current, {
-      sitekey: '0x4AAAAAAClisXs99lkojH74',
+      sitekey: TURNSTILE_SITE_KEY,
       theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
       callback: (token: string) => setTurnstileToken(token),
     });

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { PUBLIC_THEME_DETECT_SCRIPT } from '../tools/shared/web/client/theme';
 import { DARK_MODE_DETECT_SCRIPT } from './theme-detect-script';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -20,13 +21,14 @@ assert.ok(DARK_MODE_DETECT_SCRIPT.includes('catch(e){}'), 'a blocked localStorag
 
 /**
  * tools/aurora/index.html is hand-written static HTML with no build-time
- * templating, so it is the one file that still inlines the detector's text.
- * Keep it byte-identical to the constant app/layout.tsx imports.
+ * templating, so it inlines the text of a detector: the public tools' own, for
+ * the three-state choice, not the app's. Keep it byte-identical to the constant
+ * that the Nova and Crystal shell imports.
  */
 const auroraLiteral = /<script>(\(function\(\)\{try\{var t=localStorage[^<]*)<\/script>/.exec(
   read('tools/aurora/index.html'),
 )?.[1];
-assert.equal(auroraLiteral, DARK_MODE_DETECT_SCRIPT, 'tools/aurora/index.html inlines the shared detect script');
+assert.equal(auroraLiteral, PUBLIC_THEME_DETECT_SCRIPT, "tools/aurora/index.html inlines the public tools' detect script");
 
 /**
  * A re-inlined copy would drift silently, so fail if the detector's text

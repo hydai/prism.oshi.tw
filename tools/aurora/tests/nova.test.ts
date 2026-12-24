@@ -3,8 +3,10 @@ import {
   loadNovaCurrentList,
   loadNovaStreamers,
   loadNovaVideoDate,
+  NOVA_ORIGIN,
   submitResultMessage,
 } from '../src/lib/nova';
+import { TURNSTILE_SITE_KEY } from '../src/lib/origins';
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -14,6 +16,10 @@ function jsonResponse(body: unknown, status = 200): Response {
 }
 
 async function main(): Promise<void> {
+  // With no import.meta.env, as under tsx, Aurora talks to production.
+  assert.equal(NOVA_ORIGIN, 'https://nova.oshi.tw');
+  assert.equal(TURNSTILE_SITE_KEY, '0x4AAAAAAClisXs99lkojH74');
+
   const controller = new AbortController();
   let requestedUrl = '';
   let requestedSignal: AbortSignal | null = null;

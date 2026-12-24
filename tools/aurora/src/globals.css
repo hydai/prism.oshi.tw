@@ -1,7 +1,63 @@
 @import 'tailwindcss';
+@import './studio-tokens.css';
+/* The shell's stylesheet lies in Tailwind's components layer, so that a utility beside one of its classes wins. */
+@import './studio-ui.css' layer(components);
+
+/* Tailwind's `table` utility would beat the shell's `.table-stack`, which turns a table into blocks on a phone. */
+@source not inline('table');
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme inline {
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-accent-fg: var(--accent-fg);
+  --color-field: var(--field);
+  --color-field-line: var(--field-line);
+  --color-line-soft: var(--line-soft);
+  --color-glass-card: var(--glass-card);
+  --color-glass-pop: var(--glass-pop);
+  --color-selected: var(--selected-bg);
+  --color-row-hover: var(--row-hover);
+  --color-tone-ok-bg: var(--tone-ok-bg);
+  --color-tone-ok-fg: var(--tone-ok-fg);
+  --color-tone-ok-line: var(--tone-ok-line);
+  --color-tone-warn-bg: var(--tone-warn-bg);
+  --color-tone-warn-fg: var(--tone-warn-fg);
+  --color-tone-warn-line: var(--tone-warn-line);
+  --color-tone-danger-bg: var(--tone-danger-bg);
+  --color-tone-danger-fg: var(--tone-danger-fg);
+  --color-tone-danger-line: var(--tone-danger-line);
+  --color-tone-info-bg: var(--tone-info-bg);
+  --color-tone-info-fg: var(--tone-info-fg);
+  --color-tone-info-line: var(--tone-info-line);
+  --color-tone-neutral-bg: var(--tone-neutral-bg);
+  --color-tone-neutral-fg: var(--tone-neutral-fg);
+  --color-tone-neutral-line: var(--tone-neutral-line);
+  --color-tone-violet-bg: var(--tone-violet-bg);
+  --color-tone-violet-fg: var(--tone-violet-fg);
+  --color-tone-violet-line: var(--tone-violet-line);
+  --color-tone-teal-bg: var(--tone-teal-bg);
+  --color-tone-teal-fg: var(--tone-teal-fg);
+  --color-tone-teal-line: var(--tone-teal-line);
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+@layer base {
+  /* Tailwind's preflight takes the underline off every link; the shell's stylesheet counts on the browser's own. */
+  a {
+    text-decoration: underline;
+  }
+}
+
+/* The shell's page rules make <body> a flex column: #root steps aside, so that what it holds are the body's items. */
+#root {
+  display: contents;
+}
+
+/* The variables of the parts that have not moved to the tokens yet. They go with the last of those parts.
+   The secondary and tertiary text point at a token, since greys of their own are too faint on the canvas. */
 @layer base {
   :root {
     --border-default: #E2E8F0;
@@ -9,30 +65,15 @@
     --bg-surface-frosted: rgba(255,255,255,0.6);
     --accent-purple: #8B5CF6;
     --text-primary: #1E293B;
-    --text-secondary: #64748B;
-    --text-tertiary: #94A3B8;
+    --text-secondary: var(--fg-muted);
+    --text-tertiary: var(--fg-muted);
   }
 
   html.dark {
-    color-scheme: dark;
     --border-default: rgba(255,255,255,0.10);
     --bg-surface: #1A1B2E;
     --bg-surface-frosted: rgba(26,27,46,0.85);
     --accent-purple: #C084FC;
     --text-primary: #E8EAF0;
-    --text-secondary: #9CA3AF;
-    --text-tertiary: #6B7280;
-  }
-
-  body {
-    font-family: 'DM Sans', system-ui, sans-serif;
-    background: linear-gradient(135deg, #faf5ff 0%, #f0f9ff 50%, #f5f3ff 100%);
-    background-attachment: fixed;
-    min-height: 100vh;
-    color: var(--text-primary);
-  }
-
-  html.dark body {
-    background: linear-gradient(135deg, #0F0A1A 0%, #0D1117 50%, #0A0E1A 100%);
   }
 }

@@ -7,8 +7,8 @@
  * tools/public-tokens/tokens.test.ts pins each one to admin's file and holds the text colours to
  * 4.5:1 on the surfaces the public pages lay them on.
  *
- * This module imports nothing: Aurora will import it too, and the root test scripts run without
- * hono installed.
+ * This module imports nothing: the root scripts that use it, among them the one that writes Aurora's
+ * copy (`npm run tokens:aurora`), run without hono installed.
  */
 
 type Theme = 'light' | 'dark';

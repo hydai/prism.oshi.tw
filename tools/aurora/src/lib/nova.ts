@@ -1,4 +1,6 @@
-export const NOVA_ORIGIN = 'https://nova.oshi.tw';
+import { AURORA_TOOL_ORIGINS } from './origins';
+
+export const NOVA_ORIGIN = AURORA_TOOL_ORIGINS.nova;
 
 export interface StreamerOption {
   slug: string;

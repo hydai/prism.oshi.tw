@@ -90,7 +90,8 @@ function AuroraHeader({ streamer }: { streamer: StreamerSelection }) {
       className="sticky top-0 z-30 border-b border-[var(--border-default)]"
       style={{ background: 'var(--bg-surface-frosted)', backdropFilter: 'blur(16px)' }}
     >
-      <div className="max-w-7xl mx-auto px-4 py-3 flex items-center gap-3">
+      {/* Wraps on a phone, where the theme control takes a row of its own, at the right. */}
+      <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-end gap-3">
         <div className="flex items-center gap-2">
           <Sparkles size={18} className="text-[var(--accent-purple)]" />
           <h1 className="text-[17px] font-bold bg-gradient-to-r from-purple-500 to-teal-400 bg-clip-text text-transparent">
