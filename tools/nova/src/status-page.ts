@@ -7,9 +7,9 @@
  * one table at a time, searches, filters and pages it (./client/status-list) and draws 我的提交
  * (./client/mine).
  */
+import { taiwanTime } from '../../../lib/taiwan-time';
 import { escapeHtml as esc } from '../../shared/web/html';
 import { studioShell } from '../../shared/web/studio-shell';
-import { taiwanTime } from '../../shared/web/taiwan-time';
 import { svgIcon } from '../../shared/web/theme';
 import type { ToolOrigins } from '../../shared/web/tool-nav';
 import { avatarHtml } from './avatar-markup';

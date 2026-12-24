@@ -1,6 +1,6 @@
+import { taiwanDate } from '../../../lib/taiwan-time';
 import { escapeHtml, nl2br } from '../../shared/web/html';
 import { studioShell } from '../../shared/web/studio-shell';
-import { taiwanTime } from '../../shared/web/taiwan-time';
 import { svgIcon, type IconName } from '../../shared/web/theme';
 import type { ToolOrigins } from '../../shared/web/tool-nav';
 import type { PublicTicketRow } from './types';
@@ -150,7 +150,7 @@ const TYPE_TONES: Record<'bug' | 'feat' | 'ui' | 'other', string> = {
 
 /** The day in Taiwan of a stored time, as a `.mono` span, or nothing when there is none to show. */
 function dateSpan(stored: string | null): string {
-  const date = taiwanTime(stored).slice(0, 10);
+  const date = taiwanDate(stored);
   return date ? `<span class="mono">${date}</span>` : '';
 }
 

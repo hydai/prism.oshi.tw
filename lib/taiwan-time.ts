@@ -11,3 +11,8 @@ export function taiwanTime(stored: string | null): string {
   if (Number.isNaN(utc)) return '';
   return new Date(utc + TAIWAN_OFFSET_MS).toISOString().replace('T', ' ').slice(0, 16);
 }
+
+/** The day in Taiwan of a stored time, `YYYY-MM-DD`, or '' where taiwanTime gives none. */
+export function taiwanDate(stored: string | null): string {
+  return taiwanTime(stored).slice(0, 10);
+}
