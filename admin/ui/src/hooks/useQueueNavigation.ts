@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent } from 'react';
+import { shortcutKey } from '../../../shared/shortcut-key';
 import { isImeKeyDown } from '../components/ui/keyboard';
 import { stepQueueKey } from '../components/ui/queue';
 import { isOverlayOpen } from '../lib/overlay';
@@ -38,7 +39,8 @@ function isTextEntry(target: EventTarget | null): boolean {
  * and `onSelect` are read when a key is pressed (an effect event), so no render re-attaches it.
  *
  * The key is read in lower case, so J and K work with Caps Lock on ("J", "K"); Shift is no shortcut
- * modifier, so Shift+J and Shift+K move the queue too.
+ * modifier, so Shift+J and Shift+K move the queue too. They also work with macOS's Zhuyin on, where
+ * they type "ㄨ" and "ㄜ" (`shortcutKey`).
  *
  * A keystroke stays someone else's when it was already handled (`defaultPrevented`), comes with
  * Ctrl, Meta or Alt (a browser or system shortcut), belongs to an IME composition, is typed into a
@@ -60,7 +62,7 @@ export function useQueueNavigation({
   enabled?: boolean;
 }): void {
   const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    const key = event.key.toLowerCase();
+    const key = shortcutKey(event).toLowerCase();
     if (key !== 'j' && key !== 'k') return;
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || isImeKeyDown(event)) return;
     if (isTextEntry(event.target) || isOverlayOpen()) return;

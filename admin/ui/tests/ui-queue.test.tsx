@@ -583,8 +583,8 @@ try {
 
   for (const { name, target = () => document.body, init, overlay, typing = false } of IGNORED) {
     if (overlay) document.body.append(overlay);
-    for (const key of ['j', 'k']) {
-      const event = await press(target(), key, init);
+    for (const [key, code] of [['j', 'KeyJ'], ['k', 'KeyK'], ['ㄨ', 'KeyJ'], ['ㄜ', 'KeyK']] as const) {
+      const event = await press(target(), key, { code, ...init });
       assert(selectedIn(LABEL) === 'golden hour', `${key.toUpperCase()} ${name} leaves the selection alone`);
       if (typing) assert(!event.defaultPrevented, `${key.toUpperCase()} ${name} still types: the keystroke is not cancelled`);
     }
@@ -621,6 +621,11 @@ try {
   assert(selectedIn(LABEL) === 'A Thousand Years', 'Shift+J selects the next row');
   await press(document.body, 'K', { shiftKey: true });
   assert(selectedIn(LABEL) === 'golden hour', 'Shift+K selects the previous row');
+  // With macOS's Zhuyin on the keys type ㄨ and ㄜ.
+  await press(document.body, 'ㄨ', { code: 'KeyJ' });
+  assert(selectedIn(LABEL) === 'A Thousand Years', 'J with the Zhuyin input on selects the next row');
+  await press(document.body, 'ㄜ', { code: 'KeyK' });
+  assert(selectedIn(LABEL) === 'golden hour', 'K with the Zhuyin input on selects the previous row');
   assert(scrollOf(LABEL) === 50, 'the list keeps each row in view as before');
 
   await press(document.body, 'j');
