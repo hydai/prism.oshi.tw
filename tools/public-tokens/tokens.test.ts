@@ -206,6 +206,14 @@ const SONG_ROW_TEXT = ['--fg', '--fg-muted'] as const;
 /** The Notes of the VOD form that can hold a question, a popover of its own on the Note's tint. */
 const ASKING_NOTE_TONES = ['info', 'warn', 'neutral'] as const;
 
+/**
+ * Aurora's stamp console (tools/aurora/src/components/AuroraStampConsole.tsx) has three slots on a card: --field, and
+ * --selected-bg for the one that comes next. Their labels, times and buttons lie on stacks that are above. On top of a
+ * slot come a key cap (--field) and a hovered button of the player (--row-hover), both with --fg.
+ */
+const CONSOLE_SLOTS = ['field', 'selected-bg'] as const;
+const ON_CONSOLE_SLOT = ['field', 'row-hover'] as const;
+
 /*
  * Not checked: white text on --accent-gradient (the primary button's label, studio-css.ts's
  * .btn-primary), exempt by design decision, as admin's design-tokens test leaves it out. WCAG 2
@@ -362,7 +370,16 @@ function testTextContrast(): void {
         const question = `${card}+tone-${tone}-bg+glass-pop`;
         for (const textName of TEXT) check(textName, question, lay(question));
       }
+      for (const slot of CONSOLE_SLOTS) {
+        for (const top of ON_CONSOLE_SLOT) check('--fg', `${card}+${slot}+${top}`, lay(`${card}+${slot}+${top}`));
+      }
     }
+
+    // The console's play button is --fg itself. Its icon is --glass-pop, which lets a little of the button through.
+    const playButton = colour('--fg');
+    const iconRatio = contrastRatio(over(colour('--glass-pop'), playButton), playButton);
+    pairs += 1;
+    if (iconRatio < MIN_RATIO) failures.push(`${theme} --glass-pop on --fg, the play button: ${iconRatio.toFixed(2)}:1`);
 
     // An avatar's initial keeps dark ink on the pastel avatar gradients in both themes: --fg in
     // light, and in dark the night canvas, a plain colour there (studio-css.ts's .avatar).

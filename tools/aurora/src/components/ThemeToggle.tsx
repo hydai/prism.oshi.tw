@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { Monitor, Moon, Sun } from 'lucide-react';
+import { thenGiveFocusBack } from '../lib/workbench';
 
 type ThemeChoice = 'light' | 'dark' | 'system';
 
@@ -85,7 +86,7 @@ export default function ThemeToggle() {
           data-theme-choice={choice}
           aria-label={label}
           aria-pressed={pressed === choice}
-          onClick={() => choose(choice)}
+          onClick={thenGiveFocusBack(() => choose(choice))}
         >
           <Icon size={17} />
         </button>

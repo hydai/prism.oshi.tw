@@ -6,6 +6,8 @@ import type { YouTubePlayer, YouTubePlayerEventWithData } from '../../../../lib/
 
 export interface YouTubeEmbedHandle {
   getCurrentTime: () => number;
+  /** The length of the video in seconds, 0 until the player is ready. */
+  getDuration: () => number;
   seekTo: (seconds: number) => void;
   loadVideo: (videoId: string) => void;
   togglePlay: () => void;
@@ -118,6 +120,12 @@ export const YouTubeEmbed = forwardRef<YouTubeEmbedHandle, Props>(
         }
         return 0;
       },
+      getDuration: () => {
+        if (playerRef.current && readyRef.current) {
+          return playerRef.current.getDuration();
+        }
+        return 0;
+      },
       seekTo: (seconds: number) => {
         if (playerRef.current && readyRef.current) {
           playerRef.current.seekTo(seconds, true);
@@ -144,7 +152,7 @@ export const YouTubeEmbed = forwardRef<YouTubeEmbedHandle, Props>(
     return (
       <div
         ref={containerRef}
-        className="aspect-video w-full overflow-hidden rounded-lg bg-black"
+        className="aspect-video w-full overflow-hidden rounded-[18px] border border-glass-edge bg-black"
       />
     );
   },

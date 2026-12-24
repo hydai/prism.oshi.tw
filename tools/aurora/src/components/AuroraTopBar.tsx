@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ExternalLink, Menu, Sparkles } from 'lucide-react';
 import { PRISM_URL, WORDMARK, navLinks } from '../../../shared/web/tool-nav';
 import { AURORA_TOOL_ORIGINS } from '../lib/origins';
+import { giveFocusBack } from '../lib/workbench';
 import ThemeToggle from './ThemeToggle';
 
 const NAV_LINKS = navLinks('aurora', AURORA_TOOL_ORIGINS);
@@ -17,7 +18,7 @@ function NavAnchors() {
 
 function PrismButton() {
   return (
-    <a className="btn btn-ghost" href={PRISM_URL} target="_blank" rel="noopener">
+    <a className="btn btn-ghost" href={PRISM_URL} target="_blank" rel="noopener" onClick={giveFocusBack}>
       前往 Prism
       <ExternalLink size={13} />
     </a>

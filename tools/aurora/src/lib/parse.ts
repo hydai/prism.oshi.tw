@@ -3,6 +3,17 @@ import { parseSongLine, parseTextToSongs, secondsToTimestamp, type ParsedSong } 
 export * from '../../../../lib/parse';
 
 /**
+ * `H:MM:SS` for whole seconds: how the song list, its exported text and the workbench show a time. The hour is always
+ * there, which secondsToTimestamp leaves out while it is 0.
+ */
+export function toHMS(seconds: number): string {
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = seconds % 60;
+  return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+/**
  * parseTextToSongs over the text's lines in time order. The parser ends a line where the next line starts, so a song
  * missed and typed out of its place would end across the rows after it, and one appended below a start-only paste
  * would end before its own start. Sorted first, each end is filled from the next row in time. A line sorts by the

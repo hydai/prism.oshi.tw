@@ -9,11 +9,15 @@ import { loadNovaStreamers, type StreamerOption } from './lib/nova';
 import { pushRecentVideo } from './lib/recent';
 import { extractVideoId, validateYoutubeUrl } from './lib/utils';
 
-const SHORTCUT_INTERACTIVE_SELECTOR =
-  'input, textarea, select, button, a[href], [role="button"], [role="slider"], [contenteditable="true"]';
+// Where the focus is says which keys are left to the page. A field or a choice takes them all, a button or a link only
+// Space.
+const TAKES_EVERY_KEY = 'input, textarea, select, [role="slider"], [contenteditable="true"]';
+const TAKES_SPACE = 'button, a[href], [role="button"]';
+/** The keys that act once a press, however long they are held. */
+const ONCE_A_PRESS = new Set(['a', 't', 'm', 'f', ' ']);
 
-function isInteractiveShortcutTarget(target: EventTarget | null): boolean {
-  return target instanceof Element && target.closest(SHORTCUT_INTERACTIVE_SELECTOR) !== null;
+function isFocusIn(selector: string): boolean {
+  return Boolean(document.activeElement?.closest(selector));
 }
 
 export function App() {
@@ -24,9 +28,9 @@ export function App() {
   const [videoId, setVideoId] = useState<string | null>(null);
   const [urlError, setUrlError] = useState('');
   const [activeDialog, setActiveDialog] = useState<'import' | 'export' | null>(null);
-  const [showShortcuts, setShowShortcuts] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
   const playerRef = useRef<YouTubeEmbedHandle>(null);
 
   const videoUrl = videoId ? vodUrl || `https://youtube.com/watch?v=${videoId}` : '';
@@ -93,6 +97,7 @@ export function App() {
     setActiveDialog(null);
     setIsPlaying(false);
     setCurrentTime(0);
+    setDuration(0);
     setVideoId(null);
   }, [editor.leaveVideoSession, submission.leaveVideo]);
 
@@ -111,7 +116,15 @@ export function App() {
   }, []);
 
   const handleShortcutKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (event.defaultPrevented || isInteractiveShortcutTarget(event.target)) return;
+    // With Ctrl, Cmd or Alt it is a key of the browser: Cmd+F finds.
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+    // What has the focus by now, not what the key was sent to: the VTuber picker gives it up as it hears the key.
+    if (isFocusIn(TAKES_EVERY_KEY) || (event.key === ' ' && isFocusIn(TAKES_SPACE))) return;
+    if (event.repeat && ONCE_A_PRESS.has(event.key)) {
+      // Taken all the same: the browser would scroll the page for a held Space.
+      event.preventDefault();
+      return;
+    }
 
     switch (event.key) {
       case 't': editor.setStart(); break;
@@ -140,14 +153,19 @@ export function App() {
     return () => window.removeEventListener('keydown', handleShortcutKeyDown);
   }, [videoId]);
 
+  // The player does not say that it jumped, or that it knows the length by now, so it is asked, playing or not. Only
+  // whole seconds are kept, since nothing shows less: a paused player then changes nothing, a playing one changes the
+  // page once a second.
   useEffect(() => {
-    if (!isPlaying) return;
+    if (!videoId) return;
     const timer = setInterval(() => {
-      const nextTime = playerRef.current?.getCurrentTime();
-      if (nextTime !== undefined) setCurrentTime(nextTime);
+      const player = playerRef.current;
+      if (!player) return;
+      setCurrentTime(Math.floor(player.getCurrentTime()));
+      setDuration(Math.floor(player.getDuration()));
     }, 250);
     return () => clearInterval(timer);
-  }, [isPlaying]);
+  }, [videoId]);
 
   return (
     <AuroraAppView
@@ -170,16 +188,13 @@ export function App() {
         ref: playerRef,
         isPlaying,
         currentTime,
+        duration,
         onStateChange: setIsPlaying,
         onTogglePlay: handleTogglePlay,
         onSeekBackward: handleSeekBackward,
         onSeekForward: handleSeekForward,
       }}
       editor={editor}
-      shortcuts={{
-        visible: showShortcuts,
-        onToggle: () => setShowShortcuts((visible) => !visible),
-      }}
       dialogs={{
         active: activeDialog,
         open: setActiveDialog,

@@ -18,6 +18,8 @@
   --color-line-soft: var(--line-soft);
   --color-glass-card: var(--glass-card);
   --color-glass-pop: var(--glass-pop);
+  --color-glass-edge: var(--glass-edge);
+  --color-track: var(--track);
   --color-selected: var(--selected-bg);
   --color-row-hover: var(--row-hover);
   --color-tone-ok-bg: var(--tone-ok-bg);

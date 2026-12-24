@@ -4,7 +4,6 @@ import {
   CloudDownload,
   Download,
   FileText,
-  Keyboard,
   Plus,
   Trash2,
 } from 'lucide-react';
@@ -12,13 +11,15 @@ import type { ArchivedCheck } from '../hooks/useArchivedCheck';
 import type { AuroraSongEditorController } from '../hooks/useAuroraSongEditor';
 import type { CurrentListLoaderController } from '../hooks/useCurrentListLoader';
 import type { NovaSubmissionController } from '../hooks/useNovaSubmission';
+import { thenGiveFocusBack } from '../lib/workbench';
 import AuroraFooter from './AuroraFooter';
 import AuroraLanding from './AuroraLanding';
-import AuroraPlayerControls from './AuroraPlayerControls';
-import AuroraStampControls from './AuroraStampControls';
+import AuroraStampConsole from './AuroraStampConsole';
+import AuroraTimeline from './AuroraTimeline';
 import AuroraTopBar from './AuroraTopBar';
 import ExportModal from './ExportModal';
 import PasteImportModal from './PasteImportModal';
+import ShortcutHints from './ShortcutHints';
 import SongListEditor from './SongListEditor';
 import WorkspaceHead, { type StreamerSelection } from './WorkspaceHead';
 import { YouTubeEmbed, type YouTubeEmbedHandle } from './YouTubeEmbed';
@@ -41,16 +42,13 @@ interface VideoController {
 interface PlayerController {
   ref: RefObject<YouTubeEmbedHandle | null>;
   isPlaying: boolean;
+  /** Its time and the length of the video, in whole seconds. The length is 0 until it is known. */
   currentTime: number;
+  duration: number;
   onStateChange: (playing: boolean) => void;
   onTogglePlay: () => void;
   onSeekBackward: () => void;
   onSeekForward: () => void;
-}
-
-interface ShortcutController {
-  visible: boolean;
-  onToggle: () => void;
 }
 
 interface DialogController {
@@ -64,68 +62,47 @@ export interface AuroraAppViewProps {
   video: VideoController;
   player: PlayerController;
   editor: AuroraSongEditorController;
-  shortcuts: ShortcutController;
   dialogs: DialogController;
   submission: NovaSubmissionController;
   currentList: CurrentListLoaderController;
 }
 
-const SHORTCUTS = [
-  ['T', '設定開始時間'],
-  ['M', '設定結束時間'],
-  ['S', '跳轉到開始'],
-  ['E', '跳轉到結束'],
-  ['N', '下一首歌'],
-  ['P', '上一首歌'],
-  ['A', '新增歌曲'],
-  ['F', '填入時長'],
-  ['Space', '播放 / 暫停'],
-  ['← →', '倒退 / 快進 5 秒'],
-] as const;
-
-interface VideoPanelProps {
+interface WorkbenchProps {
   videoId: string;
-  vodUrl: string;
   player: PlayerController;
-  shortcuts: ShortcutController;
+  editor: AuroraSongEditorController;
 }
 
-function AuroraVideoPanel({ videoId, vodUrl, player, shortcuts }: VideoPanelProps) {
+/** The player, and under it what stamps the songs with its time. */
+function AuroraWorkbench({ videoId, player, editor }: WorkbenchProps) {
   return (
-    <div className="lg:w-1/2 flex flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-3.5">
       <YouTubeEmbed ref={player.ref} videoId={videoId} onStateChange={player.onStateChange} />
-      <AuroraPlayerControls
-        isPlaying={player.isPlaying}
+      <AuroraTimeline
+        songs={editor.songs}
+        selectedIndex={editor.selectedIndex}
         currentTime={player.currentTime}
-        onTogglePlay={player.onTogglePlay}
-        onSeekBackward={player.onSeekBackward}
-        onSeekForward={player.onSeekForward}
+        duration={player.duration}
+        onSelect={editor.selectSong}
+        onSeekTo={editor.seekTo}
       />
-      <button
-        onClick={shortcuts.onToggle}
-        className="flex items-center gap-1.5 text-[12px] text-[var(--text-tertiary)] hover:text-[var(--text-secondary)] transition-colors self-start"
-      >
-        <Keyboard size={14} />
-        <span>快捷鍵</span>
-      </button>
-      {shortcuts.visible && (
-        <div className="rounded-lg border border-[var(--border-default)] bg-white/40 dark:bg-white/[0.04] px-4 py-3">
-          <p className="text-[11px] text-[var(--text-tertiary)] mb-2">在沒有輸入框聚焦時生效</p>
-          <div className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-[12px]">
-            {SHORTCUTS.map(([key, description]) => (
-              <div key={key} className="flex items-center gap-2">
-                <kbd className="min-w-[28px] text-center px-1 py-0.5 rounded bg-white/60 dark:bg-white/[0.06] border border-[var(--border-default)] text-[11px] font-mono font-medium">
-                  {key}
-                </kbd>
-                <span className="text-[var(--text-secondary)]">{description}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-      <p className="text-[12px] text-[var(--text-tertiary)] font-mono truncate">
-        {vodUrl || `https://youtube.com/watch?v=${videoId}`}
-      </p>
+      <section className="card gap-3.5 sm:p-4" aria-label="打點控制台">
+        <AuroraStampConsole
+          songs={editor.songs}
+          selectedIndex={editor.selectedIndex}
+          currentTime={player.currentTime}
+          isPlaying={player.isPlaying}
+          onTogglePlay={player.onTogglePlay}
+          onSeekBackward={player.onSeekBackward}
+          onSeekForward={player.onSeekForward}
+          onAddSong={editor.addSong}
+          onSetStart={editor.setStart}
+          onSeekToStart={editor.seekToStart}
+          onSetEnd={editor.setEnd}
+          onSeekToEnd={editor.seekToEnd}
+        />
+        <ShortcutHints />
+      </section>
     </div>
   );
 }
@@ -221,15 +198,11 @@ function AuroraSongEditorPanel({
   dialogs,
   currentList,
 }: SongEditorPanelProps) {
-  const selectedSong = editor.selectedIndex === null
-    ? null
-    : editor.songs[editor.selectedIndex] ?? null;
-
   return (
-    <div className="lg:w-1/2 flex flex-col gap-3">
+    <div className="flex min-w-0 flex-col gap-3">
       <div className="flex items-center gap-2 flex-wrap">
         <button
-          onClick={editor.addSong}
+          onClick={thenGiveFocusBack(editor.addSong)}
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--accent-purple)] text-white text-[13px] font-medium hover:opacity-90"
           data-testid="add-song-button"
         >
@@ -281,15 +254,6 @@ function AuroraSongEditorPanel({
         <CurrentListNote message={currentList.message} />
       </div>
 
-      <AuroraStampControls
-        selectedIndex={editor.selectedIndex}
-        selectedSong={selectedSong}
-        onSetStart={editor.setStart}
-        onSetEnd={editor.setEnd}
-        onSeekToStart={editor.seekToStart}
-        onSeekToEnd={editor.seekToEnd}
-      />
-
       <div
         className="flex-1 rounded-xl border border-[var(--border-default)] p-2 min-h-[300px]"
         style={{ background: 'var(--bg-surface-frosted)', backdropFilter: 'blur(8px)' }}
@@ -316,24 +280,22 @@ function AuroraSongEditorPanel({
 
 interface WorkspaceProps {
   videoId: string;
-  vodUrl: string;
   selectedStreamer: string;
   player: PlayerController;
   editor: AuroraSongEditorController;
-  shortcuts: ShortcutController;
   dialogs: DialogController;
   currentList: CurrentListLoaderController;
 }
 
+// Side by side from 1024 px, where the songs keep the width that their rows need. Below that they come after the
+// workbench.
 function AuroraWorkspace(props: WorkspaceProps) {
   return (
-    <div className="flex flex-col lg:flex-row gap-6" data-testid="aurora-workspace">
-      <AuroraVideoPanel
-        videoId={props.videoId}
-        vodUrl={props.vodUrl}
-        player={props.player}
-        shortcuts={props.shortcuts}
-      />
+    <div
+      className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(min(480px,46%),2fr)] lg:items-start"
+      data-testid="aurora-workspace"
+    >
+      <AuroraWorkbench videoId={props.videoId} player={props.player} editor={props.editor} />
       <AuroraSongEditorPanel
         selectedStreamer={props.selectedStreamer}
         editor={props.editor}
@@ -436,7 +398,6 @@ export default function AuroraAppView({
   video,
   player,
   editor,
-  shortcuts,
   dialogs,
   submission,
   currentList,
@@ -466,11 +427,9 @@ export default function AuroraAppView({
             </div>
             <AuroraWorkspace
               videoId={video.id}
-              vodUrl={video.url}
               selectedStreamer={streamer.selected}
               player={player}
               editor={editor}
-              shortcuts={shortcuts}
               dialogs={dialogs}
               currentList={currentList}
             />

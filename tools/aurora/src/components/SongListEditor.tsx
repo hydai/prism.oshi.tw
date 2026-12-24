@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Trash2, ChevronUp, ChevronDown, Clock } from 'lucide-react';
+import { toHMS } from '../lib/parse';
 
 export interface AuroraSong {
   id: string;
@@ -7,13 +8,6 @@ export interface AuroraSong {
   artist: string;
   startSeconds: number;
   endSeconds: number | null;
-}
-
-function toHMS(seconds: number): string {
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  const s = seconds % 60;
-  return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
 function parseHMS(value: string): number | null {

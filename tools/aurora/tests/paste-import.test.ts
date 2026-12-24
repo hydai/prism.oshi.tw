@@ -25,7 +25,7 @@ const editorImports: unknown[][] = [];
 const view = createElement(AuroraAppView, {
   streamer: { options: [{ slug: 'mizuki', display_name: 'Mizuki', avatar_url: '' }], selected: 'mizuki', onChange: noop },
   video: { url: '', id: null, error: '', onUrlChange: noop, onLoad: noop },
-  player: { ref: { current: null }, isPlaying: false, currentTime: 0, onStateChange: noop, onTogglePlay: noop, onSeekBackward: noop, onSeekForward: noop },
+  player: { ref: { current: null }, isPlaying: false, currentTime: 0, duration: 0, onStateChange: noop, onTogglePlay: noop, onSeekBackward: noop, onSeekForward: noop },
   editor: {
     songs: [],
     selectedIndex: null,
@@ -33,7 +33,6 @@ const view = createElement(AuroraAppView, {
     bulkFillStatus: null,
     importSongs: (...args: unknown[]) => { editorImports.push(args); },
   },
-  shortcuts: { visible: false, onToggle: noop },
   dialogs: { active: 'import', open: noop, close: noop },
   submission: { status: null, submitting: false, isOpen: false },
   currentList: { load: noop, loading: false, message: null },

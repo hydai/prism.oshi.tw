@@ -1,7 +1,9 @@
+import { useRef } from 'react';
 import { ChevronDown, ExternalLink, Send } from 'lucide-react';
 import { PRISM_URL } from '../../../shared/web/tool-nav';
 import type { ArchivedCheck } from '../hooks/useArchivedCheck';
 import type { StreamerOption } from '../lib/nova';
+import { giveFocusBack } from '../lib/workbench';
 
 export interface StreamerSelection {
   options: StreamerOption[];
@@ -11,16 +13,42 @@ export interface StreamerSelection {
   onChange: (slug: string) => void;
 }
 
+/** The keys that go through the names, or open their list. */
+const PICKER_KEYS = new Set(['ArrowUp', 'ArrowDown', 'Enter', 'Home', 'End', 'PageUp', 'PageDown', 'F4']);
+/** What the page has beside the letters and Space. */
+const PAGE_KEYS = new Set(['Escape', 'ArrowLeft', 'ArrowRight']);
+
 // The select is the whole control, so a press anywhere opens it and its focus ring goes round all of it. The tile and
 // the chevron only lie on it, and let the press through.
+//
+// A closed select takes a letter as a search in its names: after a press on it, `a` would choose another VTuber and add
+// no song. So the pointer only lends it the focus, which it gives back once a VTuber is chosen, or, when none was, as a
+// key of the page comes: that key acts already. Used with the keyboard it keeps the focus, as every control does. The
+// mousedown tells a use with the pointer: by it a browser gives the picker the focus and opens its list. A finger's tap
+// has one too; one that scrolls the page from here has only a pointerdown. A mousedown on an option does not count: as
+// the list closes, Firefox sends one to the chosen option, also after a choice with the keyboard.
 function StreamerPicker({ streamer }: { streamer: StreamerSelection }) {
   const name = streamer.options.find((option) => option.slug === streamer.selected)?.display_name;
+  const byPointerRef = useRef(false);
   return (
     <div className="relative w-fit max-w-full">
       <select
         aria-label="選擇 VTuber"
         value={streamer.selected}
-        onChange={(event) => streamer.onChange(event.target.value)}
+        onMouseDown={(event) => { if (event.target === event.currentTarget) byPointerRef.current = true; }}
+        onChange={(event) => {
+          streamer.onChange(event.target.value);
+          if (byPointerRef.current) event.currentTarget.blur();
+        }}
+        onKeyDown={(event) => {
+          if (!byPointerRef.current) return;
+          if (PICKER_KEYS.has(event.key)) byPointerRef.current = false;
+          else if (event.key.length === 1 || PAGE_KEYS.has(event.key)) event.currentTarget.blur();
+        }}
+        onBlur={(event) => {
+          // While only the window is without the focus, the picker has it for when the window is back.
+          if (document.activeElement !== event.currentTarget) byPointerRef.current = false;
+        }}
         className={`input min-h-12 w-auto max-w-full cursor-pointer appearance-none truncate pr-9 font-bold field-sizing-content ${name ? 'pl-12' : 'pl-4'}`}
       >
         <option value="">選擇 VTuber...</option>
@@ -92,7 +120,7 @@ export default function WorkspaceHead({
           {streamer.selected && (
             <>
               {' · '}
-              <a className={LINE_ACTION} href={`${PRISM_URL}/${streamer.selected}`} target="_blank" rel="noopener noreferrer">
+              <a className={LINE_ACTION} href={`${PRISM_URL}/${streamer.selected}`} target="_blank" rel="noopener noreferrer" onClick={giveFocusBack}>
                 在 Prism 中查看
                 <ExternalLink size={13} />
               </a>

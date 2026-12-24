@@ -22,9 +22,8 @@ function render({ videoId = null, urlError = '', streamers = [MIZUKI], selected 
   const markup = renderToStaticMarkup(createElement(AuroraAppView, {
     streamer: { options: streamers, selected, onChange: noop },
     video: { url: '', id: videoId, error: urlError, onUrlChange: noop, onLoad: () => false },
-    player: { ref: { current: null }, isPlaying: false, currentTime: 0, onStateChange: noop, onTogglePlay: noop, onSeekBackward: noop, onSeekForward: noop },
+    player: { ref: { current: null }, isPlaying: false, currentTime: 0, duration: 0, onStateChange: noop, onTogglePlay: noop, onSeekBackward: noop, onSeekForward: noop },
     editor: NO_EDITOR,
-    shortcuts: { visible: false, onToggle: noop },
     dialogs: { active: null, open: noop, close: noop },
     submission: { status: null, submitting: false, isOpen: false },
     currentList: { load: noop, loading: false, message: null },

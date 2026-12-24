@@ -16,7 +16,7 @@ function render(submission: Record<string, unknown>, currentListMessage: string 
   return renderToStaticMarkup(createElement(AuroraAppView, {
     streamer: { options: [{ slug: 'mizuki', display_name: 'Mizuki', avatar_url: '' }], selected: 'mizuki', onChange: noop },
     video: { url: 'https://youtu.be/x', id: 'x', error: '', onUrlChange: noop, onLoad: noop },
-    player: { ref: { current: null }, isPlaying: false, currentTime: 0, onStateChange: noop, onTogglePlay: noop, onSeekBackward: noop, onSeekForward: noop },
+    player: { ref: { current: null }, isPlaying: false, currentTime: 0, duration: 0, onStateChange: noop, onTogglePlay: noop, onSeekBackward: noop, onSeekForward: noop },
     editor: {
       songs: [song],
       selectedIndex: null,
@@ -37,7 +37,6 @@ function render(submission: Record<string, unknown>, currentListMessage: string 
       fillAllDurations: noop,
       selectSong: noop,
     },
-    shortcuts: { visible: false, onToggle: noop },
     dialogs: { active: null, open: noop, close: noop },
     submission: {
       status: null,
