@@ -1,5 +1,6 @@
 import { escapeHtml, nl2br } from '../../shared/web/html';
 import { studioShell } from '../../shared/web/studio-shell';
+import { taiwanTime } from '../../shared/web/taiwan-time';
 import { svgIcon, type IconName } from '../../shared/web/theme';
 import type { ToolOrigins } from '../../shared/web/tool-nav';
 import type { PublicTicketRow } from './types';
@@ -147,18 +148,9 @@ const TYPE_TONES: Record<'bug' | 'feat' | 'ui' | 'other', string> = {
   other: 'neutral',
 };
 
-// new Date(str) never throws — invalid input yields an Invalid Date whose
-// getters return NaN. Guard explicitly and return a fixed, safe placeholder so
-// we never echo raw input or emit "NaN-NaN-NaN". (Exported for unit testing.)
-export function formatDate(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-/** A date as a `.mono` span, or nothing when there is none to show. */
-function dateSpan(iso: string | null): string {
-  const date = iso ? formatDate(iso) : '';
+/** The day in Taiwan of a stored time, as a `.mono` span, or nothing when there is none to show. */
+function dateSpan(stored: string | null): string {
+  const date = taiwanTime(stored).slice(0, 10);
   return date ? `<span class="mono">${date}</span>` : '';
 }
 

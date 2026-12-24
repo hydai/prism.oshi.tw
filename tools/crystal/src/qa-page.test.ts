@@ -1,8 +1,3 @@
-// Pin the timezone so formatDate()'s local-time getters are deterministic and
-// match the Cloudflare Workers production runtime (UTC). Without this the
-// YYYY-MM-DD assertions below would be flaky on dev machines in other zones.
-process.env.TZ = 'UTC';
-
 import * as assert from 'node:assert/strict';
 
 import { STUDIO_CSS } from '../../shared/web/studio-css';
@@ -11,7 +6,7 @@ import { STUDIO_TOKEN_NAMES } from '../../shared/web/studio-tokens';
 import { svgIcon } from '../../shared/web/theme';
 import { DEFAULT_TOOL_ORIGINS, PRISM_URL, type ToolOrigins } from '../../shared/web/tool-nav';
 import app from './index';
-import { renderQaPage, formatDate } from './qa-page';
+import { renderQaPage } from './qa-page';
 import type { Bindings, TicketRow } from './types';
 
 function test(name: string, fn: () => void): void {
@@ -179,21 +174,6 @@ test('renderQaPage renders a newline in the body as <br/> and escapes a single q
   const out = render([makeTicket({ body: 'line one\nline two', title: "it's a bug" })]);
   assert.ok(out.includes('line one<br/>line two'), 'ticket body newline still renders as <br/>');
   assert.ok(out.includes('it&#39;s a bug'), "title's single quote is escaped as &#39;");
-});
-
-// formatDate: a valid ISO timestamp formats to YYYY-MM-DD (UTC, per the TZ pin
-// above). Refs #26.
-test('formatDate formats a valid ISO timestamp as YYYY-MM-DD', () => {
-  assert.equal(formatDate('2026-06-13T00:00:00Z'), '2026-06-13');
-});
-
-// formatDate: invalid input must return a safe, fixed placeholder — never the
-// raw input and never "NaN-NaN-NaN". new Date(str) does not throw on garbage; it
-// yields an Invalid Date whose getters return NaN. Refs #26.
-test('formatDate returns a safe placeholder for invalid input', () => {
-  const out = formatDate('not a real date');
-  assert.equal(out, '', 'invalid date must return the empty placeholder');
-  assert.ok(!out.includes('NaN'), 'must never render NaN-NaN-NaN');
 });
 
 // ---- the Prism Studio shell ----
@@ -382,6 +362,16 @@ test('a type named like a member of Object.prototype is an unknown type, not a l
     const meta = out.match(/<p class="ticket-meta">([\s\S]*?)<\/p>/)?.[1] ?? '';
     assert.ok(meta.includes(type), `${type}: its own word stands as the label`);
   }
+});
+
+// D1 writes the time of a question with a space, admin that of a reply with a T, both in UTC, where a night in Taiwan
+// is still the day before.
+test('a question and its reply are dated in Taiwan', () => {
+  const dates = (submitted_at: string, replied_at: string): string =>
+    [...render([makeTicket({ submitted_at, replied_at })]).matchAll(/<span class="mono">([^<]*)<\/span>/g)].map((found) => found[1]).join(', ');
+  assert.equal(dates('2026-06-11 15:59:59', '2026-06-12T15:59:59.999Z'), '2026-06-11, 2026-06-12', 'until midnight there');
+  assert.equal(dates('2026-06-11 16:00:00', '2026-06-12T16:00:00.000Z'), '2026-06-12, 2026-06-13', 'and from it on');
+  assert.equal(dates('2026-12-31 16:00:00', '2026-12-31T23:59:59.000Z'), '2027-01-01, 2027-01-01', 'over a new year too');
 });
 
 test('a reply with no date shows no empty date, and a ticket with a bad date shows no date', () => {
