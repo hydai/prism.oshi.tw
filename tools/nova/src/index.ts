@@ -29,7 +29,7 @@ import {
   type VodFilter,
 } from './status-page';
 import { NOVA_IMAGE_HOSTS, sanitizeNovaUrl, type NovaUrlProvider } from '../../../admin/shared/nova-url-safety';
-import { taiwanTime } from '../../../lib/taiwan-time';
+import { taiwanDate, taiwanTime } from '../../../lib/taiwan-time';
 import { ALLOWED_ORIGINS, isTrustedRequest } from './origins';
 import { parseJsonBody } from '../../shared/web/json-body';
 import { toolOriginsFrom } from '../../shared/web/tool-nav';
@@ -86,9 +86,8 @@ export async function fetchYoutubeVideoInfo(videoId: string, apiKey?: string): P
         };
         const item = data.items?.[0];
         if (item) {
-          // Prefer actualStartTime (real broadcast date) over publishedAt (upload/schedule date)
-          const rawDate = item.liveStreamingDetails?.actualStartTime ?? item.snippet?.publishedAt ?? '';
-          date = rawDate ? rawDate.slice(0, 10) : '';
+          // The day in Taiwan. Prefer actualStartTime (real broadcast date) over publishedAt (upload/schedule date)
+          date = taiwanDate(item.liveStreamingDetails?.actualStartTime ?? item.snippet?.publishedAt ?? null);
           // Fill title from API if oEmbed failed
           if (!title) title = item.snippet?.title ?? '';
         }

@@ -40,7 +40,7 @@ function jsonResponse(body: unknown): Response {
   });
 }
 
-function installMockFetch(): void {
+function installMockFetch(actualStartTime = '2024-01-01T12:00:00Z'): void {
   fetchCalls = [];
   const mock = async (input: unknown): Promise<Response> => {
     const url = typeof input === 'string' ? input : String((input as { url?: string }).url ?? input);
@@ -52,7 +52,7 @@ function installMockFetch(): void {
       return jsonResponse({
         items: [{
           snippet: { title: 'API Title', publishedAt: '2024-01-02T00:00:00Z' },
-          liveStreamingDetails: { actualStartTime: '2024-01-01T12:00:00Z' },
+          liveStreamingDetails: { actualStartTime },
         }],
       });
     }
@@ -93,6 +93,20 @@ async function testHelperWithKeyUsesDataApi(): Promise<void> {
     restoreFetch();
   }
   console.log('✓ fetchYoutubeVideoInfo(key) uses the YouTube Data API');
+}
+
+// YouTube gives its times in UTC, where a stream before eight in the morning in Taiwan is still the day before.
+async function testAVideoIsDatedInTaiwan(): Promise<void> {
+  try {
+    for (const [start, day] of [['2024-01-01T15:59:59Z', '2024-01-01'], ['2024-01-01T16:00:00Z', '2024-01-02']]) {
+      installMockFetch(start);
+      const info = await fetchYoutubeVideoInfo('AAAAAAAAAAA', 'TEST_SERVER_KEY');
+      assertEqual(info.date, day, `the day in Taiwan of a stream that started at ${start}`);
+    }
+  } finally {
+    restoreFetch();
+  }
+  console.log('✓ fetchYoutubeVideoInfo(key) dates a stream in Taiwan');
 }
 
 async function testHelperWithoutKeySkipsDataApi(): Promise<void> {
@@ -744,6 +758,7 @@ async function testStatusLegacyCachedCopyIsReRendered(): Promise<void> {
 
 async function main(): Promise<void> {
   await testHelperWithKeyUsesDataApi();
+  await testAVideoIsDatedInTaiwan();
   await testHelperWithoutKeySkipsDataApi();
   await testPublicRouteDoesNotSpendQuota();
   await testGateStillRejectsForeignRequests();
