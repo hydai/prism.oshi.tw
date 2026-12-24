@@ -44,6 +44,8 @@ export function handleEditorShortcut(
   handlers: EditorShortcutHandlers,
   { playerRef, disabled }: EditorShortcutOptions,
 ): void {
+  // With Ctrl, Cmd or Alt it is a key of the browser: Cmd+F finds.
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
   const target = event.target as HTMLElement | null;
   if (target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA') return;
   if (disabled) return;

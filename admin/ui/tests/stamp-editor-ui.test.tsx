@@ -422,6 +422,13 @@ prevented = 0;
 handleEditorShortcut(keyEvent('i'), shortcutHandlers, { playerRef: shortcutPlayerRef, disabled: false });
 assert(fired.at(-1) === 'openPasteImport' && prevented === 1, 'i is not typed into the import that it opens');
 
+// Cmd+Left, or Alt+Left, goes back a page.
+prevented = 0;
+for (const held of ['ctrlKey', 'metaKey', 'altKey']) {
+  handleEditorShortcut({ ...keyEvent('ArrowLeft'), [held]: true }, shortcutHandlers, { playerRef: shortcutPlayerRef, disabled: false });
+}
+assert(seeked.length === 2 && prevented === 0, 'an arrow key with Ctrl, Cmd or Alt is left to the browser');
+
 fired.length = 0;
 handleEditorShortcut(keyEvent('f', 'INPUT'), shortcutHandlers, { playerRef: shortcutPlayerRef, disabled: false });
 handleEditorShortcut(keyEvent('f', 'TEXTAREA'), shortcutHandlers, { playerRef: shortcutPlayerRef, disabled: false });

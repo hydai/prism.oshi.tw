@@ -161,6 +161,19 @@ installDom();
   console.log('✓ handleEditorShortcut: the letter keys work with the Zhuyin input on');
 }
 
+// --- useEditorShortcuts: with Ctrl, Cmd or Alt a key is the browser's: Cmd+F finds, Cmd+C copies ---
+
+{
+  for (const held of ['ctrlKey', 'metaKey', 'altKey'] as const) {
+    for (const key of ['m', 't', 's', 'e', 'E', 'n', 'p', 'c', 'f', 'F', 'x', 'i', '?']) {
+      const action = actionFor(key, { [held]: true });
+      assert(action === '', `${key} with ${held} is left to the browser, got: ${action}`);
+    }
+  }
+
+  console.log('✓ handleEditorShortcut: a key with Ctrl, Cmd or Alt is left to the browser');
+}
+
 // --- workbench/timeline.ts: the pinned geometry, plus 0-row and malformed-data edges ---
 
 {
