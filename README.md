@@ -72,10 +72,11 @@ approved migration files. See the [VOD export runbook](docs/vod-export-rollout.m
 Run the browser check after changing Nova or Crystal and inspect the deployed
 pages for CSP violations from edge-injected scripts.
 
-For a local browser check, bootstrap and seed Nova's local D1, load
-`admin/schema.sql` into Nova's local bound Admin D1, and bootstrap Crystal's
-local D1. Run the workers with the Cloudflare test Turnstile site key on ports
-18787 and 18788 before running the check. Both browser checks take
+For a local browser check, run `npm ci` in `tools/nova`, `tools/crystal` and
+`tools/aurora`: each has a lockfile of its own. Bootstrap and seed Nova's local
+D1, load `admin/schema.sql` into Nova's local bound Admin D1, and bootstrap
+Crystal's local D1. Run the workers with the Cloudflare test Turnstile site key
+on ports 18787 and 18788 before running the check. Both browser checks take
 `--channel chrome` to launch the installed Google Chrome instead of Playwright's
 own Chromium, which has to be downloaded first.
 
@@ -85,17 +86,30 @@ npm run check:csp-browser -- --nova http://localhost:18787 --crystal http://loca
 
 `npm run check:public-tools` is the browser gate for the pages of the public
 tools: the shared Prism Studio shell, Nova's tracking, drafts, picker and both
-its forms, and Crystal's. It runs against the same two servers. Start each with
-`PUBLIC_NOVA_ORIGIN`, `PUBLIC_CRYSTAL_ORIGIN` and `PUBLIC_AURORA_ORIGIN` set to
-its neighbours' local origins (the header of `tools/public-tools-check.ts` has
-the exact `wrangler dev` commands), and keep network access to
-`challenges.cloudflare.com`: Turnstile has to complete. Load the gate's fixture
-rows into Nova's local D1, then run it. It writes no submission. It prints one
-`PASS` or `FAIL` line per scenario and exits 1 on any failure.
+its forms, Crystal's, and the Aurora editor. It runs against the same two
+servers. Start each with `PUBLIC_NOVA_ORIGIN`, `PUBLIC_CRYSTAL_ORIGIN` and
+`PUBLIC_AURORA_ORIGIN` set to its neighbours' local origins (the header of
+`tools/public-tools-check.ts` has the exact `wrangler dev` commands), and keep
+network access to `challenges.cloudflare.com`, where Turnstile has to complete,
+and to `fonts.googleapis.com` and `fonts.gstatic.com`, the pages' fonts. While
+one of these two takes a request and does not answer, no page finishes loading,
+and every scenario but the VOD form's runs into its time limit.
+
+Aurora's scenarios also need Aurora on port 5173, with `VITE_NOVA_ORIGIN` and
+`VITE_CRYSTAL_ORIGIN` set to the two workers' local origins and
+`VITE_TURNSTILE_SITE_KEY` to the test site key. In a terminal of its own:
+
+```sh
+(cd tools/aurora && VITE_NOVA_ORIGIN=http://localhost:18787 VITE_CRYSTAL_ORIGIN=http://localhost:18788 VITE_TURNSTILE_SITE_KEY=1x00000000000000000000AA npm run dev -- --strictPort)
+```
+
+Load the gate's fixture rows into Nova's local D1, then run it; without
+`--aurora` it leaves Aurora's scenarios out. It writes no submission. It prints
+one `PASS` or `FAIL` line per scenario and exits 1 on any failure.
 
 ```sh
 (cd tools/nova && npx wrangler d1 execute oshi-prism-nova --local --file=../public-tools-check.seed.sql)
-npm run check:public-tools -- --nova http://localhost:18787 --crystal http://localhost:18788
+npm run check:public-tools -- --nova http://localhost:18787 --crystal http://localhost:18788 --aurora http://localhost:5173
 ```
 
 ## License

@@ -8,6 +8,8 @@ export interface Env {
   browser: Browser;
   nova: string;
   crystal: string;
+  /** Where Aurora is served, when it was given: its scenarios run only then. */
+  aurora?: string;
 }
 
 export interface Scenario {
@@ -107,12 +109,14 @@ export async function pickStreamer(page: Page, slug: string): Promise<void> {
  */
 export async function withPage<T>(
   env: Env,
-  options: { viewport?: { width: number; height: number }; colorScheme?: 'light' | 'dark' },
+  options: { viewport?: { width: number; height: number }; colorScheme?: 'light' | 'dark'; touch?: boolean },
   run: (page: Page) => Promise<T>,
 ): Promise<T> {
   const context = await env.browser.newContext({
     viewport: options.viewport ?? DESKTOP,
     colorScheme: options.colorScheme ?? 'light',
+    hasTouch: options.touch ?? false,
+    isMobile: options.touch ?? false,
   });
   context.setDefaultTimeout(10_000);
   const unanswered: string[] = [];
@@ -214,12 +218,71 @@ export function nextDialog(page: Page, ms: number): Promise<Dialog | null> {
   });
 }
 
+/**
+ * Every field with text in what `within` names: the size of the text and of its placeholder, and how tall a field of one
+ * line is (0 for a textarea).
+ */
+const readFields = (page: Page, within: string) =>
+  page.locator(within).evaluate((root) =>
+    [...root.querySelectorAll<HTMLInputElement>('input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select, textarea')].map(
+      (field) => ({
+        name: field.getAttribute('aria-label') || field.labels?.[0]?.textContent?.trim() || field.id || field.getAttribute('name') || field.tagName,
+        text: parseFloat(getComputedStyle(field).fontSize),
+        placeholder: field.hasAttribute('placeholder') ? getComputedStyle(field, '::placeholder').fontSize : null,
+        height: field.tagName === 'TEXTAREA' ? 0 : field.offsetHeight,
+      }),
+    ),
+  );
+
+/** Sets the viewport, and waits for a frame at that size: a page that renders by width has done so then. */
+async function resize(page: Page, viewport: { width: number; height: number }): Promise<void> {
+  await page.setViewportSize(viewport);
+  await rendered(page);
+}
+
+/**
+ * What a phone, upright or on its side, does wrong to the fields in what `within` names, next to a desktop: an iPhone
+ * zooms in on a field with text under 16 px; only that text grows, not a placeholder, nor a field of one line; and the
+ * fields are the same ones. `view` names what is looked at. The page is left at the desktop's size.
+ */
+export async function phoneFieldProblems(page: Page, view: string, within = 'body'): Promise<string[]> {
+  const problems: string[] = [];
+  await resize(page, DESKTOP);
+  const wide = await readFields(page, within);
+  if (wide.length === 0) problems.push(`${view} has no field`);
+  for (const viewport of [PHONE, PHONE_ON_ITS_SIDE]) {
+    await resize(page, viewport);
+    const narrow = await readFields(page, within);
+    const where = `${view} at ${viewport.width}x${viewport.height}`;
+    const paired = narrow.length === wide.length;
+    if (!paired) problems.push(`${where} has ${narrow.length} fields, ${wide.length} on a desktop`);
+    for (const [index, field] of narrow.entries()) {
+      const what = `${where}: ${field.name}`;
+      if (field.text < 16) problems.push(`${what} has ${field.text}px text`);
+      // When the counts differ, a place may hold another field than on the desktop.
+      if (!paired) continue;
+      if (field.placeholder !== wide[index].placeholder) {
+        problems.push(`${what} has a ${field.placeholder} placeholder, ${wide[index].placeholder} on a desktop`);
+      }
+      // The parts that Chrome draws in a date field take a pixel more.
+      if (Math.abs(field.height - wide[index].height) > 1) {
+        problems.push(`${what} is ${field.height}px tall, ${wide[index].height}px on a desktop`);
+      }
+    }
+  }
+  await resize(page, DESKTOP);
+  return problems;
+}
+
 /** Whether the element that `selector` names has focus. */
 export function hasFocus(page: Page, selector: string): Promise<boolean> {
   return page.evaluate((query) => document.activeElement !== null && document.activeElement === document.querySelector(query), selector);
 }
 
-/** Waits out two frames: Chrome moves focus off a button that was just disabled only as it renders. */
+/**
+ * Waits out two frames, by which the page has been rendered as it stands: Chrome moves focus off a button that was just
+ * disabled only then.
+ */
 async function rendered(page: Page): Promise<void> {
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 }
