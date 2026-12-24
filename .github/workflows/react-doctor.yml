@@ -27,7 +27,7 @@ jobs:
       - uses: millionco/react-doctor@695e46eee203a5d1855020191aa7e9c010a1250e
         with:
           version: "0.9.22"
-          node-version: "22"
+          node-version: "24"
           scope: full
           blocking: warning
           comment: false
