@@ -93,6 +93,7 @@ export function handleEditorShortcut(
       handlers.openPasteImport();
       break;
     case '?':
+    case '？': // Full-width, as the Eten layout of macOS's Zhuyin types it.
       handlers.openShortcuts?.();
       break;
     case 'ArrowLeft':

@@ -157,8 +157,9 @@ installDom();
     assert(actionFor(symbol, { code }) === action, `${symbol} on the ${letter} key does ${action}, got: ${actionFor(symbol, { code }) || 'nothing'}`);
   }
   assert(actionFor('ㄏ', { code: 'KeyC', ctrlKey: true }) === '', 'with Ctrl a symbol is no shortcut');
+  assert(actionFor('？', { code: 'Slash', shiftKey: true }) === 'openShortcuts', 'the Eten layout types ? full-width, and it opens the sheet too');
 
-  console.log('✓ handleEditorShortcut: the letter keys work with the Zhuyin input on');
+  console.log('✓ handleEditorShortcut: the letter keys and ? work with the Zhuyin input on');
 }
 
 // --- useEditorShortcuts: with Ctrl, Cmd or Alt a key is the browser's: Cmd+F finds, Cmd+C copies ---
