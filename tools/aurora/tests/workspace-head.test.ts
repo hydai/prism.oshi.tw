@@ -4,7 +4,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { Window } from 'happy-dom';
 import WorkspaceHead from '../src/components/WorkspaceHead';
 
-// The head of the workspace: whose archive, which video, what is known of it, whether the list is safe, and 提交到 Nova.
+// The head of the workspace: whose archive, which video, what is known of it, whether the list is safe, and 提交到 Nova;
+// and, when 換一部影片 would lose the list, the question under it.
 
 type HeadProps = ComponentProps<typeof WorkspaceHead>;
 const noop = () => {};
@@ -22,6 +23,7 @@ const DEFAULTS: HeadProps = {
   saveFailed: false,
   hasSongs: true,
   submitting: false,
+  confirm: { question: null, ask: async () => false, answer: noop },
   onLeaveVideo: noop,
   onSubmit: noop,
 };
@@ -95,6 +97,19 @@ function testLine() {
   assert.equal(leave.className, link.className, 'the button looks like the link beside it');
 }
 
+function testQuestion() {
+  assert.ok(!render().querySelector('[role="alertdialog"]'));
+  const open = (place: 'songs' | 'video') => render({
+    confirm: { ...DEFAULTS.confirm, question: { id: 1, place, message: '要換嗎？', confirmLabel: '換影片', cancelLabel: '取消' } },
+  });
+  const question = find(open('video'), 'h1 + p + .confirm-pop[role="alertdialog"]');
+  assert.deepEqual(Array.from(question.querySelectorAll('p, button'), (part) => part.textContent), ['要換嗎？', '取消', '換影片'], 'under the line that asks');
+  assert.ok(!open('songs').querySelector('[role="alertdialog"]'), 'and only what was asked here');
+  // Centred beside a line that has grown, the VTuber and 提交到 Nova would jump down.
+  assert.ok(question.closest('header')!.classList.contains('items-start'), 'what stands beside the line keeps its place');
+  assert.ok(find(open('songs'), 'h1').closest('header')!.classList.contains('items-center'));
+}
+
 function testSaved() {
   // One region for both texts, there before either changes, so that a screen reader hears the change.
   const region = '[aria-live="polite"]';
@@ -130,6 +145,7 @@ function testSubmit() {
 testPicker();
 testTitle();
 testLine();
+testQuestion();
 testSaved();
 testSubmit();
-console.log('✓ the head of the workspace names the VTuber, the video and what is known of it, says whether the list is saved, and holds 提交到 Nova');
+console.log('✓ the head of the workspace names the VTuber, the video and what is known of it, says whether the list is saved, asks under its line, and holds 提交到 Nova');

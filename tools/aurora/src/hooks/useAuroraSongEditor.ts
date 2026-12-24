@@ -209,9 +209,11 @@ export function useAuroraSongEditor(
   }, [cancelDurationLookup, savePending]);
 
   // Empties the editor, and tells whether it did: a list the browser does not have would be lost, so then nothing
-  // changes. Without songs there is nothing to lose.
-  const leaveVideoSession = useCallback((): boolean => {
-    if (!savePending() && songs.length > 0) return false;
+  // changes, unless that is what the contributor wants (`evenUnsaved`). Without songs there is nothing to lose.
+  const leaveVideoSession = useCallback(({ evenUnsaved = false } = {}): boolean => {
+    if (!savePending() && songs.length > 0 && !evenUnsaved) return false;
+    // A list that was given up waits no longer: saved later, it could take the place of a newer one.
+    pendingSaveRef.current = null;
     cancelDurationLookup();
 
     setSongs([]);
@@ -299,7 +301,6 @@ export function useAuroraSongEditor(
   // hand afterwards are no correction of that list, and sent with its revision they would be refused (409) once the
   // archive changed, again after every reload. The session is saved without it, like the list.
   const clearSongs = useCallback(() => {
-    if (!window.confirm('確定要清除所有歌曲嗎？此操作無法復原。')) return;
     cancelDurationLookup();
     updateSongs(() => []);
     setSelectedIndex(null);
@@ -368,6 +369,8 @@ export function useAuroraSongEditor(
     }
     if (targets.length === 0) return;
     clearBulkFillStatusTimer();
+    // A single look-up may be out. It would end this one's 查詢中… as it comes back, and its song is among these.
+    scope.invalidate();
     const isCurrent = scope.capture();
 
     let filled = 0;

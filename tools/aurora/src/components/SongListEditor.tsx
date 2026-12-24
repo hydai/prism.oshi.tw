@@ -1,6 +1,6 @@
-import { useState, useRef, useEffect } from 'react';
-import { Trash2, ChevronUp, ChevronDown, Clock } from 'lucide-react';
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { toHMS } from '../lib/parse';
+import { ignoreHeldEnter, isImeKey, thenGiveFocusBack } from '../lib/workbench';
 
 export interface AuroraSong {
   id: string;
@@ -17,202 +17,359 @@ function parseHMS(value: string): number | null {
   return h * 3600 + parseInt(m[2]!, 10) * 60 + parseInt(m[3]!, 10);
 }
 
-interface InlineCellProps {
-  value: string;
-  ariaLabel: string;
-  onCommit: (value: string) => void;
-  className?: string;
-  onClick?: () => void;
-  onFocus?: () => void;
-  placeholder?: string;
+/** How a missing end shows. */
+const NO_END = '—';
+
+// The markup of the table says its roles. On a phone `.table-stack` turns the table into blocks, and a browser then
+// forgets that it is one. The linter knows nothing of that, and calls them redundant.
+
+// A time of ten hours just fits its column, in a field too: on a phone, upright or on its side, the fields have larger text.
+const TIME_WIDTH = '[--time-width:78px] large-fields:[--time-width:92px]';
+/** The heads of the columns with their widths. 歌名 and 原唱 share what the others leave, 4 to 3. */
+const COLUMNS = [
+  ['#', 'w-[40px] px-2.5'],
+  ['歌名', 'w-[calc((100cqi-40px-2*var(--time-width))*4/7)] px-2.5'],
+  ['原唱', 'px-2.5'],
+  ['開始', 'w-(--time-width) pr-0 pl-2.5'],
+  ['結束', 'w-(--time-width) pr-0 pl-2.5'],
+] as const;
+
+function Cell({ className = '', children }: { className?: string; children: ReactNode }) {
+  // react-doctor-disable-next-line react-doctor/no-interactive-element-to-noninteractive-role
+  return <td role="cell" className={`p-0 ${className}`}>{children}</td>;
 }
 
-function InlineCell({ value, ariaLabel, onCommit, className = '', onClick, onFocus, placeholder }: InlineCellProps) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState('');
+// What stands in a cell fills it, 44 px high, and draws its surface and its focus ring 4 px inside: a press never falls
+// between two of them, and the box around the table cuts no ring off. A button and the field that takes its place have
+// the same height, so that every row stays where it is when one is selected.
+const CELL = 'min-h-11 w-full rounded-[14px] border-4 border-transparent bg-clip-padding text-left focus-visible:-outline-offset-2 focus-visible:[box-shadow:inset_var(--focus-ring)] forced-colors:border';
+const FIELD = `input ${CELL} bg-glass-pop py-0 [box-shadow:inset_0_0_0_1px_var(--field-line)] placeholder:text-[13px]`;
+// On a phone the times stand at the right edge.
+const TIME = 'mono pr-0 pl-1.5 max-sm:pr-1.5 max-sm:pl-0 max-sm:text-right';
+// On a phone a row has two lines, which stand close together though every button is 44 px high.
+const UPPER_LINE = 'max-sm:pt-4 max-sm:pb-0';
+const LOWER_LINE = 'max-sm:pt-0 max-sm:pb-4';
+
+type TextField = 'name' | 'artist';
+
+interface SongFieldProps {
+  field: TextField;
+  label: string;
+  placeholder: string;
+  value: string;
+  className: string;
+  /** The text that was just pressed, until the field that takes its place has taken the focus. */
+  pressedRef: RefObject<TextField | null>;
+  onWrite: (value: string) => void;
+}
+
+/** A field of the selected row. What is typed is in the song at once, so that what is saved is what is on the screen. */
+function SongField({ field, label, placeholder, value, className, pressedRef, onWrite }: SongFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const heldRef = useRef(value);
 
-  useEffect(() => { if (editing) inputRef.current?.select(); }, [editing]);
+  useLayoutEffect(() => {
+    const input = inputRef.current;
+    if (!input || pressedRef.current !== field) return;
+    pressedRef.current = null;
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+  }, [field, pressedRef]);
 
-  const beginEditing = () => {
-    setDraft(value);
-    setEditing(true);
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (isImeKey(event.nativeEvent)) return;
+    if (event.key === 'Escape') onWrite(heldRef.current);
+    // Not the Enter that pressed the text, and is still down.
+    if (event.key === 'Enter' && !event.repeat) event.currentTarget.blur();
   };
 
-  if (editing) {
+  return (
+    <input
+      ref={inputRef}
+      className={`${FIELD} px-1.5 ${className}`}
+      aria-label={label}
+      placeholder={placeholder}
+      value={value}
+      onFocus={() => { heldRef.current = value; }}
+      onChange={(event) => onWrite(event.target.value)}
+      onKeyDown={handleKeyDown}
+    />
+  );
+}
+
+interface TimeFieldProps {
+  label: string;
+  text: string;
+  /** With what was typed, or null after Escape; and whether a key of the field ended it, not a focus that went on. */
+  onEnd: (typed: string | null, byKey: boolean) => void;
+}
+
+function TimeField({ label, text, onEnd }: TimeFieldProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => {
+    inputRef.current?.focus();
+    inputRef.current?.select();
+  }, []);
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (isImeKey(event.nativeEvent)) return;
+    if (event.key === 'Escape') onEnd(null, true);
+    if (event.key === 'Enter') {
+      // The button of the time gets the focus back at once, and the browser would press it with this very Enter.
+      event.preventDefault();
+      onEnd(event.currentTarget.value, true);
+    }
+  };
+
+  return (
+    <input
+      ref={inputRef}
+      className={`${FIELD} ${TIME}`}
+      aria-label={label}
+      defaultValue={text}
+      onBlur={(event) => onEnd(event.target.value, false)}
+      onKeyDown={handleKeyDown}
+    />
+  );
+}
+
+interface TimeCellProps {
+  /** 第 n 首開始時間 or 第 n 首結束時間. */
+  label: string;
+  seconds: number | null;
+  className: string;
+  onSelect: () => void;
+  onSeekTo: (seconds: number) => void;
+  onType: (text: string) => void;
+}
+
+/** A time of a song. A press selects the song and jumps there; a double press or F2 edits it in place. */
+function TimeCell({ label, seconds, className, onSelect, onSeekTo, onType }: TimeCellProps) {
+  const [editedWith, setEditedWith] = useState<'pointer' | 'keyboard' | null>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  // An edit that a key began and ended leaves the focus where it was; after the pointer the page has it.
+  const returnsFocusRef = useRef(false);
+  useLayoutEffect(() => {
+    if (editedWith !== null || !returnsFocusRef.current) return;
+    returnsFocusRef.current = false;
+    buttonRef.current?.focus();
+  }, [editedWith]);
+
+  const text = seconds === null ? NO_END : toHMS(seconds);
+  if (editedWith !== null) {
     return (
-      <input
-        ref={inputRef}
-        aria-label={ariaLabel}
-        className={`bg-white/80 dark:bg-white/[0.10] border border-[var(--border-default)] rounded px-1 py-0.5 text-base w-full outline-none focus:border-[var(--accent-purple)] ${className}`}
-        value={draft}
-        onFocus={onFocus}
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={() => { onCommit(draft); setEditing(false); }}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') { onCommit(draft); setEditing(false); }
-          if (e.key === 'Escape') { setDraft(value); setEditing(false); }
+      <TimeField
+        label={label}
+        text={text}
+        onEnd={(typed, byKey) => {
+          if (typed !== null) onType(typed);
+          returnsFocusRef.current = byKey && editedWith === 'keyboard';
+          setEditedWith(null);
         }}
       />
     );
   }
-
   return (
     <button
+      ref={buttonRef}
       type="button"
-      className={`inline-block min-h-[24px] cursor-text rounded px-1 py-0.5 text-left hover:bg-white/60 dark:hover:bg-white/[0.06] ${className}`}
-      onFocus={onFocus}
-      onClick={(e) => { onClick?.(); if (!onClick) beginEditing(); e.stopPropagation(); }}
-      onDoubleClick={beginEditing}
-      onKeyDown={(e) => {
-        if (e.key === 'F2') {
-          e.preventDefault();
-          beginEditing();
-        }
+      className={`${CELL} ${TIME} underline-offset-3 hover:underline ${className}`}
+      aria-label={seconds === null ? `${label}，還沒有設定` : `${label} ${text}`}
+      title="點擊跳轉 / 雙擊編輯"
+      onClick={thenGiveFocusBack(() => {
+        onSelect();
+        if (seconds !== null) onSeekTo(seconds);
+      })}
+      onDoubleClick={() => setEditedWith('pointer')}
+      onKeyDown={(event) => {
+        ignoreHeldEnter(event);
+        if (event.key !== 'F2') return;
+        event.preventDefault();
+        onSelect();
+        setEditedWith('keyboard');
       }}
-      title={onClick ? '點擊跳轉 / 雙擊編輯' : '點擊編輯'}
     >
-      {value || <span className="text-[var(--text-tertiary)]">{placeholder || '—'}</span>}
+      {text}
     </button>
   );
 }
 
-interface Props {
+interface SongRowProps {
+  song: AuroraSong;
+  /** Its place in the list, from 1. */
+  number: number;
+  isSelected: boolean;
+  rowRef: RefObject<HTMLTableRowElement | null> | undefined;
+  pressedRef: RefObject<TextField | null>;
+  onSelect: () => void;
+  onUpdate: (patch: Partial<AuroraSong>) => void;
+  onSeekTo: (seconds: number) => void;
+}
+
+function SongRow({ song, number, isSelected, rowRef, pressedRef, onSelect, onUpdate, onSeekTo }: SongRowProps) {
+  const textCell = (field: TextField, label: string, placeholder: string, className: string) => {
+    const isEmpty = song[field].trim() === '';
+    const text = isEmpty ? placeholder : song[field];
+    const textLook = `${CELL} px-1.5 py-1 wrap-anywhere ${field === 'name' ? UPPER_LINE : LOWER_LINE} ${isEmpty ? 'text-fg-subtle' : className}`;
+    if (isSelected) {
+      return (
+        <div className="grid grid-cols-1 items-center max-sm:items-start *:[grid-area:1/1]">
+          {/* A long name takes several lines, and one in the field. Unseen, it keeps the row as high as it was: the second
+              press of a double press would find another song under the pointer. */}
+          <span className={`invisible ${textLook}`}>{text}</span>
+          <SongField
+            field={field}
+            label={`第 ${number} 首${label}`}
+            placeholder={placeholder}
+            value={song[field]}
+            className={className}
+            pressedRef={pressedRef}
+            onWrite={(value) => onUpdate({ [field]: value })}
+          />
+        </div>
+      );
+    }
+    return (
+      <button
+        type="button"
+        className={`${textLook} cursor-text sm:hover:bg-row-hover`}
+        title="點擊編輯"
+        onClick={thenGiveFocusBack(() => {
+          pressedRef.current = field;
+          onSelect();
+        })}
+      >
+        {text}
+      </button>
+    );
+  };
+
+  // The colours of the times are too faint on the pink of the selected row: there they have the fields' white.
+  return (
+    // react-doctor-disable-next-line react-doctor/no-redundant-roles
+    <tr
+      ref={rowRef}
+      role="row"
+      className={`max-sm:grid max-sm:grid-cols-[40px_minmax(0,1fr)_var(--time-width)] max-sm:p-0 ${isSelected ? 'bg-selected' : ''}`}
+      data-testid="song-row"
+    >
+      <Cell className={`max-sm:row-span-2 ${isSelected ? 'shadow-[inset_3px_0_0_var(--accent-fg)]' : ''}`}>
+        <button
+          type="button"
+          className={`${CELL} mono pl-1.5 max-sm:h-full ${isSelected ? 'font-bold text-accent-fg' : 'text-fg-subtle sm:hover:bg-row-hover'}`}
+          onClick={thenGiveFocusBack(onSelect)}
+          aria-pressed={isSelected}
+          aria-label={`選取第 ${number} 首：${song.name || '未命名歌曲'}`}
+        >
+          {String(number).padStart(2, '0')}
+        </button>
+      </Cell>
+      <Cell>{textCell('name', '歌曲名稱', '歌名', 'font-semibold')}</Cell>
+      <Cell className="max-sm:col-start-2 max-sm:row-start-2">{textCell('artist', '原唱', '原唱', 'text-fg-muted')}</Cell>
+      <Cell className="max-sm:col-start-3 max-sm:row-start-1">
+        <TimeCell
+          label={`第 ${number} 首開始時間`}
+          seconds={song.startSeconds}
+          className={`text-tone-ok-fg ${isSelected ? 'bg-glass-pop' : UPPER_LINE}`}
+          onSelect={onSelect}
+          onSeekTo={onSeekTo}
+          onType={(text) => {
+            const seconds = parseHMS(text);
+            if (seconds !== null) onUpdate({ startSeconds: seconds });
+          }}
+        />
+      </Cell>
+      <Cell className="max-sm:col-start-3 max-sm:row-start-2">
+        <TimeCell
+          label={`第 ${number} 首結束時間`}
+          seconds={song.endSeconds}
+          className={`text-tone-warn-fg ${isSelected ? 'bg-glass-pop' : LOWER_LINE}`}
+          onSelect={onSelect}
+          onSeekTo={onSeekTo}
+          onType={(text) => {
+            const isCleared = text.trim() === '' || text.trim() === NO_END;
+            const seconds = parseHMS(text);
+            if (isCleared || seconds !== null) onUpdate({ endSeconds: seconds });
+          }}
+        />
+      </Cell>
+    </tr>
+  );
+}
+
+interface SongListEditorProps {
   songs: AuroraSong[];
   selectedIndex: number | null;
   onSelect: (index: number) => void;
   onUpdate: (index: number, patch: Partial<AuroraSong>) => void;
-  onDelete: (index: number) => void;
-  onMove: (index: number, direction: 'up' | 'down') => void;
   onSeekTo: (seconds: number) => void;
-  onFillDuration?: (index: number) => void;
-  fillingIndex?: number | null;
 }
 
-export default function SongListEditor({ songs, selectedIndex, onSelect, onUpdate, onDelete, onMove, onSeekTo, onFillDuration, fillingIndex }: Props) {
+/** The songs as a table, with the selected one to be written in. */
+export default function SongListEditor({ songs, selectedIndex, onSelect, onUpdate, onSeekTo }: SongListEditorProps) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const selectedRowRef = useRef<HTMLTableRowElement>(null);
+  const pressedRef = useRef<TextField | null>(null);
+  const selectedId = selectedIndex === null ? undefined : songs[selectedIndex]?.id;
+
+  // The selected row comes into view in the box that scrolls, and nothing else moves: a song is added from the player,
+  // too, and the page must stay there. Where the box has the height of its rows there is nothing to scroll.
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    const row = selectedRowRef.current;
+    if (!box || !row) return;
+    const viewTop = box.getBoundingClientRect().top + box.clientTop;
+    const viewBottom = viewTop + box.clientHeight;
+    const { bottom } = row.getBoundingClientRect();
+    // With the first song comes the head of the table.
+    const { top } = (selectedIndex === 0 ? row.closest('table')! : row).getBoundingClientRect();
+    if (top < viewTop) box.scrollTop -= viewTop - top;
+    else if (bottom > viewBottom) box.scrollTop += bottom - viewBottom;
+  }, [selectedIndex, selectedId]);
+
+  if (songs.length === 0) {
+    return (
+      <div className="rounded-[14px] border border-line-soft bg-field px-4 py-10 text-center" data-testid="song-list-editor">
+        <p className="font-semibold">尚未新增歌曲</p>
+        <p className="mt-1 text-[12.5px] text-fg-muted">按「新增歌曲」記下現在的時間，或用「貼上匯入」</p>
+      </div>
+    );
+  }
   return (
-    <div className="flex flex-col gap-1 overflow-y-auto custom-scrollbar" data-testid="song-list-editor">
-      {songs.length === 0 && (
-        <div className="text-center py-12 text-[var(--text-tertiary)]">
-          <p className="text-[15px] mb-1">尚未添加歌曲</p>
-          <p className="text-[12px]">按 <kbd className="px-1 py-0.5 rounded bg-white/60 dark:bg-white/[0.06] border border-[var(--border-default)] text-[11px] font-mono">A</kbd> 在當前時間添加，或使用匯入功能</p>
-        </div>
-      )}
-      {songs.map((song, i) => (
-        <div
-          key={song.id}
-          className={`group flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${
-            selectedIndex === i
-              ? 'bg-[var(--accent-purple)]/10 border border-[var(--accent-purple)]/30'
-              : 'hover:bg-white/40 dark:hover:bg-white/[0.04] border border-transparent'
-          }`}
-          data-testid="song-row"
-        >
-          {/* Row number */}
-          <button
-            type="button"
-            className="w-6 shrink-0 text-right font-mono text-[12px] text-[var(--text-tertiary)]"
-            onClick={() => onSelect(i)}
-            aria-pressed={selectedIndex === i}
-            aria-label={`選取第 ${i + 1} 首：${song.name || '未命名歌曲'}`}
-          >
-            {String(i + 1).padStart(2, '0')}
-          </button>
-
-          {/* Song info */}
-          <div className="flex-1 min-w-0 flex flex-col gap-0.5">
-            <div className="flex items-center gap-2">
-              <InlineCell
-                value={song.name}
-                ariaLabel={`第 ${i + 1} 首歌曲名稱`}
-                onCommit={(v) => onUpdate(i, { name: v })}
-                onFocus={() => onSelect(i)}
-                className="font-medium text-[var(--text-primary)] flex-1"
-                placeholder="歌名"
-              />
-            </div>
-            <div className="flex items-center gap-2 text-[12px]">
-              <InlineCell
-                value={song.artist}
-                ariaLabel={`第 ${i + 1} 首原唱`}
-                onCommit={(v) => onUpdate(i, { artist: v })}
-                onFocus={() => onSelect(i)}
-                className="text-[var(--text-secondary)] flex-1"
-                placeholder="原唱"
-              />
-            </div>
-          </div>
-
-          {/* Timestamps */}
-          <div className="flex items-center gap-1 shrink-0 font-mono text-[12px]">
-            <InlineCell
-              value={toHMS(song.startSeconds)}
-              ariaLabel={`第 ${i + 1} 首開始時間`}
-              onClick={() => onSeekTo(song.startSeconds)}
-              onFocus={() => onSelect(i)}
-              onCommit={(v) => {
-                const sec = parseHMS(v);
-                if (sec !== null) onUpdate(i, { startSeconds: sec });
-              }}
-              className="text-emerald-600 dark:text-emerald-400 cursor-pointer hover:underline"
+    <div
+      ref={boxRef}
+      className="@container touch-manipulation overflow-hidden rounded-[14px] border border-line-soft bg-field text-[13px] lg:overflow-y-auto"
+      data-testid="song-list-editor"
+    >
+      {/* react-doctor-disable-next-line react-doctor/no-redundant-roles */}
+      <table role="table" className={`table table-stack table-fixed ${TIME_WIDTH}`}>
+        {/* react-doctor-disable-next-line react-doctor/no-redundant-roles */}
+        <thead role="rowgroup">
+          {/* react-doctor-disable-next-line react-doctor/no-redundant-roles */}
+          <tr role="row">
+            {COLUMNS.map(([name, className]) => (
+              // react-doctor-disable-next-line react-doctor/no-redundant-roles
+              <th key={name} role="columnheader" scope="col" className={className}>{name}</th>
+            ))}
+          </tr>
+        </thead>
+        {/* react-doctor-disable-next-line react-doctor/no-redundant-roles */}
+        <tbody role="rowgroup">
+          {songs.map((song, index) => (
+            <SongRow
+              key={song.id}
+              song={song}
+              number={index + 1}
+              isSelected={index === selectedIndex}
+              rowRef={index === selectedIndex ? selectedRowRef : undefined}
+              pressedRef={pressedRef}
+              onSelect={() => onSelect(index)}
+              onUpdate={(patch) => onUpdate(index, patch)}
+              onSeekTo={onSeekTo}
             />
-            <span className="text-[var(--text-tertiary)]">~</span>
-            <InlineCell
-              value={song.endSeconds !== null ? toHMS(song.endSeconds) : '--:--:--'}
-              ariaLabel={`第 ${i + 1} 首結束時間`}
-              onClick={() => { if (song.endSeconds !== null) onSeekTo(song.endSeconds); }}
-              onFocus={() => onSelect(i)}
-              onCommit={(v) => {
-                if (v === '--:--:--' || v === '') {
-                  onUpdate(i, { endSeconds: null });
-                } else {
-                  const sec = parseHMS(v);
-                  if (sec !== null) onUpdate(i, { endSeconds: sec });
-                }
-              }}
-              className="text-orange-500 dark:text-orange-400 cursor-pointer hover:underline"
-            />
-          </div>
-
-          {/* Actions */}
-          <div className="flex items-center gap-0.5 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity shrink-0">
-            <button
-              onClick={(e) => { e.stopPropagation(); onMove(i, 'up'); }}
-              disabled={i === 0}
-              className="p-1 rounded hover:bg-white/60 dark:hover:bg-white/[0.06] disabled:opacity-30"
-              title="上移"
-            >
-              <ChevronUp size={14} />
-            </button>
-            <button
-              onClick={(e) => { e.stopPropagation(); onMove(i, 'down'); }}
-              disabled={i === songs.length - 1}
-              className="p-1 rounded hover:bg-white/60 dark:hover:bg-white/[0.06] disabled:opacity-30"
-              title="下移"
-            >
-              <ChevronDown size={14} />
-            </button>
-            {onFillDuration && (
-              <button
-                onClick={(e) => { e.stopPropagation(); onFillDuration(i); }}
-                disabled={fillingIndex !== null}
-                className="p-1 rounded hover:bg-purple-100 dark:hover:bg-purple-500/15 text-purple-400 hover:text-purple-600 disabled:opacity-30"
-                title="從 iTunes 自動填入結束時間"
-                data-testid="fill-duration-button"
-              >
-                <Clock size={14} className={fillingIndex === i ? 'animate-spin' : ''} />
-              </button>
-            )}
-            <button
-              onClick={(e) => { e.stopPropagation(); onDelete(i); }}
-              className="p-1 rounded hover:bg-red-100 dark:hover:bg-red-500/15 text-red-400 hover:text-red-600 dark:hover:text-red-400"
-              title="刪除"
-            >
-              <Trash2 size={14} />
-            </button>
-          </div>
-        </div>
-      ))}
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

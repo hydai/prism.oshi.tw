@@ -13,7 +13,6 @@ import { useNovaSubmission } from '../src/hooks/useNovaSubmission';
 // costs the session nothing: the revision lives in memory, and nothing throws.
 
 const win = new Window({ url: 'http://localhost/' });
-Object.defineProperty(win, 'confirm', { configurable: true, writable: true, value: () => true });
 for (const [name, value] of Object.entries({ window: win, document: win.document, navigator: win.navigator, localStorage: win.localStorage, HTMLElement: win.HTMLElement, Element: win.Element, Node: win.Node, IS_REACT_ACT_ENVIRONMENT: true })) {
   Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
 }
@@ -130,8 +129,9 @@ async function openPage(videoId: string, streamerSlug = 'mizuki') {
 async function closePages() {
   for (const root of roots.splice(0)) await act(async () => root.unmount());
 }
+// Whoever is asked whether the list may replace the editor's says yes.
 async function loadList() {
-  await act(async () => { await app.currentList.load(); });
+  await act(async () => { await app.currentList.load(async () => true); });
 }
 // Past the editor's 500 ms save.
 async function settle() {
@@ -189,6 +189,7 @@ async function aTabClosedInsideTheSaveWindowKeepsListAndRevisionTogether() {
   // A curator moves the song; the contributor loads the new list, and the tab closes before the editor saves it.
   lists.set(`mizuki/${A}`, { archived: true, text: LIST_MOVED, revision: RA2 });
   await loadList();
+  assert.deepEqual(app.editor.songs.map((song) => song.startSeconds), [65], 'the new list replaced the old one');
   await openPage(A);
   assert.deepEqual(app.editor.songs.map((song) => song.startSeconds), [60], 'the old list comes back');
   assert.equal((await submitList()).base_revision, RA, "with the old list's revision, never the new one");

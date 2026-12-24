@@ -2,8 +2,10 @@ import { useRef } from 'react';
 import { ChevronDown, ExternalLink, Send } from 'lucide-react';
 import { PRISM_URL } from '../../../shared/web/tool-nav';
 import type { ArchivedCheck } from '../hooks/useArchivedCheck';
+import type { ConfirmController } from '../hooks/useConfirm';
 import type { StreamerOption } from '../lib/nova';
-import { giveFocusBack } from '../lib/workbench';
+import { giveFocusBack, ignoreHeldEnter, thenGiveFocusBack } from '../lib/workbench';
+import { OpenQuestion } from './ConfirmPopover';
 
 export interface StreamerSelection {
   options: StreamerOption[];
@@ -89,6 +91,8 @@ interface WorkspaceHeadProps {
   saveFailed: boolean;
   hasSongs: boolean;
   submitting: boolean;
+  confirm: ConfirmController;
+  /** Back to the landing. It asks here first when the list would be lost. */
   onLeaveVideo: () => void;
   onSubmit: () => void;
 }
@@ -103,12 +107,15 @@ export default function WorkspaceHead({
   saveFailed,
   hasSongs,
   submitting,
+  confirm,
   onLeaveVideo,
   onSubmit,
 }: WorkspaceHeadProps) {
   const state = archivedText(archived, streamer);
+  // What stands beside the line keeps its place while a question stands under it.
+  const align = confirm.question?.place === 'video' ? 'items-start' : 'items-center';
   return (
-    <header className="flex flex-wrap items-center gap-x-4 gap-y-3 max-sm:flex-col max-sm:items-stretch">
+    <header className={`flex flex-wrap gap-x-4 gap-y-3 max-sm:flex-col max-sm:items-stretch ${align}`}>
       {streamer.options.length > 0 && <StreamerPicker streamer={streamer} />}
 
       <div className="min-w-0 flex-[1_1_360px] max-sm:flex-auto">
@@ -127,8 +134,11 @@ export default function WorkspaceHead({
             </>
           )}
           {' · '}
-          <button type="button" className={LINE_ACTION} onClick={onLeaveVideo}>換一部影片</button>
+          <button type="button" className={LINE_ACTION} onClick={thenGiveFocusBack(onLeaveVideo)} onKeyDown={ignoreHeldEnter}>
+            換一部影片
+          </button>
         </p>
+        <OpenQuestion confirm={confirm} place="video" />
       </div>
 
       <div className="ml-auto flex min-w-0 items-center gap-4 max-sm:ml-0 max-sm:flex-col max-sm:items-stretch max-sm:gap-3">

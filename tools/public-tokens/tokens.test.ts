@@ -214,6 +214,20 @@ const ASKING_NOTE_TONES = ['info', 'warn', 'neutral'] as const;
 const CONSOLE_SLOTS = ['field', 'selected-bg'] as const;
 const ON_CONSOLE_SLOT = ['field', 'row-hover'] as const;
 
+/**
+ * Aurora's song card (tools/aurora/src/components/SongCard.tsx and SongListEditor.tsx). Its list is a --field box on the
+ * card, with the times in the colours of their tones, a hovered number or name on --row-hover, and the selected row on
+ * --selected-bg. --tone-warn-fg is too faint on both of these: a hovered time is underlined, not tinted, and the times
+ * of the selected row lie on --glass-pop, as its fields do. A hovered 刪除 stays red.
+ */
+const SONG_LIST_STACKS = [
+  ['field', ['--tone-ok-fg', '--tone-warn-fg']],
+  ['field+row-hover', ['--fg', '--fg-muted', '--fg-subtle']],
+  ['field+selected-bg', ['--fg', '--fg-muted', '--accent-fg']],
+  ['field+selected-bg+glass-pop', ['--fg', '--fg-muted', '--fg-subtle', '--tone-ok-fg', '--tone-warn-fg']],
+  ['row-hover', ['--tone-danger-fg']],
+] as const;
+
 /*
  * Not checked: white text on --accent-gradient (the primary button's label, studio-css.ts's
  * .btn-primary), exempt by design decision, as admin's design-tokens test leaves it out. WCAG 2
@@ -372,6 +386,9 @@ function testTextContrast(): void {
       }
       for (const slot of CONSOLE_SLOTS) {
         for (const top of ON_CONSOLE_SLOT) check('--fg', `${card}+${slot}+${top}`, lay(`${card}+${slot}+${top}`));
+      }
+      for (const [surface, texts] of SONG_LIST_STACKS) {
+        for (const textName of texts) check(textName, `${card}+${surface}`, lay(`${card}+${surface}`));
       }
     }
 

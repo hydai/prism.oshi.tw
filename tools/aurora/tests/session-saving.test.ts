@@ -7,12 +7,12 @@ import type { fetchItunesDuration } from '../src/lib/itunes';
 import { parseTextToSongs } from '../src/lib/parse';
 
 // A save waits 500 ms after an edit, and nothing that leaves the list may lose what waits: not another video, not the
-// page. When the browser refuses a save the editor says so, the video cannot be left, and leaving the page asks first.
-// A refused list is tried again. A refused save without songs is not: the browser may hold a list that this editor
-// never had. Leaving a video empties the editor, and that emptiness is never saved over the video's list.
+// page. When the browser refuses a save the editor says so, the video can only be left without its list, by whoever
+// says so, and leaving the page asks first. A refused list is tried again. A refused save without songs is not: the
+// browser may hold a list that this editor never had. Leaving a video empties the editor, and that emptiness is never
+// saved over the video's list.
 
 const win = new Window({ url: 'http://localhost/' });
-Object.defineProperty(win, 'confirm', { configurable: true, writable: true, value: () => true });
 for (const [name, value] of Object.entries({ window: win, document: win.document, navigator: win.navigator, localStorage: win.localStorage, HTMLElement: win.HTMLElement, Element: win.Element, Node: win.Node, IS_REACT_ACT_ENVIRONMENT: true })) {
   Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
 }
@@ -71,7 +71,7 @@ const lookup: typeof fetchItunesDuration = () => new Promise((resolve) => {
 interface Page {
   editor: ReturnType<typeof useAuroraSongEditor>;
   openVideo: (videoId: string) => void;
-  leaveVideo: () => boolean;
+  leaveVideo: (options?: { evenUnsaved: boolean }) => boolean;
   setVideoId: (videoId: string | null) => void;
 }
 let page!: Page;
@@ -83,8 +83,8 @@ function MiniApp() {
     loadVideoSession(nextVideoId);
     setVideoId(nextVideoId);
   }, [loadVideoSession]);
-  const leaveVideo = useCallback(() => {
-    const left = leaveVideoSession();
+  const leaveVideo = useCallback((options?: { evenUnsaved: boolean }) => {
+    const left = leaveVideoSession(options);
     if (left) setVideoId(null);
     return left;
   }, [leaveVideoSession]);
@@ -111,10 +111,10 @@ const storedStarts = (videoId = A) => {
   return raw === null ? null : (JSON.parse(raw) as Array<{ startSeconds: number }>).map((song) => song.startSeconds);
 };
 const replaceWith = (list: typeof L1, revision?: LoadedListRevision) => act(async () => page.editor.importSongs(list, 'replace', revision));
-// 換一部影片: whether the video was left.
-async function leaves(): Promise<boolean> {
+// 換一部影片: whether the video was left. `evenUnsaved` is the yes to losing a list the browser does not have.
+async function leaves(options?: { evenUnsaved: boolean }): Promise<boolean> {
   let left!: boolean;
-  await act(async () => { left = page.leaveVideo(); });
+  await act(async () => { left = page.leaveVideo(options); });
   return left;
 }
 
@@ -235,6 +235,39 @@ async function aListTheBrowserRefusesKeepsItsVideo() {
     await act(async () => page.openVideo(A));
     assert.deepEqual(starts(), [60, 300], label);
     assert.deepEqual(page.editor.listRevision, R1, label);
+    await closePages();
+  }
+}
+
+async function aRefusedListIsLeftByWhoeverSaysSo() {
+  for (const [label, descriptor] of refusingStorages) {
+    storageWorks();
+    realStorage.clear();
+    await openPage(A);
+    await replaceWith(L1, R1);
+    await settle();
+    installStorage(descriptor);
+    await replaceWith(L2);
+    assert.equal(await leaves(), false, label);
+    assert.equal(await leaves({ evenUnsaved: true }), true, `${label}: a yes leaves without the list`);
+    assert.deepEqual([page.editor.songs, page.editor.selectedIndex, page.editor.listRevision, page.editor.saveFailed], [[], null, null, false], label);
+    // It was given up: nothing writes it later over what the browser has by then.
+    storageWorks();
+    await settle();
+    for (const how of ['pagehide', 'hidden'] as const) await pageGoes(how);
+    await pageComesBack();
+    await act(async () => page.openVideo(B));
+    assert.deepEqual(storedStarts(), [60, 300], `${label}: what was saved before is still there`);
+    await act(async () => page.openVideo(A));
+    assert.deepEqual([starts(), page.editor.listRevision], [[60, 300], R1], label);
+
+    // Between the question and its answer the browser may take the list after all.
+    installStorage(descriptor);
+    await replaceWith(L2);
+    assert.equal(await leaves(), false, label);
+    storageWorks();
+    assert.equal(await leaves({ evenUnsaved: true }), true, label);
+    assert.deepEqual(storedStarts(), [65, 300], `${label}: then nothing is lost`);
     await closePages();
   }
 }
@@ -441,6 +474,7 @@ const scenarios = [
   theEmptiedEditorIsNobodysListWhateverVideoThePageNames,
   leavingAVideoStopsItsLookup,
   aListTheBrowserRefusesKeepsItsVideo,
+  aRefusedListIsLeftByWhoeverSaysSo,
   aLookupGoesOnWhileTheVideoStays,
   anEmptiedEditorHasNothingToLose,
   aListThatCouldNotBeReadSurvivesARefusedSave,
@@ -475,5 +509,5 @@ if (failed > 0) {
   console.error(`${failed} of ${scenarios.length} scenarios of saving and leaving failed`);
   process.exitCode = 1;
 } else {
-  console.log(`✓ a list is saved before its video or the page is left, a refused one is told, asked about and keeps its video, and neither a left editor nor a refused empty save empties a stored list (${scenarios.length} scenarios)`);
+  console.log(`✓ a list is saved before its video or the page is left, a refused one is told, asked about and keeps its video until someone says to leave without it, and neither a left editor nor a refused empty save empties a stored list (${scenarios.length} scenarios)`);
 }

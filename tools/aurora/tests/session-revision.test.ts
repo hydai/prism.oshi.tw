@@ -13,8 +13,6 @@ import { parseTextToSongs } from '../src/lib/parse';
 // storage error breaks the editor.
 
 const win = new Window({ url: 'http://localhost/' });
-const answerConfirm = (answer: boolean) => Object.defineProperty(win, 'confirm', { configurable: true, writable: true, value: () => answer });
-answerConfirm(true);
 for (const [name, value] of Object.entries({ window: win, document: win.document, navigator: win.navigator, localStorage: win.localStorage, HTMLElement: win.HTMLElement, Element: win.Element, Node: win.Node, IS_REACT_ACT_ENVIRONMENT: true })) {
   Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
 }
@@ -119,12 +117,7 @@ async function theRulesActOnTheSavedSession() {
   assert.deepEqual(starts(), [60, 300, 540]);
   assert.deepEqual(page.editor.listRevision, at(R1), 'and by the saved session');
   // 清除 forgets it: the list it was loaded as is gone, and rows stamped by hand afterwards are no correction of it, so
-  // sent with it they would be refused once the archive changed. A declined 清除 changes nothing.
-  answerConfirm(false);
-  await act(async () => page.editor.clearSongs());
-  answerConfirm(true);
-  assert.deepEqual(starts(), [60, 300, 540], 'a declined 清除 keeps the list');
-  assert.deepEqual(page.editor.listRevision, at(R1), 'and its revision');
+  // sent with it they would be refused once the archive changed.
   await act(async () => page.editor.clearSongs());
   assert.deepEqual(starts(), []);
   assert.equal(page.editor.listRevision, null, '清除 forgets the revision');

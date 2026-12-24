@@ -1,17 +1,9 @@
 import type { RefObject } from 'react';
-import {
-  Clock,
-  CloudDownload,
-  Download,
-  FileText,
-  Plus,
-  Trash2,
-} from 'lucide-react';
 import type { ArchivedCheck } from '../hooks/useArchivedCheck';
 import type { AuroraSongEditorController } from '../hooks/useAuroraSongEditor';
+import type { ConfirmController } from '../hooks/useConfirm';
 import type { CurrentListLoaderController } from '../hooks/useCurrentListLoader';
 import type { NovaSubmissionController } from '../hooks/useNovaSubmission';
-import { thenGiveFocusBack } from '../lib/workbench';
 import AuroraFooter from './AuroraFooter';
 import AuroraLanding from './AuroraLanding';
 import AuroraStampConsole from './AuroraStampConsole';
@@ -20,7 +12,7 @@ import AuroraTopBar from './AuroraTopBar';
 import ExportModal from './ExportModal';
 import PasteImportModal from './PasteImportModal';
 import ShortcutHints from './ShortcutHints';
-import SongListEditor from './SongListEditor';
+import SongCard from './SongCard';
 import WorkspaceHead, { type StreamerSelection } from './WorkspaceHead';
 import { YouTubeEmbed, type YouTubeEmbedHandle } from './YouTubeEmbed';
 
@@ -65,6 +57,7 @@ export interface AuroraAppViewProps {
   dialogs: DialogController;
   submission: NovaSubmissionController;
   currentList: CurrentListLoaderController;
+  confirm: ConfirmController;
 }
 
 interface WorkbenchProps {
@@ -147,148 +140,19 @@ function SubmitStatusBanner({ status, shown, className = '' }: SubmitStatusBanne
   );
 }
 
-interface LoadCurrentListButtonProps {
-  selectedStreamer: string;
-  currentList: CurrentListLoaderController;
-}
-
-// The workspace only renders once a video is loaded, so a streamer is the one thing left to wait for.
-function LoadCurrentListButton({ selectedStreamer, currentList }: LoadCurrentListButtonProps) {
-  return (
-    <button
-      onClick={currentList.load}
-      disabled={!selectedStreamer || currentList.loading}
-      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/60 dark:bg-white/[0.06] border border-[var(--border-default)] text-[var(--text-secondary)] text-[13px] font-medium hover:bg-white/80 dark:hover:bg-white/[0.10] disabled:opacity-40"
-      title={!selectedStreamer ? '請先選擇 VTuber' : '載入目前歌單'}
-      data-testid="load-current-button"
-    >
-      <CloudDownload size={14} className={currentList.loading ? 'animate-pulse' : ''} />
-      <span className="hidden sm:inline">載入目前歌單</span>
-    </button>
-  );
-}
-
-// Why nothing was loaded (not archived yet, or the request failed). It is information, so it is neutral, and
-// it fills a polite region that stays mounted, so a screen reader announces it as it arrives.
-function CurrentListNote({ message }: { message: string | null }) {
-  return (
-    <div role="status">
-      {message && (
-        <div
-          className="mt-3 text-[13px] px-3 py-2 rounded-lg border border-[var(--border-default)] bg-white/60 dark:bg-white/[0.06] text-[var(--text-secondary)]"
-          data-testid="load-current-message"
-        >
-          {message}
-        </div>
-      )}
-    </div>
-  );
-}
-
-interface SongEditorPanelProps {
-  selectedStreamer: string;
-  editor: AuroraSongEditorController;
-  dialogs: DialogController;
-  currentList: CurrentListLoaderController;
-}
-
-function AuroraSongEditorPanel({
-  selectedStreamer,
-  editor,
-  dialogs,
-  currentList,
-}: SongEditorPanelProps) {
-  return (
-    <div className="flex min-w-0 flex-col gap-3">
-      <div className="flex items-center gap-2 flex-wrap">
-        <button
-          onClick={thenGiveFocusBack(editor.addSong)}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--accent-purple)] text-white text-[13px] font-medium hover:opacity-90"
-          data-testid="add-song-button"
-        >
-          <Plus size={14} />
-          新增歌曲
-        </button>
-        <button
-          onClick={() => dialogs.open('import')}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/60 dark:bg-white/[0.06] border border-[var(--border-default)] text-[var(--text-secondary)] text-[13px] font-medium hover:bg-white/80 dark:hover:bg-white/[0.10]"
-          data-testid="import-button"
-        >
-          <FileText size={14} />
-          <span className="hidden sm:inline">匯入</span>
-        </button>
-        <LoadCurrentListButton selectedStreamer={selectedStreamer} currentList={currentList} />
-        <button
-          onClick={() => dialogs.open('export')}
-          disabled={editor.songs.length === 0}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/60 dark:bg-white/[0.06] border border-[var(--border-default)] text-[var(--text-secondary)] text-[13px] font-medium hover:bg-white/80 dark:hover:bg-white/[0.10] disabled:opacity-40"
-          data-testid="export-button"
-        >
-          <Download size={14} />
-          <span className="hidden sm:inline">匯出</span>
-        </button>
-        <button
-          onClick={editor.fillAllDurations}
-          disabled={editor.fillingIndex !== null || !editor.songs.some((song) => song.name.trim() !== '')}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/60 dark:bg-white/[0.06] border border-[var(--border-default)] text-[var(--text-secondary)] text-[13px] font-medium hover:bg-white/80 dark:hover:bg-white/[0.10] disabled:opacity-40"
-          data-testid="fill-all-durations-button"
-        >
-          <Clock size={14} className={editor.fillingIndex !== null ? 'animate-spin' : ''} />
-          <span className="hidden sm:inline">{editor.bulkFillStatus ?? '填入時長'}</span>
-        </button>
-        <div className="flex-1" />
-        {editor.songs.length > 0 && (
-          <button
-            onClick={editor.clearSongs}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-red-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 text-[13px] font-medium"
-          >
-            <Trash2 size={14} />
-            <span className="hidden sm:inline">清除</span>
-          </button>
-        )}
-      </div>
-
-      {/* The live region stays mounted, empty until it has something to say. While empty it would add the column's
-          gap, which -mt-3 takes back; the message spaces itself with mt-3. */}
-      <div className="-mt-3">
-        <CurrentListNote message={currentList.message} />
-      </div>
-
-      <div
-        className="flex-1 rounded-xl border border-[var(--border-default)] p-2 min-h-[300px]"
-        style={{ background: 'var(--bg-surface-frosted)', backdropFilter: 'blur(8px)' }}
-      >
-        <SongListEditor
-          songs={editor.songs}
-          selectedIndex={editor.selectedIndex}
-          onSelect={editor.selectSong}
-          onUpdate={editor.updateSong}
-          onDelete={editor.deleteSong}
-          onMove={editor.moveSong}
-          onSeekTo={editor.seekTo}
-          onFillDuration={editor.fillDuration}
-          fillingIndex={editor.fillingIndex}
-        />
-      </div>
-
-      <p className="text-[11px] text-[var(--text-tertiary)]">
-        {editor.songs.length} 首歌曲 {editor.selectedIndex !== null ? `· 已選取 #${editor.selectedIndex + 1}` : ''}
-      </p>
-    </div>
-  );
-}
-
 interface WorkspaceProps {
   videoId: string;
-  selectedStreamer: string;
+  archived: ArchivedCheck;
   player: PlayerController;
   editor: AuroraSongEditorController;
   dialogs: DialogController;
   currentList: CurrentListLoaderController;
+  confirm: ConfirmController;
 }
 
-// Side by side from 1024 px, where the songs keep the width that their rows need. Below that they come after the
-// workbench.
+// Side by side from 1024 px, where the songs keep the width that their rows need, and are never taller than the
+// workbench: their column asks for no height and fills the row, so a long list scrolls in its card and the player stays
+// in reach. Below that they come after the workbench.
 function AuroraWorkspace(props: WorkspaceProps) {
   return (
     <div
@@ -296,12 +160,15 @@ function AuroraWorkspace(props: WorkspaceProps) {
       data-testid="aurora-workspace"
     >
       <AuroraWorkbench videoId={props.videoId} player={props.player} editor={props.editor} />
-      <AuroraSongEditorPanel
-        selectedStreamer={props.selectedStreamer}
-        editor={props.editor}
-        dialogs={props.dialogs}
-        currentList={props.currentList}
-      />
+      <div className="min-w-0 lg:h-0 lg:min-h-full">
+        <SongCard
+          editor={props.editor}
+          archived={props.archived}
+          currentList={props.currentList}
+          confirm={props.confirm}
+          onOpenDialog={props.dialogs.open}
+        />
+      </div>
     </div>
   );
 }
@@ -401,6 +268,7 @@ export default function AuroraAppView({
   dialogs,
   submission,
   currentList,
+  confirm,
 }: AuroraAppViewProps) {
   return (
     // With #root set aside (globals.css), these are the flex items of <body class="studio-page">.
@@ -420,6 +288,7 @@ export default function AuroraAppView({
                 saveFailed={editor.saveFailed}
                 hasSongs={editor.songs.length > 0}
                 submitting={submission.submitting}
+                confirm={confirm}
                 onLeaveVideo={video.onLeave}
                 onSubmit={submission.open}
               />
@@ -427,11 +296,12 @@ export default function AuroraAppView({
             </div>
             <AuroraWorkspace
               videoId={video.id}
-              selectedStreamer={streamer.selected}
+              archived={video.archived}
               player={player}
               editor={editor}
               dialogs={dialogs}
               currentList={currentList}
+              confirm={confirm}
             />
           </>
         ) : (

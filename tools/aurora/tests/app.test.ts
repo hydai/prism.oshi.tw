@@ -2,14 +2,14 @@ import assert from 'node:assert/strict';
 import { createElement, Profiler, StrictMode, act } from 'react';
 import { Window } from 'happy-dom';
 
-// A video in the whole app, from loading it to leaving it and coming back: its list is never lost on the way, what
-// speaks of it goes with it, and what does not (the VTuber, the address) stays. In between, the workbench follows the
-// player, and its buttons and its keys work together. Nova, YouTube's player and Turnstile stand in.
+// A video in the whole app, from loading it to leaving it and coming back: its list is not lost on the way unless
+// someone says so, what speaks of it goes with it, and what does not (the VTuber, the address) stays. In between, the
+// workbench follows the player, and its buttons, the song list and the keys work together. Nova, YouTube's player and
+// Turnstile stand in.
 const win = new Window({ url: 'http://localhost/' });
 for (const [name, value] of Object.entries({ window: win, document: win.document, navigator: win.navigator, localStorage: win.localStorage, HTMLElement: win.HTMLElement, Element: win.Element, Node: win.Node, IS_REACT_ACT_ENVIRONMENT: true })) {
   Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
 }
-Object.defineProperty(win, 'confirm', { configurable: true, writable: true, value: () => true });
 const storage = win.localStorage;
 const storageWorks = () => Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true, writable: true });
 const storageRefuses = () => Object.defineProperty(globalThis, 'localStorage', {
@@ -139,7 +139,10 @@ const SAVED = '已自動存在這個瀏覽器';
 const REFUSED = '這個瀏覽器無法自動保存，離開前請先匯出文字。';
 const importDialog = () => get('[data-testid="paste-import-textarea"]');
 const answer = () => container.textContent!.includes('修正已送出！ID: vod-1');
-const rows = () => Array.from(container.querySelectorAll('[data-testid="song-row"]'), (row) => /Song \w/.exec(row.textContent!)?.[0]);
+/** The names in the song list. The selected row has its own in a field. */
+const rows = () => Array.from(container.querySelectorAll('[data-testid="song-row"]'), (row) => (
+  row.querySelector('input')?.value ?? /Song \w/.exec(row.textContent!)?.[0]
+));
 const saved = () => {
   const raw = storage.getItem(`aurora:${VIDEO}`);
   return raw === null ? null : (JSON.parse(raw) as Array<{ name: string }>).map((song) => song.name);
@@ -156,11 +159,19 @@ async function type(key: string, init: Record<string, unknown> = {}): Promise<bo
   await act(async () => { doc.activeElement!.dispatchEvent(event as unknown as Event); });
   return event.defaultPrevented;
 }
-const press = (label: string) => {
-  const found = Array.from(container.querySelectorAll('button')).find((button) => button.textContent!.trim() === label);
+const button = (label: string, part: ParentNode = container) => {
+  const found = Array.from(part.querySelectorAll('button')).find((one) => one.textContent!.trim() === label);
   assert.ok(found, `there is a ${label} button`);
-  return click(found);
+  return found;
 };
+const press = (label: string) => click(button(label));
+const question = () => get('[role="alertdialog"]');
+/** What the page asks, or null. */
+const asked = () => question() && question()!.querySelector('p')!.textContent;
+const reply = (label: string) => click(button(label, question()!));
+const CLEAR = '確定要清除所有歌曲嗎？此操作無法復原。';
+const REPLACE = '要用目前歌單取代編輯器裡的內容嗎？';
+const LEAVE = '這份歌單沒有存進瀏覽器，換影片後就不見了。要換嗎？';
 /** Types or chooses as a browser does: React reads the value from the event that follows. */
 async function enter(control: HTMLElement, value: string, type: 'input' | 'change') {
   const prototype = { INPUT: win.HTMLInputElement, TEXTAREA: win.HTMLTextAreaElement, SELECT: win.HTMLSelectElement }[control.tagName]!.prototype;
@@ -472,6 +483,32 @@ async function aHeldKeyStampsOnce() {
   assert.deepEqual(stamps(), ['0:05:20', '0:06:40'], 'n goes on to the last song');
 }
 
+// Someone who is asked about the list does not mean to change it with a key. Around the question the page is in use.
+async function theKeysOfAnOpenQuestionAreItsOwn() {
+  await openApp();
+  await loadVideo(ADDRESS);
+  await importList('Song A', 'Song B');
+  player.time = 500;
+  const page = () => [rows(), stamps(), player.time, plays()];
+  const before = page();
+  for (const device of ['pointer', 'keyboard'] as const) {
+    await pressWith(device, button('清除'));
+    for (const label of ['取消', '清除']) {
+      const answer = button(label, question()!);
+      answer.focus();
+      for (const key of ['a', 't', 'm', 's', 'e', 'n', 'p', 'f', ' ', 'ArrowLeft', 'ArrowRight']) {
+        assert.equal(await type(key), false, `${device}, ${label}: ${key}`);
+      }
+      assert.deepEqual([page(), asked()], [before, CLEAR], `${device}, ${label}: no key acts`);
+    }
+    await reply('取消');
+  }
+  await pressWith('pointer', button('清除'));
+  (doc.activeElement as HTMLElement).blur();
+  assert.equal(await type('a'), true);
+  assert.deepEqual([rows().length, asked()], [3, CLEAR], 'with the focus on the page the keys act, whatever is asked');
+}
+
 // A closed select takes a letter as a search in its names: after a press on the picker `a` would choose a VTuber and
 // start no song. So the pointer only lends it the focus; a keyboard finds it as every other control.
 async function theKeysWorkAfterAVTuberIsChosen() {
@@ -590,6 +627,37 @@ async function theKeysWorkAfterAPressAroundTheWorkbench() {
   assert.ok(plays());
 }
 
+// So do the presses in the song list; a name takes the focus to be written in, and Enter gives it back.
+async function theKeysWorkAfterAPressInTheList() {
+  const cell = (row: number, column: number) => container.querySelectorAll('[data-testid="song-row"]')[row - 1]!.children[column]!.querySelector('button')!;
+  await openApp();
+  await loadVideo(ADDRESS);
+  await importList('Song A', 'Song B', 'Song C');
+  assert.deepEqual(stamps(), ['0:01:00', '0:02:00']);
+
+  await pressWith('pointer', cell(2, 3));
+  assert.equal(player.time, 120, 'a start jumps');
+  player.time = 170;
+  await type('m');
+  assert.deepEqual(stamps(), ['0:02:00', '0:02:50']);
+
+  await pressWith('pointer', cell(3, 1));
+  const name = doc.activeElement as HTMLInputElement;
+  assert.equal(name.getAttribute('aria-label'), '第 3 首歌曲名稱');
+  await enter(name, 'Song D', 'input');
+  player.time = 200;
+  await type('m');
+  assert.deepEqual(stamps(), ['0:03:00', '—'], 'a letter typed in a field is no key');
+  await type('Enter');
+  await type('m');
+  assert.deepEqual(stamps(), ['0:03:00', '0:03:20']);
+  assert.deepEqual(rows(), ['Song A', 'Song B', 'Song D']);
+
+  await pressWith('pointer', button('上移'));
+  await type('p');
+  assert.deepEqual(stamps(), ['0:01:00', '0:02:00'], 'and after the buttons under the list');
+}
+
 // In one column, as on a phone, the parts of the page follow each other in this order.
 async function theSongsComeAfterTheWorkbench() {
   await openApp();
@@ -639,10 +707,92 @@ async function aBrowserThatRefusesToSaveSaysSo() {
   await act(async () => win.dispatchEvent(leaving));
   assert.ok(leaving.defaultPrevented, 'leaving the page asks first');
   // Leaving the video would empty the editor, and nothing else has the list.
-  await press('換一部影片');
+  await pressWith('keyboard', button('換一部影片'));
+  assert.equal(asked(), LEAVE);
+  assert.deepEqual(Array.from(question()!.querySelectorAll('button'), (one) => one.textContent), ['取消', '換影片']);
+  assert.ok(doc.activeElement === button('取消', question()!));
+  await type('Escape');
+  assert.equal(asked(), null);
+  assert.ok(doc.activeElement === button('換一部影片'), 'the focus is back on the button that asked');
+  assert.equal(await type('Enter', { repeat: true }), true, 'where an Enter that is still down does not ask again');
+  assert.equal(await type('Enter'), false, 'a new one does');
   assert.ok(workspace(), 'the video stays');
   assert.deepEqual(rows(), ['Song A'], 'with its list');
   assert.equal(savedText(), REFUSED, 'and the warning');
+
+  for (const cancel of [() => type('Escape'), () => pressWith('pointer', button('取消', question()!))]) {
+    await pressWith('pointer', button('換一部影片'));
+    assert.equal(asked(), LEAVE);
+    await cancel();
+    assert.equal(asked(), null);
+    assert.ok(doc.activeElement === doc.body, 'after a click it is on the page, where the keys work');
+  }
+  player.time = 90;
+  await type('m');
+  assert.equal(stamps()[1], '0:01:30');
+}
+
+async function aRefusedListIsLeftOnceSomeoneSaysSo() {
+  await openApp();
+  await loadVideo(ADDRESS);
+  await importList('Song A');
+  await settle();
+  // The very first refusal comes as the video is left.
+  storageRefuses();
+  await importList('Song A', 'Song B');
+  assert.equal(savedText(), SAVED);
+  await press('換一部影片');
+  assert.equal(asked(), LEAVE);
+  await press('換一部影片');
+  assert.equal(container.querySelectorAll('[role="alertdialog"]').length, 1, 'a second press asks no second time');
+  assert.ok(workspace());
+  await reply('換影片');
+  assert.ok(!workspace() && !question(), 'the landing is back');
+  storageWorks();
+  await settle();
+  assert.deepEqual(saved(), ['Song A'], 'the list that was given up is not saved later');
+  await press('載入');
+  assert.deepEqual(rows(), ['Song A']);
+}
+
+// A question speaks of the list that was there when it was asked.
+async function aQuestionGoesWithWhatItAsksAbout() {
+  await openApp();
+  await loadVideo(ADDRESS);
+  await choose('mizuki');
+  await importList('Song A');
+  await press('清除');
+  assert.equal(asked(), CLEAR);
+  await press('換一部影片');
+  assert.ok(!workspace(), 'the browser has the list, so nothing is asked');
+  await loadVideo(OTHER_ADDRESS);
+  assert.equal(asked(), null);
+  await press('換一部影片');
+  await loadVideo(ADDRESS);
+  assert.deepEqual([asked(), rows()], [null, ['Song A']]);
+
+  answers = { ...NOVA, '/vod/api/check': () => json({ exists: true, archived: true }), '/vod/api/current': () => json({ archived: true, text: '0:09:00 Song X / Artist' }) };
+  await choose('ichii');
+  const load = () => click(need('[data-testid="load-current-button"]'));
+  await load();
+  assert.equal(asked(), REPLACE);
+  await reply('取消');
+  assert.deepEqual([asked(), rows()], [null, ['Song A']]);
+  await load();
+  await choose('mizuki');
+  assert.deepEqual([asked(), rows()], [null, ['Song A']], "another VTuber's list was asked about");
+  await load();
+  await press('清除');
+  assert.equal(asked(), CLEAR, 'one question at a time');
+  await reply('取消');
+  assert.deepEqual(rows(), ['Song A']);
+  await load();
+  await reply('取代');
+  assert.deepEqual([asked(), rows()], [null, ['Song X']]);
+  await load();
+  await press('換一部影片');
+  await press('載入');
+  assert.deepEqual([asked(), rows()], [null, ['Song X']], 'nor does it outlive the video');
 }
 
 async function aListTheBrowserRefusesKeepsItsVideo() {
@@ -664,9 +814,11 @@ async function aListTheBrowserRefusesKeepsItsVideo() {
   const region = need('[aria-live="polite"]');
   assert.equal(savedText(), SAVED);
   await press('換一部影片');
+  assert.equal(asked(), LEAVE);
+  assert.equal(savedText(), REFUSED, 'the head says why');
+  await reply('取消');
   assert.ok(workspace(), 'the video stays');
   assert.deepEqual(rows(), ['Song A', 'Song B'], 'with its list');
-  assert.equal(savedText(), REFUSED, 'the head says why');
   assert.ok(region === need('[aria-live="polite"]'), 'in the region that was there before');
   assert.ok(importDialog(), 'the open dialog stays');
   assert.ok(answer(), "Nova's last answer, too");
@@ -676,7 +828,7 @@ async function aListTheBrowserRefusesKeepsItsVideo() {
 
   storageWorks();
   await press('換一部影片');
-  assert.ok(!workspace(), 'once the browser takes the list the same press leaves');
+  assert.ok(!workspace() && !question(), 'once the browser takes the list the same press leaves, and asks nothing');
   assert.deepEqual(saved(), ['Song A', 'Song B']);
   await press('載入');
   assert.deepEqual(rows(), ['Song A', 'Song B']);
@@ -693,12 +845,16 @@ const scenarios = [
   theKeysWorkAfterAClick,
   aKeyWithCtrlCmdOrAltIsNoKeyOfThePage,
   aHeldKeyStampsOnce,
+  theKeysOfAnOpenQuestionAreItsOwn,
   theKeysWorkAfterAVTuberIsChosen,
   theKeysWorkAfterAPressAroundTheWorkbench,
+  theKeysWorkAfterAPressInTheList,
   theSongsComeAfterTheWorkbench,
   theHeadSaysWhatIsKnown,
   aBrowserThatRefusesToSaveSaysSo,
   aListTheBrowserRefusesKeepsItsVideo,
+  aRefusedListIsLeftOnceSomeoneSaysSo,
+  aQuestionGoesWithWhatItAsksAbout,
 ];
 let failed = 0;
 for (const scenario of scenarios) {
@@ -725,5 +881,5 @@ if (failed > 0) {
   console.error(`${failed} of ${scenarios.length} scenarios of the whole app failed`);
   process.exitCode = 1;
 } else {
-  console.log(`✓ a list survives leaving its video or the page, a refused one keeps its video, what speaks of a video goes with it, the workbench follows the player, its keys work after a click, and the head says what is known (${scenarios.length} scenarios)`);
+  console.log(`✓ a list survives leaving its video or the page, a refused one is left only after a yes, what speaks of a video goes with it, questions included, the workbench follows the player, its keys work after a click, and the head says what is known (${scenarios.length} scenarios)`);
 }

@@ -8,21 +8,9 @@ import type { ParsedSong } from '../src/lib/parse';
 
 const NOT_ARCHIVED = '這支影片還沒有收錄的歌單';
 const LOAD_FAILED = '無法載入目前歌單，請稍後再試';
-const REPLACE_CONFIRM = '要用目前歌單取代編輯器裡的內容嗎？';
 const LIST_TEXT = '01. 0:01:00 ~ 0:04:30 Song A / Artist A\n02. 0:05:00 Song B / Artist B';
 
-const confirms: string[] = [];
-let confirmAnswer = true;
 const win = new Window({ url: 'http://localhost/' });
-// happy-dom's Window declares no confirm, so the stub is defined on it, as the other suites do.
-Object.defineProperty(win, 'confirm', {
-  configurable: true,
-  writable: true,
-  value: (message?: string) => {
-    confirms.push(String(message));
-    return confirmAnswer;
-  },
-});
 for (const [name, value] of Object.entries({ window: win, document: win.document, navigator: win.navigator, HTMLElement: win.HTMLElement, Element: win.Element, Node: win.Node, IS_REACT_ACT_ENVIRONMENT: true })) {
   Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
 }
@@ -57,23 +45,36 @@ function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Respon
 }
 Object.defineProperty(globalThis, 'fetch', { value: fakeFetch, configurable: true, writable: true });
 
+// The page's question before a replace: the signal it was asked with, each time. It is answered at once, or once the
+// scenario answers it.
+const questions: AbortSignal[] = [];
+let confirmAnswer: boolean | 'waits' = true;
+let answerQuestion!: (yes: boolean) => void;
+function confirmReplace(signal: AbortSignal): Promise<boolean> {
+  questions.push(signal);
+  if (confirmAnswer !== 'waits') return Promise.resolve(confirmAnswer);
+  return new Promise((resolve) => { answerQuestion = resolve; });
+}
+
 interface Selection {
   streamerSlug: string;
   videoId: string | null;
   videoUrl: string;
   hasSongs: boolean;
+  /** Which state of the editor these are the actions of. */
+  editorState: number;
 }
-const initialSelection: Selection = { streamerSlug: 'mizuki', videoId: 'x', videoUrl: 'https://youtu.be/x', hasSongs: false };
+const initialSelection: Selection = { streamerSlug: 'mizuki', videoId: 'x', videoUrl: 'https://youtu.be/x', hasSongs: false, editorState: 0 };
 let selection = initialSelection;
 // What the loader hands the editor: the lists it imports, each with its revision, and the revisions it has the editor
 // forget, as [streamerSlug, videoId].
-const imports: Array<{ songs: ParsedSong[]; mode: 'replace' | 'append'; revision: LoadedListRevision | null }> = [];
+const imports: Array<{ songs: ParsedSong[]; mode: 'replace' | 'append'; revision: LoadedListRevision | null; editorState: number }> = [];
 const forgets: Array<[string, string]> = [];
 let loader!: ReturnType<typeof useCurrentListLoader>;
 function Probe(props: Selection) {
   const value = useCurrentListLoader({
     ...props,
-    importSongs: (songs, mode, revision) => { imports.push({ songs, mode, revision: revision ?? null }); },
+    importSongs: (songs, mode, revision) => { imports.push({ songs, mode, revision: revision ?? null, editorState: props.editorState }); },
     forgetListRevision: (streamerSlug, videoId) => { forgets.push([streamerSlug, videoId]); },
   });
   useEffect(() => { loader = value; });
@@ -91,7 +92,7 @@ async function reset() {
   requests = [];
   imports.length = 0;
   forgets.length = 0;
-  confirms.length = 0;
+  questions.length = 0;
   confirmAnswer = true;
   ignoreAbort = false;
   selection = initialSelection;
@@ -101,7 +102,7 @@ async function reset() {
 // Starts a load, which leaves its request in flight; `pending` settles when that load is done.
 let pending: Promise<void> = Promise.resolve();
 async function startLoad() {
-  await act(async () => { pending = loader.load(); });
+  await act(async () => { pending = loader.load(confirmReplace); });
 }
 // Answers the newest request and waits for the load it belongs to to finish.
 async function answer(body: unknown, status = 200) {
@@ -117,12 +118,12 @@ await render();
 await startLoad();
 assert.equal(requests.length, 1);
 assert.equal(requests[0]!.url, 'https://nova.oshi.tw/vod/api/current?streamer_slug=mizuki&url=https%3A%2F%2Fyoutu.be%2Fx');
-assert.equal(loader.loading, true);
+assert.deepEqual([loader.loading, loader.waits], [true, true]);
 await answer({ archived: true, text: LIST_TEXT });
-assert.equal(loader.loading, false);
+assert.deepEqual([loader.loading, loader.waits], [false, false]);
 
 // An archived VOD in an empty editor imports the list, replacing, without asking.
-assert.equal(confirms.length, 0);
+assert.equal(questions.length, 0);
 assert.equal(imports.length, 1);
 assert.equal(imports[0]!.mode, 'replace');
 assert.deepEqual(
@@ -141,7 +142,7 @@ await startLoad();
 await answer({ archived: false, text: '' });
 assert.equal(loader.message, NOT_ARCHIVED);
 assert.equal(imports.length, 0);
-assert.equal(confirms.length, 0);
+assert.equal(questions.length, 0);
 
 // The note clears when the next load starts, and goes by itself after 8 seconds like the submit banner.
 await startLoad();
@@ -169,15 +170,15 @@ await startLoad();
 await answer({ archived: true, text: '' });
 assert.equal(loader.message, NOT_ARCHIVED);
 assert.equal(imports.length, 0);
-assert.equal(confirms.length, 0);
+assert.equal(questions.length, 0);
 
-// A non-empty editor asks first, with the Aurora copy; cancelling changes nothing.
+// A non-empty editor asks first; cancelling changes nothing.
 await reset();
 await render({ hasSongs: true });
 confirmAnswer = false;
 await startLoad();
 await answer({ archived: true, text: LIST_TEXT });
-assert.deepEqual(confirms, [REPLACE_CONFIRM]);
+assert.equal(questions.length, 1);
 assert.equal(imports.length, 0);
 assert.equal(loader.message, null);
 assert.equal(loader.loading, false);
@@ -187,7 +188,7 @@ await reset();
 await render({ hasSongs: true });
 await startLoad();
 await answer({ archived: true, text: LIST_TEXT });
-assert.deepEqual(confirms, [REPLACE_CONFIRM]);
+assert.equal(questions.length, 1);
 assert.equal(imports.length, 1);
 assert.equal(imports[0]!.mode, 'replace');
 
@@ -196,7 +197,46 @@ await reset();
 await startLoad();
 await render({ hasSongs: true });
 await answer({ archived: true, text: LIST_TEXT });
-assert.deepEqual(confirms, [REPLACE_CONFIRM]);
+assert.equal(questions.length, 1);
+
+// The answer takes time. Until it comes there is nothing to load any more, and no other load begins. What the editor
+// holds by then is what is replaced.
+await reset();
+await render({ hasSongs: true });
+confirmAnswer = 'waits';
+await startLoad();
+await act(async () => { requests[0]!.respond({ archived: true, text: LIST_TEXT }); });
+assert.equal(questions.length, 1);
+assert.equal(questions[0]!.aborted, false);
+assert.equal(imports.length, 0, 'nothing is replaced before the answer');
+assert.deepEqual([loader.loading, loader.waits], [false, true]);
+await act(async () => { await loader.load(confirmReplace); });
+assert.deepEqual([requests.length, questions.length], [1, 1], 'a second press while the question is open asks nothing more');
+await render({ editorState: 1 });
+await act(async () => {
+  answerQuestion(true);
+  await pending;
+});
+assert.deepEqual(imports.map(({ mode, editorState }) => ({ mode, editorState })), [{ mode: 'replace', editorState: 1 }]);
+assert.deepEqual([loader.loading, loader.waits], [false, false]);
+
+// Another VTuber or another video while the question is open: the question learns of it, and a yes that comes all the
+// same replaces nothing.
+for (const next of [{ streamerSlug: 'ichii' }, { videoId: 'y', videoUrl: 'https://youtu.be/y' }, { videoId: null, videoUrl: '' }]) {
+  await reset();
+  await render({ hasSongs: true });
+  confirmAnswer = 'waits';
+  await startLoad();
+  await act(async () => { requests[0]!.respond({ archived: true, text: LIST_TEXT }); });
+  await render(next);
+  assert.equal(questions[0]!.aborted, true, JSON.stringify(next));
+  await act(async () => {
+    answerQuestion(true);
+    await pending;
+  });
+  assert.deepEqual(imports, [], JSON.stringify(next));
+  assert.deepEqual([loader.message, loader.loading, loader.waits], [null, false, false]);
+}
 
 // Failures show the short neutral message and import nothing: a refusal, a server error, a bad body.
 for (const [body, status] of [[{ error: 'Forbidden' }, 403], [{ error: 'boom' }, 500], [{ archived: 'yes' }, 200]] as const) {
@@ -211,15 +251,15 @@ for (const [body, status] of [[{ error: 'Forbidden' }, 403], [{ error: 'boom' },
 // Without a streamer or a video there is nothing to ask; a second click while loading asks nothing more.
 await reset();
 await render({ streamerSlug: '' });
-await act(async () => { await loader.load(); });
+await act(async () => { await loader.load(confirmReplace); });
 await render({ streamerSlug: 'mizuki', videoUrl: '' });
-await act(async () => { await loader.load(); });
+await act(async () => { await loader.load(confirmReplace); });
 assert.equal(requests.length, 0);
 await render({ videoUrl: 'https://youtu.be/x' });
 let second!: Promise<void>;
 await act(async () => {
-  pending = loader.load();
-  second = loader.load();
+  pending = loader.load(confirmReplace);
+  second = loader.load(confirmReplace);
 });
 assert.equal(requests.length, 1);
 await answer({ archived: false, text: '' });
@@ -244,7 +284,7 @@ await startLoad();
 await render({ videoUrl: 'https://youtu.be/y' });
 await answer({ archived: true, text: LIST_TEXT });
 assert.equal(imports.length, 0);
-assert.equal(confirms.length, 0);
+assert.equal(questions.length, 0);
 assert.equal(loader.message, null);
 assert.equal(loader.loading, false);
 
@@ -377,4 +417,4 @@ await pending;
 assert.equal(imports.length, 0);
 
 await win.happyDOM.close();
-console.log('✓ the current-list loader asks before replacing, drops stale answers and notes, says why it loaded nothing and hands the editor the list with its revision');
+console.log('✓ the current-list loader asks before replacing and looks again after the answer, drops stale answers and notes, says why it loaded nothing and hands the editor the list with its revision');

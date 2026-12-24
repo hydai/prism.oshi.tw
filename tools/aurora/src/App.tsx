@@ -3,18 +3,26 @@ import AuroraAppView from './components/AuroraAppView';
 import type { YouTubeEmbedHandle } from './components/YouTubeEmbed';
 import { useArchivedCheck } from './hooks/useArchivedCheck';
 import { useAuroraSongEditor } from './hooks/useAuroraSongEditor';
+import { useConfirm, type Question } from './hooks/useConfirm';
 import { useCurrentListLoader } from './hooks/useCurrentListLoader';
 import { useNovaSubmission } from './hooks/useNovaSubmission';
 import { loadNovaStreamers, type StreamerOption } from './lib/nova';
 import { pushRecentVideo } from './lib/recent';
 import { extractVideoId, validateYoutubeUrl } from './lib/utils';
 
-// Where the focus is says which keys are left to the page. A field or a choice takes them all, a button or a link only
-// Space.
-const TAKES_EVERY_KEY = 'input, textarea, select, [role="slider"], [contenteditable="true"]';
+// Where the focus is says which keys are left to the page. A field or a choice takes them all, and so does an open
+// question: who is asked about the list does not mean to change it. A button or a link takes only Space.
+const TAKES_EVERY_KEY = 'input, textarea, select, [role="slider"], [contenteditable="true"], [role="alertdialog"]';
 const TAKES_SPACE = 'button, a[href], [role="button"]';
 /** The keys that act once a press, however long they are held. */
 const ONCE_A_PRESS = new Set(['a', 't', 'm', 'f', ' ']);
+
+const LEAVE_QUESTION: Question = {
+  place: 'video',
+  message: '這份歌單沒有存進瀏覽器，換影片後就不見了。要換嗎？',
+  confirmLabel: '換影片',
+  cancelLabel: '取消',
+};
 
 function isFocusIn(selector: string): boolean {
   return Boolean(document.activeElement?.closest(selector));
@@ -52,6 +60,7 @@ export function App() {
     forgetListRevision: editor.forgetListRevision,
   });
   const archived = useArchivedCheck({ streamerSlug: selectedStreamer, videoId, videoUrl });
+  const confirm = useConfirm();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -88,18 +97,22 @@ export function App() {
     return true;
   }, [editor.loadVideoSession, vodUrl]);
 
-  // Back to the landing. What speaks of the video goes with it (a list that is loading and its note go by themselves
-  // once there is no video); the address and the chosen VTuber stay. While the browser refuses the list the editor
-  // keeps it, so the whole workspace stays as it is, and its head says why.
-  const handleLeaveVideo = useCallback(() => {
-    if (!editor.leaveVideoSession()) return;
+  // Back to the landing. What speaks of the video goes with it, an open question too (a list that is loading and its
+  // note go by themselves once there is no video); the address and the chosen VTuber stay. While the browser refuses the
+  // list it would be lost, so that is asked first; until a yes the whole workspace stays as it is.
+  const handleLeaveVideo = useCallback(async () => {
+    if (!editor.leaveVideoSession()) {
+      if (!await confirm.ask(LEAVE_QUESTION)) return;
+      editor.leaveVideoSession({ evenUnsaved: true });
+    }
+    confirm.answer(false);
     submission.leaveVideo();
     setActiveDialog(null);
     setIsPlaying(false);
     setCurrentTime(0);
     setDuration(0);
     setVideoId(null);
-  }, [editor.leaveVideoSession, submission.leaveVideo]);
+  }, [editor.leaveVideoSession, confirm.ask, confirm.answer, submission.leaveVideo]);
 
   const handleTogglePlay = useCallback(() => {
     playerRef.current?.togglePlay();
@@ -202,6 +215,7 @@ export function App() {
       }}
       submission={submission}
       currentList={currentList}
+      confirm={confirm}
     />
   );
 }

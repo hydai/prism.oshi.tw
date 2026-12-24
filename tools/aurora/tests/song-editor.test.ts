@@ -47,10 +47,23 @@ await act(async () => {
   await filling;
 });
 assert.deepEqual(editor.songs, [], 'a previous video cannot populate the new session');
+
+// Who presses 清除 is asked by the page (tests/song-card.test.ts), not by the editor.
+Object.defineProperty(win, 'confirm', { configurable: true, value: () => assert.fail('the editor asks nobody') });
+await act(async () => editor.importSongs(initial, 'replace'));
+await act(async () => { filling = editor.fillAllDurations(); });
+await act(async () => editor.clearSongs());
+assert.deepEqual([editor.songs, editor.selectedIndex, editor.fillingIndex, editor.bulkFillStatus], [[], null, null, null]);
+await act(async () => {
+  finishFetch(found);
+  await filling;
+});
+assert.deepEqual(editor.songs, [], 'and what was being looked up goes with the songs');
+
 const target = { id: 'a', name: 'A', artist: 'Artist', startSeconds: 10, endSeconds: null };
 assert.equal(applyDuration([{ ...target, startSeconds: 20 }], target, 60)[0].endSeconds, null, 'manual edits made while fetching win');
 assert.equal(applyDuration([{ ...target, endSeconds: 40 }], target, 60)[0].endSeconds, 40, 'manual end stamp wins');
 assert.equal(applyDuration([{ ...target, id: 'b' }, target], target, 60)[1].endSeconds, 70, 'reordered target is updated by ID');
 await act(async () => root.unmount());
 await win.happyDOM.close();
-console.log('✓ duration updates survive deletion, reordering, manual edits and session switches');
+console.log('✓ duration updates survive deletion, reordering, manual edits and session switches, and 清除 clears without asking');

@@ -26,7 +26,8 @@ function render({ videoId = null, urlError = '', streamers = [MIZUKI], selected 
     editor: NO_EDITOR,
     dialogs: { active: null, open: noop, close: noop },
     submission: { status: null, submitting: false, isOpen: false },
-    currentList: { load: noop, loading: false, message: null },
+    currentList: { load: noop, loading: false, waits: false, message: null },
+    confirm: { question: null, ask: noop, answer: noop },
   } as never));
   const document = new Window().document;
   document.body.innerHTML = markup;

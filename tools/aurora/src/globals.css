@@ -7,8 +7,19 @@
 @source not inline('table');
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* Two conditions of the shell, word for word. `max-sm:` is where it lays a page out for a phone. Tailwind's own would go
+   on up to 640 px, and with the browser's zoom a window can be 639.2 px wide. `large-fields:` is where it gives every
+   field 16 px, so that iOS does not zoom in on it: on a phone, also on one on its side. */
+@custom-variant max-sm (@media (max-width: 639px));
+@custom-variant large-fields (@media not all and (min-width: 640px) and (min-height: 500px));
 
 @theme inline {
+  /* In px, as the whole shell is. In rem they would grow with the browser's default font, while the shell's media queries
+     and its text do not. The rest of Tailwind's breakpoints go, since it sorts them only when they share a unit. */
+  --breakpoint-*: initial;
+  --breakpoint-sm: 640px;
+  --breakpoint-lg: 1024px;
+  --spacing: 4px;
   --color-fg: var(--fg);
   --color-fg-muted: var(--fg-muted);
   --color-fg-subtle: var(--fg-subtle);
@@ -56,6 +67,17 @@
 /* The shell's page rules make <body> a flex column: #root steps aside, so that what it holds are the body's items. */
 #root {
   display: contents;
+}
+
+/* 上移 and 下移 stay under the finger on a phone. While rows change place, Chrome holds the topmost one that is in view
+   where it was and scrolls the page after it, and 新增下一首 comes to lie where the button was. This is for the page and
+   not for the list alone: Chrome would then hold on to what lies under the list, and the second tap of a double tap on
+   新增下一首 would add a second song. And it is for the body as well, from which the window takes it: with `html` alone
+   Chrome still holds on to what is placed by the window itself, as the hidden heading row of the list on a phone. The page
+   would then move as 清除 asks, and a double tap on it would answer its question. */
+html,
+body {
+  overflow-anchor: none;
 }
 
 /* The variables of the parts that have not moved to the tokens yet. They go with the last of those parts.

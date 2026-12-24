@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react';
+import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent } from 'react';
 import type { AuroraSong } from '../components/SongListEditor';
 
 /**
@@ -50,12 +50,28 @@ export function timelineBlocks(songs: AuroraSong[], durationSeconds: number, now
  * would then press it once more instead of playing, so after a press with the pointer the focus goes back to the page. A
  * press with the keyboard (its click has a `detail` of 0) keeps it: there the focus is the way through the page.
  */
-export function thenGiveFocusBack(action: () => void) {
+export function thenGiveFocusBack(action: (event: MouseEvent<HTMLElement>) => void) {
   return (event: MouseEvent<HTMLElement>) => {
-    action();
+    action(event);
     if (event.detail > 0) event.currentTarget.blur();
   };
 }
 
 /** The click of a link to a new tab: this page stays as it is, and Space is to play once the reader is back. */
 export const giveFocusBack = thenGiveFocusBack(() => {});
+
+/**
+ * The keydown of a button that has to be pressed anew for each time it acts. A held Enter presses the button that has the
+ * focus again and again, and that may be another one by then.
+ */
+export function ignoreHeldEnter(event: ReactKeyboardEvent): void {
+  if (event.key === 'Enter' && event.repeat) event.preventDefault();
+}
+
+/**
+ * Whether a key is for an IME, where Enter picks a word and Escape drops it. Safari sends the one that ends a composition
+ * after it, with `isComposing` false and keyCode 229.
+ */
+export function isImeKey({ isComposing, keyCode }: KeyboardEvent): boolean {
+  return isComposing || keyCode === 229;
+}

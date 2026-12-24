@@ -35,7 +35,7 @@ const view = createElement(AuroraAppView, {
   },
   dialogs: { active: 'import', open: noop, close: noop },
   submission: { status: null, submitting: false, isOpen: false },
-  currentList: { load: noop, loading: false, message: null },
+  currentList: { load: noop, loading: false, waits: false, message: null },
 } as never);
 
 const container = win.document.createElement('div');

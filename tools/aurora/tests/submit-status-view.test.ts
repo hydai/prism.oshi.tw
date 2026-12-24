@@ -15,7 +15,7 @@ const song = { id: 'a', name: 'Song A', artist: 'Artist A', startSeconds: 60, en
 function render(submission: Record<string, unknown>, currentListMessage: string | null = null): string {
   return renderToStaticMarkup(createElement(AuroraAppView, {
     streamer: { options: [{ slug: 'mizuki', display_name: 'Mizuki', avatar_url: '' }], selected: 'mizuki', onChange: noop },
-    video: { url: 'https://youtu.be/x', id: 'x', error: '', onUrlChange: noop, onLoad: noop },
+    video: { url: 'https://youtu.be/x', id: 'x', error: '', archived: 'archived', onUrlChange: noop, onLoad: noop, onLeave: noop },
     player: { ref: { current: null }, isPlaying: false, currentTime: 0, duration: 0, onStateChange: noop, onTogglePlay: noop, onSeekBackward: noop, onSeekForward: noop },
     editor: {
       songs: [song],
@@ -53,7 +53,8 @@ function render(submission: Record<string, unknown>, currentListMessage: string 
       submit: noop,
       ...submission,
     },
-    currentList: { load: noop, loading: false, message: currentListMessage },
+    currentList: { load: noop, loading: false, waits: false, message: currentListMessage },
+    confirm: { question: null, ask: noop, answer: noop },
   } as never));
 }
 
