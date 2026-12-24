@@ -500,6 +500,36 @@ async function aHeldKeyStampsOnce() {
   assert.deepEqual(stamps(), ['0:05:20', '0:06:40'], 'n goes on to the last song');
 }
 
+// Who types the names of songs has macOS's Zhuyin on, and then a letter key types one of its symbols: M types ㄩ.
+async function theKeysWorkInZhuyin() {
+  await openApp();
+  await loadVideo(ADDRESS);
+  await importList('Song A', 'Song B');
+  /** Presses the key of a letter while the player is at a time. */
+  const zhuyin = async (symbol: string, letter: string, seconds: number, init: Record<string, unknown> = {}) => {
+    player.time = seconds;
+    return type(symbol, { code: `Key${letter}`, ...init });
+  };
+  assert.equal(await zhuyin('ㄇ', 'A', 300), true);
+  assert.equal(await zhuyin('ㄇ', 'A', 310, { repeat: true }), true);
+  assert.deepEqual([rows().length, stamps()], [3, ['0:05:00', '—']], 'a adds a song, and only one while it is held');
+  await zhuyin('ㄔ', 'T', 320);
+  await zhuyin('ㄩ', 'M', 400);
+  assert.deepEqual(stamps(), ['0:05:20', '0:06:40'], 't sets the start and m the end');
+  await zhuyin('ㄋ', 'S', 500);
+  assert.equal(player.time, 320, 's jumps to the start');
+  await zhuyin('ㄍ', 'E', 500);
+  assert.equal(player.time, 400, 'e to the end');
+  await zhuyin('ㄣ', 'P', 500);
+  assert.deepEqual(stamps(), ['0:02:00', '—'], 'p goes back a song');
+  await zhuyin('ㄙ', 'N', 500);
+  assert.deepEqual(stamps(), ['0:05:20', '0:06:40'], 'n goes on to the next');
+
+  need('[data-testid="song-row"] input').focus();
+  assert.equal(await zhuyin('ㄩ', 'M', 600), false, 'in a field it is typed');
+  assert.deepEqual(stamps(), ['0:05:20', '0:06:40']);
+}
+
 // Someone who is asked about the list does not mean to change it with a key. Around the question the page is in use.
 async function theKeysOfAnOpenQuestionAreItsOwn() {
   await openApp();
@@ -981,6 +1011,7 @@ const scenarios = [
   theKeysWorkAfterAClick,
   aKeyWithCtrlCmdOrAltIsNoKeyOfThePage,
   aHeldKeyStampsOnce,
+  theKeysWorkInZhuyin,
   theKeysOfAnOpenQuestionAreItsOwn,
   theKeysWorkAfterAVTuberIsChosen,
   theKeysWorkAfterAPressAroundTheWorkbench,

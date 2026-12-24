@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { shortcutKey } from '../../../lib/shortcut-key';
 import AuroraAppView from './components/AuroraAppView';
 import type { YouTubeEmbedHandle } from './components/YouTubeEmbed';
 import { useArchivedCheck } from './hooks/useArchivedCheck';
@@ -133,15 +134,16 @@ export function App() {
   const handleShortcutKeyDown = useEffectEvent((event: KeyboardEvent) => {
     // With Ctrl, Cmd or Alt it is a key of the browser: Cmd+F finds.
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || isPageCovered()) return;
+    const key = shortcutKey(event);
     // What has the focus by now, not what the key was sent to: the VTuber picker gives it up as it hears the key.
-    if (isFocusIn(TAKES_EVERY_KEY) || (event.key === ' ' && isFocusIn(TAKES_SPACE))) return;
-    if (event.repeat && ONCE_A_PRESS.has(event.key)) {
+    if (isFocusIn(TAKES_EVERY_KEY) || (key === ' ' && isFocusIn(TAKES_SPACE))) return;
+    if (event.repeat && ONCE_A_PRESS.has(key)) {
       // Taken all the same: the browser would scroll the page for a held Space.
       event.preventDefault();
       return;
     }
 
-    switch (event.key) {
+    switch (key) {
       case 't': editor.setStart(); break;
       case 'm': editor.setEnd(); break;
       case 's': editor.seekToStart(); break;

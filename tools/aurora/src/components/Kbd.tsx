@@ -1,7 +1,7 @@
 /**
- * A key as it is typed: letters in lowercase, since App.tsx binds the lowercase `event.key` and an uppercase letter,
- * which needs Shift, does nothing. In a button on the accent gradient it takes the white of its text and has no fill,
- * since a light one would cost the letter its contrast.
+ * A key as it is typed: letters in lowercase, since App.tsx binds the lowercase letter and an uppercase one, which needs
+ * Shift, does nothing. In a button on the accent gradient it takes the white of its text and has no fill, since a light
+ * one would cost the letter its contrast.
  */
 export default function Kbd({ children }: { children: string }) {
   return (
