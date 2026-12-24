@@ -409,7 +409,13 @@ assert(
     + 'selectNext,selectPrev,copyVideoUrl,fetchDuration,fetchAllDurations,exportSongList,openPasteImport',
   'every editor shortcut still reaches its handler',
 );
-assert(seeked.join(',') === '95,105' && prevented === 2, 'arrow keys still seek ±5s and swallow the default');
+assert(seeked.join(',') === '95,105' && prevented === 3, 'arrow keys still seek ±5s, and they and i swallow the default');
+
+// The import opens with the focus in its field, and the browser types a key only after its keydown. The first line of a
+// list pasted behind an `i` would not be read as a song.
+prevented = 0;
+handleEditorShortcut(keyEvent('i'), shortcutHandlers, { playerRef: shortcutPlayerRef, disabled: false });
+assert(fired.at(-1) === 'openPasteImport' && prevented === 1, 'i is not typed into the import that it opens');
 
 fired.length = 0;
 handleEditorShortcut(keyEvent('f', 'INPUT'), shortcutHandlers, { playerRef: shortcutPlayerRef, disabled: false });

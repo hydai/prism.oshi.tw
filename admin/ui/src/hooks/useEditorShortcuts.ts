@@ -85,6 +85,8 @@ export function handleEditorShortcut(
       handlers.exportSongList();
       break;
     case 'i':
+      // The import opens with the focus in its field, where the key would be typed next.
+      event.preventDefault();
       handlers.openPasteImport();
       break;
     case '?':
