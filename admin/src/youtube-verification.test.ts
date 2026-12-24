@@ -167,6 +167,30 @@ async function testVideoDetailBatchesUseBoundedConcurrency(): Promise<void> {
   });
 }
 
+/** YouTube gives its times in UTC, where a stream before eight in the morning in Taiwan is still the day before. */
+async function testAVideoIsDatedInTaiwan(): Promise<void> {
+  const video = (id: string, publishedAt: string, actualStartTime?: string) => ({
+    id,
+    snippet: { title: id, publishedAt, description: '', liveBroadcastContent: 'none' },
+    contentDetails: { duration: 'PT1H' },
+    ...(actualStartTime && { liveStreamingDetails: { actualStartTime } }),
+  });
+  await withFetch(async () => Response.json({
+    items: [
+      video('evening', '2026-12-01T12:00:00Z', '2026-12-31T15:59:59Z'),
+      video('midnight', '2026-12-01T12:00:00Z', '2026-12-31T16:00:00Z'),
+      video('upload', '2026-12-31T23:59:59Z'),
+    ],
+  }), async () => {
+    const videos = await getVideoDetails('test-key', ['evening', 'midnight', 'upload']);
+    equal(
+      videos.map(({ videoId, date }) => `${videoId} ${date}`).join(', '),
+      'evening 2026-12-31, midnight 2027-01-01, upload 2027-01-01',
+      'a stream has the day it started in Taiwan, an upload the day it was published there',
+    );
+  });
+}
+
 async function testRejectsMissingOrDifferentIdentity(): Promise<void> {
   await withFetch(
     async () => Response.json({ items: [{ id: 'UC-different', snippet: {} }] }),
@@ -466,6 +490,7 @@ async function testASuccessfulCommentsStageLogsNothing(): Promise<void> {
 void (async () => {
   await testDiscoveryFiltersKaraokeUploadsInOrder();
   await testVideoDetailBatchesUseBoundedConcurrency();
+  await testAVideoIsDatedInTaiwan();
   await testExactChannelVerification();
   await testRejectsMissingOrDifferentIdentity();
   await testApiErrorDoesNotEchoResponseBody();

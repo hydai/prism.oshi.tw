@@ -1,6 +1,8 @@
 // YouTube Data API v3 client for stream discovery and comment extraction.
 // Uses playlistItems.list (1 unit) instead of search.list (100 units) to save quota.
 
+import { taiwanDate } from '../../lib/taiwan-time';
+
 const YT_API = 'https://www.googleapis.com/youtube/v3';
 export const YOUTUBE_CHANNEL_BATCH_SIZE = 50;
 const YOUTUBE_VIDEO_BATCH_SIZE = 50;
@@ -220,11 +222,6 @@ function uploadsPlaylistId(channelId: string): string {
   return channelId;
 }
 
-/** Extract YYYY-MM-DD from an ISO date string */
-function toDateStr(iso: string): string {
-  return iso.slice(0, 10);
-}
-
 /**
  * Discover all karaoke streams from the channel's full upload history.
  * Paginates through playlistItems.list (1 unit/page, 50 items each)
@@ -320,8 +317,8 @@ async function fetchVideoDetailBatch(
   return data.items.map((item) => ({
     videoId: item.id,
     title: item.snippet.title,
-    // Use actual stream start time if available, else publishedAt.
-    date: toDateStr(item.liveStreamingDetails?.actualStartTime ?? item.snippet.publishedAt),
+    // The day in Taiwan. Use actual stream start time if available, else publishedAt.
+    date: taiwanDate(item.liveStreamingDetails?.actualStartTime ?? item.snippet.publishedAt),
     description: item.snippet.description,
   }));
 }
