@@ -394,6 +394,11 @@ const shortcutPlayerRef: React.RefObject<YouTubePlayerHandle | null> = {
 function keyEvent(key: string, tagName = 'DIV'): EditorShortcutEvent {
   return {
     key,
+    code: '',
+    shiftKey: false,
+    ctrlKey: false,
+    metaKey: false,
+    altKey: false,
     target: { tagName } as unknown as EventTarget,
     preventDefault: () => { prevented += 1; },
   };

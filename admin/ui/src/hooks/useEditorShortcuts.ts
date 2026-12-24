@@ -1,5 +1,7 @@
 import { useEffect, useEffectEvent } from 'react';
 import type { RefObject } from 'react';
+import { shortcutKey } from '../../../shared/shortcut-key';
+import type { PressedKey } from '../../../shared/shortcut-key';
 import type { YouTubePlayerHandle } from '../components/YouTubePlayer';
 import { isOverlayOpen } from '../lib/overlay';
 
@@ -27,8 +29,7 @@ export interface EditorShortcutOptions {
 }
 
 /** The slice of `KeyboardEvent` the dispatcher reads, so it stays testable without a DOM. */
-export interface EditorShortcutEvent {
-  key: string;
+export interface EditorShortcutEvent extends PressedKey {
   target: EventTarget | null;
   preventDefault: () => void;
 }
@@ -50,7 +51,7 @@ export function handleEditorShortcut(
   // keyboard while it is open — never a page-level `disabled` flag the caller has to remember to set.
   if (isOverlayOpen()) return;
 
-  switch (event.key) {
+  switch (shortcutKey(event)) {
     case 'm':
       handlers.markEndTimestamp();
       break;

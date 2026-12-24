@@ -49,6 +49,13 @@ function withoutKeptClasses(html: string, kept: RegExp[]): string {
 
 const noop = () => {};
 
+/** A keydown outside any field, on a layout that types `key`. */
+function keyEvent(key: string, init: Partial<EditorShortcutEvent> = {}): EditorShortcutEvent {
+  return {
+    key, code: '', shiftKey: false, ctrlKey: false, metaKey: false, altKey: false, target: null, preventDefault: noop, ...init,
+  };
+}
+
 // --- lib/overlay: isOverlayOpen, exercised BEFORE any DOM exists in this process ---
 
 assert(isOverlayOpen() === false, 'with no document installed yet, isOverlayOpen must not throw and must read false');
@@ -112,7 +119,6 @@ installDom();
     current: { getCurrentTime: () => 10, seekTo: noop, loadVideo: noop },
   };
   const keys = ['m', 't', 's', 'e', 'E', 'n', 'p', 'c', 'f', 'F', 'x', 'i', '?'];
-  const keyEvent = (key: string): EditorShortcutEvent => ({ key, target: null, preventDefault: noop });
 
   const dialog = document.createElement('dialog');
   dialog.setAttribute('open', '');
@@ -138,6 +144,21 @@ installDom();
   assert(fired.length === 0, '? with no openShortcuts handler wired up must not throw and fires nothing');
 
   console.log('✓ handleEditorShortcut: an open overlay suppresses every shortcut; ? calls the optional openShortcuts handler');
+}
+
+// --- useEditorShortcuts: with macOS's Zhuyin on, the letter keys type its symbols (M types ㄩ) ---
+
+{
+  const symbols = { m: 'ㄩ', t: 'ㄔ', s: 'ㄋ', e: 'ㄍ', n: 'ㄙ', p: 'ㄣ', c: 'ㄏ', f: 'ㄑ', x: 'ㄌ', i: 'ㄛ' };
+  for (const [letter, symbol] of Object.entries(symbols)) {
+    const code = `Key${letter.toUpperCase()}`;
+    const action = actionFor(letter, { code });
+    assert(action !== '', `${letter} is a shortcut`);
+    assert(actionFor(symbol, { code }) === action, `${symbol} on the ${letter} key does ${action}, got: ${actionFor(symbol, { code }) || 'nothing'}`);
+  }
+  assert(actionFor('ㄏ', { code: 'KeyC', ctrlKey: true }) === '', 'with Ctrl a symbol is no shortcut');
+
+  console.log('✓ handleEditorShortcut: the letter keys work with the Zhuyin input on');
 }
 
 // --- workbench/timeline.ts: the pinned geometry, plus 0-row and malformed-data edges ---
@@ -318,11 +339,11 @@ installDom();
 
 /** What pressing `key` does through the real, case-sensitive dispatcher: the handler it reaches
  * (seekToEnd with its offset), or '' when the key does nothing. */
-function actionFor(key: string): string {
+function actionFor(key: string, init: Partial<EditorShortcutEvent> = {}): string {
   const fired: string[] = [];
   const record = (name: string) => () => { fired.push(name); };
   handleEditorShortcut(
-    { key, target: null, preventDefault: noop },
+    keyEvent(key, init),
     {
       markEndTimestamp: record('markEndTimestamp'),
       markStartTimestamp: record('markStartTimestamp'),
