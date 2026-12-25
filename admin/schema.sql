@@ -227,7 +227,8 @@ CREATE TABLE IF NOT EXISTS streams (
 );
 
 -- Indexes for common queries
-CREATE INDEX IF NOT EXISTS idx_songs_status ON songs(status);
+CREATE INDEX IF NOT EXISTS idx_songs_status_streamer_updated_id
+  ON songs(status, streamer_id, updated_at, id);
 CREATE INDEX IF NOT EXISTS idx_songs_streamer ON songs(streamer_id);
 CREATE INDEX IF NOT EXISTS idx_songs_streamer_status ON songs(streamer_id, status);
 CREATE INDEX IF NOT EXISTS idx_songs_streamer_title_artist ON songs(streamer_id, title, original_artist);
@@ -241,10 +242,12 @@ CREATE INDEX IF NOT EXISTS idx_work_match_reviews_decision
   ON work_match_reviews(decision, reviewed_at);
 CREATE INDEX IF NOT EXISTS idx_performances_song_id ON performances(song_id);
 CREATE INDEX IF NOT EXISTS idx_performances_stream_id ON performances(stream_id);
-CREATE INDEX IF NOT EXISTS idx_performances_status ON performances(status);
+CREATE INDEX IF NOT EXISTS idx_performances_status_streamer_updated
+  ON performances(status, streamer_id, updated_at);
 CREATE INDEX IF NOT EXISTS idx_performances_streamer ON performances(streamer_id);
 CREATE INDEX IF NOT EXISTS idx_performances_streamer_status ON performances(streamer_id, status);
-CREATE INDEX IF NOT EXISTS idx_streams_status ON streams(status);
+CREATE INDEX IF NOT EXISTS idx_streams_status_streamer_date_id_updated
+  ON streams(status, streamer_id, date DESC, id, updated_at);
 CREATE INDEX IF NOT EXISTS idx_streams_video_id ON streams(video_id);
 CREATE INDEX IF NOT EXISTS idx_streams_streamer ON streams(streamer_id);
 CREATE INDEX IF NOT EXISTS idx_streams_streamer_status ON streams(streamer_id, status);

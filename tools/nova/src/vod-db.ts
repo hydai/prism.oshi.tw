@@ -191,8 +191,9 @@ export async function insertVodSubmission(
 }
 
 /**
- * List streams from admin DB with status in (approved, extracted, pending) for the status page.
- * Joins with performances to get song count per stream.
+ * List approved streams in index order. Count performances of every status
+ * for that stream and channel. Keeping the channel check in FILTER lets SQLite
+ * seek by stream_id even without statistics on the size of each channel.
  */
 export async function listAdminStreams(adminDb: D1Database): Promise<AdminStreamSummary[]> {
   const { results } = await adminDb
@@ -200,12 +201,11 @@ export async function listAdminStreams(adminDb: D1Database): Promise<AdminStream
       `SELECT
          s.id, s.streamer_id, s.video_id, s.title, s.date,
          s.status, s.created_at,
-         COUNT(p.id) AS song_count
+         (SELECT COUNT(p.id) FILTER (WHERE p.streamer_id = s.streamer_id)
+          FROM performances p WHERE p.stream_id = s.id) AS song_count
        FROM streams s
-       LEFT JOIN performances p ON p.stream_id = s.id AND p.streamer_id = s.streamer_id
        WHERE s.status = 'approved'
-       GROUP BY s.id
-       ORDER BY s.streamer_id ASC, s.date DESC`,
+       ORDER BY s.streamer_id ASC, s.date DESC, s.id ASC`,
     )
     .all<AdminStreamSummary>();
   // Defensive: filter again in application code in case D1 returns unexpected rows

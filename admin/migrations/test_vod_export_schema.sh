@@ -35,6 +35,7 @@ CREATE TABLE songs (
   streamer_id TEXT NOT NULL,
   title TEXT NOT NULL,
   original_artist TEXT NOT NULL,
+  updated_at TEXT,
   status TEXT NOT NULL
 );
 CREATE TABLE performances (
@@ -44,6 +45,7 @@ CREATE TABLE performances (
   stream_id TEXT NOT NULL,
   timestamp INTEGER NOT NULL,
   end_timestamp INTEGER,
+  created_at TEXT,
   status TEXT NOT NULL
 );
 CREATE TABLE streams (
@@ -52,9 +54,11 @@ CREATE TABLE streams (
   title TEXT NOT NULL,
   date TEXT NOT NULL,
   video_id TEXT NOT NULL,
+  created_at TEXT,
   status TEXT NOT NULL
 );
 SQL
+apply_sql_file "$ADMIN_MIGRATION_DB" "$ROOT_DIR/admin/migrations/0001_add_updated_at.sql"
 apply_sql_file "$ADMIN_MIGRATION_DB" "$ROOT_DIR/admin/migrations/0002_add_vod_export_state.sql"
 apply_sql_file "$ADMIN_MIGRATION_DB" "$ROOT_DIR/admin/migrations/0003_add_vod_export_source_indexes.sql"
 assert_query "$ADMIN_MIGRATION_DB" \

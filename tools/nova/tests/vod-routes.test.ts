@@ -12,7 +12,7 @@ import { URL } from 'node:url';
 import app from '../src/index';
 import { formatSongsForPaste } from '../src/song-text';
 import { VOD_FILTERS } from '../src/status-page';
-import { listAllVodSubmissions, listPickerStreamers, publicListRevision } from '../src/vod-db';
+import { listAdminStreams, listAllVodSubmissions, listPickerStreamers, publicListRevision } from '../src/vod-db';
 import type { Bindings, PublicStreamSong } from '../src/types';
 import { parseTextToSongs } from '../../../lib/parse';
 import { SQLiteD1 } from '../../../admin/tests/sqlite-d1';
@@ -1039,6 +1039,34 @@ async function testBaseNeverInListQueries() {
   }
 }
 
+async function testStatusStreamsCountOnlyTheirOwnPerformancesInIndexOrder() {
+  const f = fixture();
+  const { adminDb } = f;
+  adminDb.sqlite.exec(`
+    INSERT INTO streams (id,streamer_id,title,date,video_id,youtube_url,status) VALUES
+      ('s-same','mizuki','Same day','2026-09-02','same','','approved'),
+      ('s-other','alice','Other','2026-01-01','other','','approved'),
+      ('s-new','mizuki','New','2026-09-02','new','','approved');
+    INSERT INTO performances (id,streamer_id,song_id,stream_id,date,stream_title,video_id,timestamp,status) VALUES
+      ('p-extra','mizuki','song-a','s-pub','2026-09-01','Public','vidPUB00001',300,'pending'),
+      ('p-other','alice','song-a','s-pub','2026-09-01','Public','vidPUB00001',400,'approved');
+  `);
+  const prepare = adminDb.prepare.bind(adminDb);
+  let plan = '';
+  adminDb.prepare = (sql) => {
+    plan = adminDb.sqlite.prepare(`EXPLAIN QUERY PLAN ${sql}`).all().map(row => row.detail).join('\n');
+    return prepare(sql);
+  };
+  const streams = await listAdminStreams(adminDb.binding);
+  assert.deepEqual(streams.map(s => [s.id, s.song_count]), [
+    ['s-other', 0], ['s-new', 0], ['s-same', 0], ['s-pub', 2],
+  ]);
+  assert.match(plan, /SEARCH s USING INDEX idx_streams_status_streamer_date_id_updated/);
+  assert.match(plan, /SEARCH p USING INDEX idx_performances_stream_id/);
+  assert.doesNotMatch(plan, /TEMP B-TREE/);
+  close(f);
+}
+
 // --- GET /vod/api/current ---
 
 async function testCurrentApproved() {
@@ -1556,6 +1584,7 @@ const tests = [
   testAnUnloadedSubmissionRecordsAnUnverifiedBase,
   testANewVodRecordsAnUnverifiedBase,
   testBaseNeverInListQueries,
+  testStatusStreamsCountOnlyTheirOwnPerformancesInIndexOrder,
   testCurrentApproved,
   testCurrentHidesPipeline,
   testCurrentSkipsPendingRows,

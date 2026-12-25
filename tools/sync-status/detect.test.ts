@@ -2,9 +2,11 @@ import * as assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 
 import { AGG_SQL, classify, readRegistry, type StreamerRegistryEntry } from './detect.ts';
 import { EMPTY_ENTRY } from '../shared/sync-state.ts';
+import { buildExportSql } from '../sync-data/sync.ts';
 
 function test(name: string, fn: () => void): void {
   try {
@@ -38,6 +40,47 @@ test('song freshness includes global work-link updates', () => {
   assert.match(AGG_SQL, /LEFT JOIN song_work_links AS link ON link\.song_id = song\.id/);
   assert.match(AGG_SQL, /LEFT JOIN works AS work ON work\.id = link\.work_id/);
   assert.match(AGG_SQL, /work\.updated_at/);
+});
+
+test('fresh and upgraded Admin databases cover both sync snapshots without sorting', () => {
+  const db = new DatabaseSync(':memory:');
+  const adminSql = (file: string) => fs.readFileSync(new URL(`../../admin/${file}`, import.meta.url), 'utf8');
+  const checkPlans = () => {
+    for (const sql of [AGG_SQL, buildExportSql('mizuki')]) {
+      const plan = db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all().map(row => row.detail).join('\n');
+      assert.doesNotMatch(plan, /TEMP B-TREE/);
+      for (const table of ['song', 'performances', 'streams']) {
+        assert.match(plan, new RegExp(`SEARCH ${table} USING COVERING INDEX`));
+      }
+    }
+  };
+  const indexes = () => db.prepare(`
+    SELECT i.name, k.name AS column_name, k.desc
+    FROM sqlite_schema AS i JOIN pragma_index_xinfo(i.name) AS k
+    WHERE i.type = 'index' AND i.tbl_name IN ('songs', 'performances', 'streams') AND k.key = 1
+    ORDER BY i.name, k.seqno
+  `).all();
+  try {
+    db.exec(adminSql('schema.sql'));
+    checkPlans();
+    const fresh = indexes();
+    db.exec(`
+      DROP INDEX idx_songs_status_streamer_updated_id;
+      DROP INDEX idx_performances_status_streamer_updated;
+      DROP INDEX idx_streams_status_streamer_date_id_updated;
+      CREATE INDEX idx_songs_status ON songs(status);
+      CREATE INDEX idx_performances_status ON performances(status);
+      CREATE INDEX idx_streams_status ON streams(status);
+    `);
+    const migration = adminSql('migrations/0016_archive_indexes.sql');
+    db.exec(migration);
+    assert.deepEqual(indexes(), fresh);
+    db.exec(migration);
+    assert.deepEqual(indexes(), fresh);
+    checkPlans();
+  } finally {
+    db.close();
+  }
 });
 
 test('readRegistry throws (fail-closed) on an enabled malicious slug, naming it and the source', () => {
