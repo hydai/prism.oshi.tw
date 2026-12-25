@@ -6,6 +6,9 @@ The streamer catalog is in [data/registry.json](data/registry.json).
 
 ## Development
 
+Use Node.js 26 LTS. With nvm, run `nvm install` in the repository root to
+install and select the version in `.nvmrc`. Use `nvm use` in later shells.
+
 ```sh
 npm ci
 npm run dev
