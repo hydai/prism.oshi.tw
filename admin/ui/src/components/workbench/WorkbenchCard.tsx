@@ -59,7 +59,7 @@ export function WorkbenchCard({
       tabIndex={tabIndex}
       aria-label={ariaLabel}
       padding="none"
-      className="flex flex-col overflow-hidden focus-visible:outline-none focus-visible:shadow-focus lg:min-h-0 lg:overflow-y-auto"
+      className="flex flex-col overflow-hidden focus-visible:outline-hidden focus-visible:shadow-focus lg:min-h-0 lg:overflow-y-auto"
     >
       <PlayerPanel playerRef={playerRef} videoId={videoId} />
       <TimelineStrip rows={rows} selectedIndex={selectedIndex} onSeek={onSeek} />

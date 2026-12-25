@@ -24,5 +24,5 @@ export function buttonClasses({
   variant = 'secondary',
   size = 'md',
 }: { variant?: ButtonVariant; size?: ButtonSize } = {}): string {
-  return `inline-flex items-center justify-center whitespace-nowrap rounded-radius-pill font-semibold transition-[filter,background-color,box-shadow,border-color] disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 focus-visible:outline-none focus-visible:shadow-focus ${BUTTON_SIZE_CLASSES[size]} ${BUTTON_VARIANT_CLASSES[variant]}`;
+  return `inline-flex items-center justify-center whitespace-nowrap rounded-radius-pill font-semibold transition-[filter,background-color,box-shadow,border-color] disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 focus-visible:outline-hidden focus-visible:shadow-focus ${BUTTON_SIZE_CLASSES[size]} ${BUTTON_VARIANT_CLASSES[variant]}`;
 }

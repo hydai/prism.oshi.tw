@@ -13,7 +13,7 @@ import { StreamerSwitcher } from './StreamerSwitcher';
 const GROUP_LABEL_CLASSES = `px-2.5 pb-1 pt-[11px] ${MICRO_LABEL}`;
 
 const LINK_CLASSES =
-  'relative flex h-[29px] items-center gap-[9px] rounded-[10px] px-2.5 text-[12.5px] transition-colors focus-visible:outline-none focus-visible:shadow-focus';
+  'relative flex h-[29px] items-center gap-[9px] rounded-[10px] px-2.5 text-[12.5px] transition-colors focus-visible:outline-hidden focus-visible:shadow-focus';
 const IDLE_LINK_CLASSES = 'font-medium text-fg-muted hover:bg-row-hover hover:text-fg';
 // The accent bar sits in the nav's 10 px gutter, at the sidebar's inner edge (mockup `.it.on::before`).
 const CURRENT_LINK_CLASSES =

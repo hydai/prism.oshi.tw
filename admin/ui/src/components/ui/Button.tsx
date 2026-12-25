@@ -134,7 +134,7 @@ export function IconButton({
 }) {
   // aria-disabled as React takes it: `true` or `'true'`; busy is aria-disabled by definition.
   const inert = busy || ariaDisabled === true || ariaDisabled === 'true';
-  const classes = `inline-flex shrink-0 items-center justify-center rounded-radius-pill transition-colors disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 focus-visible:outline-none focus-visible:shadow-focus ${ICON_BUTTON_SIZE_CLASSES[size]} ${ICON_BUTTON_TONE_CLASSES[tone]}${className ? ` ${className}` : ''}`;
+  const classes = `inline-flex shrink-0 items-center justify-center rounded-radius-pill transition-colors disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 focus-visible:outline-hidden focus-visible:shadow-focus ${ICON_BUTTON_SIZE_CLASSES[size]} ${ICON_BUTTON_TONE_CLASSES[tone]}${className ? ` ${className}` : ''}`;
 
   return (
     <Tooltip label={label} side={tooltipSide} align={tooltipAlign}>

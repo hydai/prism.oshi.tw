@@ -35,7 +35,7 @@ const FOCUSABLE_SELECTOR = [
 // panel shown in the top layer (`:popover-open`) is `fixed` at the coordinates and max width
 // `placePanel` writes, clear of the UA's centred inset and auto margins.
 const PANEL_CLASSES =
-  'glass-pop absolute z-50 max-h-[min(70vh,28rem)] min-w-[240px] max-w-[calc(100vw-2rem)] overflow-auto rounded-2xl p-1.5 text-fg shadow-pop focus:outline-none [&:popover-open]:fixed [&:popover-open]:inset-auto [&:popover-open]:m-0';
+  'glass-pop absolute z-50 max-h-[min(70vh,28rem)] min-w-[240px] max-w-[calc(100vw-2rem)] overflow-auto rounded-2xl p-1.5 text-fg shadow-pop focus:outline-hidden [&:popover-open]:fixed [&:popover-open]:inset-auto [&:popover-open]:m-0';
 
 /** Which side of its anchor the panel opens on, in flow. */
 const SIDE_CLASSES: Record<'top' | 'bottom', string> = {
@@ -311,7 +311,7 @@ function nextMenuIndex(items: MenuItem[], current: number, key: string): number 
 }
 
 const MENU_ITEM_CLASSES =
-  'flex w-full items-center gap-2.5 rounded-radius-md px-2 py-1.5 text-left text-[12.5px] transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:shadow-focus';
+  'flex w-full items-center gap-2.5 rounded-radius-md px-2 py-1.5 text-left text-[12.5px] transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-hidden focus-visible:shadow-focus';
 
 /**
  * `role="menu"` of `menuitem` buttons with roving focus: ArrowUp / ArrowDown / Home / End and

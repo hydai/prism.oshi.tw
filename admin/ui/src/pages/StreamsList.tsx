@@ -180,7 +180,7 @@ function StreamRow({ stream, curator, today, acting, onChange }: StreamRowProps)
         <Link
           to={`/streams/${encodeURIComponent(stream.id)}`}
           title={stream.title}
-          className="block truncate rounded-radius-xs font-semibold text-fg hover:underline focus-visible:outline-none focus-visible:shadow-focus"
+          className="block truncate rounded-radius-xs font-semibold text-fg hover:underline focus-visible:outline-hidden focus-visible:shadow-focus"
         >
           {stream.title}
         </Link>
@@ -191,7 +191,7 @@ function StreamRow({ stream, curator, today, acting, onChange }: StreamRowProps)
           href={stream.youtubeUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 whitespace-nowrap rounded-radius-xs font-mono text-fg-muted transition-colors hover:text-accent-fg focus-visible:outline-none focus-visible:shadow-focus"
+          className="inline-flex items-center gap-1 whitespace-nowrap rounded-radius-xs font-mono text-fg-muted transition-colors hover:text-accent-fg focus-visible:outline-hidden focus-visible:shadow-focus"
         >
           {stream.videoId}
           <Icon name="arrowUpRight" size={12} />

@@ -838,7 +838,7 @@ function SubmissionSummaryRow({
           aria-controls={`nova-submission-details-${sub.id}`}
           aria-label={`${expanded ? '收合' : '展開'} ${label}`}
           onClick={onToggle}
-          className="flex min-w-0 flex-col items-start gap-0.5 rounded-radius-sm pl-3 text-left focus-visible:outline-none focus-visible:shadow-focus"
+          className="flex min-w-0 flex-col items-start gap-0.5 rounded-radius-sm pl-3 text-left focus-visible:outline-hidden focus-visible:shadow-focus"
         >
           <span
             className={`max-w-full truncate text-[15px] font-bold leading-tight ${
@@ -856,7 +856,7 @@ function SubmissionSummaryRow({
             href={youtubeChannelUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex min-w-0 items-center gap-1.5 rounded-radius-xs transition-colors hover:text-accent-fg focus-visible:outline-none focus-visible:shadow-focus"
+            className="flex min-w-0 items-center gap-1.5 rounded-radius-xs transition-colors hover:text-accent-fg focus-visible:outline-hidden focus-visible:shadow-focus"
           >
             <Icon name="youtube" size={14} className="shrink-0 text-tone-danger-fg" />
             <span className="truncate">{sub.brand_name || sub.youtube_channel_url}</span>

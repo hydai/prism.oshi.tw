@@ -50,7 +50,7 @@ export function VideoPoster({
         buttonHeldFocus.current = document.activeElement === event.currentTarget;
         onActivate();
       }}
-      className="group relative block aspect-video w-full overflow-hidden rounded-radius-lg bg-track focus-visible:outline-none focus-visible:shadow-focus"
+      className="group relative block aspect-video w-full overflow-hidden rounded-radius-lg bg-track focus-visible:outline-hidden focus-visible:shadow-focus"
     >
       <img src={youtubeThumbnailUrl(videoId)} alt="" loading="lazy" className="h-full w-full object-cover" />
       <span className="absolute inset-0 flex items-center justify-center">

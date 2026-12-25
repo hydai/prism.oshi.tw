@@ -109,6 +109,7 @@ function adjacentStream(id: string, date: string): Stream {
 }
 
 const stampController: StampEditorController = {
+  noHover: false,
   user: { email: 'curator@example.com', role: 'curator' },
   streamSearch: '',
   setStreamSearch: noop,
@@ -156,6 +157,7 @@ const stampController: StampEditorController = {
 };
 
 const detailController: StreamDetailController = {
+  noHover: false,
   streamId: detail.id,
   detail,
   loading: false,

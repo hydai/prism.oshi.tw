@@ -20,7 +20,7 @@ updates:
   # in the root and admin/ui manifests before moving beyond ESLint 10.
 
   # Review Tailwind majors manually for the fan site (v4 with @tailwindcss/postcss)
-  # and Admin UI (v3.4). The two apps have independent themes.
+  # and Admin UI (v4 with @tailwindcss/vite). The two apps have independent themes.
   - package-ecosystem: npm
     directories:
       - /

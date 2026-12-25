@@ -1,6 +1,28 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss" source(none);
+@import "../tailwind.css";
+@source "../index.html";
+@source "./**/*.{ts,tsx}";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  button:enabled, [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  input::placeholder, textarea::placeholder {
+    color: #9ca3af;
+  }
+
+  /* Keep the native table and date field spacing that v4 Preflight resets. */
+  th, td {
+    padding: 1px;
+  }
+
+  input[type="date"]::-webkit-datetime-edit-fields-wrapper {
+    padding: revert;
+  }
+}
 
 body {
   min-height: 100vh;
@@ -109,7 +131,7 @@ body {
   --avatar-4: linear-gradient(135deg, #6EE7B7, #60A5FA);
   --avatar-5: linear-gradient(135deg, #C4B5FD, #F9A8D4);
 
-  /* The type-size and radius scales behind `text-token-*` and `rounded-radius-*` (tailwind.config.ts).
+  /* The type-size and radius scales behind `text-token-*` and `rounded-radius-*` (tailwind.css).
      They are the same in both themes, so only this block declares them. */
   --font-size-xs: 10px;
   --font-size-sm: 11px;
@@ -292,14 +314,15 @@ html.dark body {
   }
 }
 
-/* Every focusable's ring is a shadow. Forced-colors mode (Windows High Contrast) drops shadows and paints
-   a transparent outline in a system colour instead, so the outline is transparent, not none: invisible
-   everywhere else, and the one indicator a control without an outline of its own keeps there. :where()
-   weighs nothing, so a control's own focus classes (Tailwind's outline-none is the same outline) win. */
-:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 2px solid transparent;
-  outline-offset: 2px;
-  box-shadow: var(--focus-ring);
+@layer utilities {
+  /* Every focusable's ring is a shadow. Forced-colors mode (Windows High Contrast) drops shadows and paints
+     the transparent outline in a system colour. Keep this rule in the same layer as the focus
+     utilities so a control's own focus classes (including the inset outline) win. */
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    box-shadow: var(--focus-ring);
+  }
 }
 
 /* ===== The kit Tooltip's chip (components/ui/Tooltip.tsx) =====

@@ -102,7 +102,7 @@ function InboxChip({ to, label, count }: { to: string; label: string; count: num
   return (
     <Link
       to={to}
-      className="inline-flex items-center whitespace-nowrap rounded-radius-pill border border-field-line bg-field px-2 py-0.5 text-meta font-semibold text-fg-muted transition-colors hover:border-accent-fg hover:text-fg focus-visible:outline-none focus-visible:shadow-focus"
+      className="inline-flex items-center whitespace-nowrap rounded-radius-pill border border-field-line bg-field px-2 py-0.5 text-meta font-semibold text-fg-muted transition-colors hover:border-accent-fg hover:text-fg focus-visible:outline-hidden focus-visible:shadow-focus"
     >
       {label} <b className="ml-0.5 font-bold text-fg">{count === null ? '—' : count.toLocaleString()}</b>
     </Link>
@@ -146,7 +146,7 @@ function SectionHead({ title, children }: { title: string; children?: ReactNode 
     <div className="flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1">
       <h2
         tabIndex={-1}
-        className="rounded-radius-xs text-[13.5px] font-bold text-fg focus-visible:outline-none focus-visible:shadow-focus"
+        className="rounded-radius-xs text-[13.5px] font-bold text-fg focus-visible:outline-hidden focus-visible:shadow-focus"
       >
         {title}
       </h2>
@@ -160,7 +160,7 @@ function SectionLink({ to, children }: { to: string; children: string }) {
   return (
     <Link
       to={to}
-      className="inline-flex items-center gap-0.5 rounded-radius-xs text-[11.5px] font-[650] text-accent-fg hover:underline focus-visible:outline-none focus-visible:shadow-focus"
+      className="inline-flex items-center gap-0.5 rounded-radius-xs text-[11.5px] font-[650] text-accent-fg hover:underline focus-visible:outline-hidden focus-visible:shadow-focus"
     >
       {children}
       <Icon name="chevronRight" size={14} />
@@ -216,7 +216,7 @@ function StampingList({ streams }: { streams: StreamWithPending[] }) {
           <li key={stream.id} className="border-b border-line-soft last:border-b-0">
             <Link
               to={`/stamp?stream=${encodeURIComponent(stream.id)}`}
-              className="grid h-9 grid-cols-[auto_minmax(0,1fr)_auto_14px] items-center gap-2.5 rounded-radius-sm text-[12px] transition-colors hover:bg-row-hover focus-visible:outline-none focus-visible:shadow-focus"
+              className="grid h-9 grid-cols-[auto_minmax(0,1fr)_auto_14px] items-center gap-2.5 rounded-radius-sm text-[12px] transition-colors hover:bg-row-hover focus-visible:outline-hidden focus-visible:shadow-focus"
             >
               {/* The full date from 640 px, MM-DD on a phone. */}
               <Pill tone="neutral" className="tabular-nums">
@@ -296,7 +296,7 @@ function RecentSubmissions({ items, now }: { items: (Song | Stream)[]; now: numb
                 <Link
                   to={href}
                   title={item.title}
-                  className="block truncate rounded-radius-xs font-semibold text-fg hover:underline focus-visible:outline-none focus-visible:shadow-focus"
+                  className="block truncate rounded-radius-xs font-semibold text-fg hover:underline focus-visible:outline-hidden focus-visible:shadow-focus"
                 >
                   {item.title}
                 </Link>
