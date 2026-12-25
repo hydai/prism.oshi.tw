@@ -124,26 +124,27 @@ const LATEST_STREAMERS_SQL = `
    LIMIT 3
 `.trim();
 
+const VOD_FIELDS = `id, status, streamer_slug, video_id, video_url, stream_title,
+                    stream_date, thumbnail_url, submitter_note, submitted_at, reviewed_at`;
+const VOD_COUNT = '(SELECT COUNT(s.id) FROM vod_songs s WHERE s.vod_submission_id = v.id) AS song_count';
+
 export const PENDING_VODS_SQL = `
-  SELECT v.id, v.status, v.streamer_slug, v.video_id, v.video_url, v.stream_title,
-         v.stream_date, v.thumbnail_url, v.submitter_note, v.submitted_at, v.reviewed_at,
-         COUNT(s.id) AS song_count
+  SELECT ${VOD_FIELDS}, ${VOD_COUNT}
     FROM vod_submissions v
-    LEFT JOIN vod_songs s ON s.vod_submission_id = v.id
    WHERE v.status = 'pending'
-   GROUP BY v.id
-   ORDER BY v.submitted_at DESC
+   ORDER BY v.submitted_at DESC, v.id ASC
 `.trim();
 
-const LATEST_VODS_SQL = `
-  SELECT v.id, v.status, v.streamer_slug, v.video_id, v.video_url, v.stream_title,
-         v.stream_date, v.thumbnail_url, v.submitter_note, v.submitted_at, v.reviewed_at,
-         COUNT(s.id) AS song_count
-    FROM vod_submissions v
-    LEFT JOIN vod_songs s ON s.vod_submission_id = v.id
-   GROUP BY v.id
-   ORDER BY v.submitted_at DESC
-   LIMIT 3
+// Limit the submissions before counting their songs.
+export const LATEST_VODS_SQL = `
+  SELECT ${VOD_FIELDS}, ${VOD_COUNT}
+    FROM (
+      SELECT ${VOD_FIELDS}
+        FROM vod_submissions
+       ORDER BY submitted_at DESC, id ASC
+       LIMIT 3
+    ) v
+   ORDER BY v.submitted_at DESC, v.id ASC
 `.trim();
 
 export const PENDING_CRYSTAL_SQL = `

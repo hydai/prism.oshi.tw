@@ -1,9 +1,12 @@
 import * as assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 
 import {
   buildReport,
   exitCodeForReport,
   formatReport,
+  LATEST_VODS_SQL,
   PENDING_CRYSTAL_SQL,
   PENDING_STREAMERS_SQL,
   PENDING_VODS_SQL,
@@ -239,6 +242,33 @@ test('formatReport rejects malformed video_id and stream_date shapes', () => {
 test('pending detail queries fetch all pending rows instead of silently capping results', () => {
   for (const sql of [PENDING_STREAMERS_SQL, PENDING_VODS_SQL, PENDING_CRYSTAL_SQL]) {
     assert.doesNotMatch(sql, /\bLIMIT\b/i);
+  }
+});
+
+test('VOD counts follow the selected submissions, including ties and empty lists', () => {
+  const db = new DatabaseSync(':memory:');
+  try {
+    db.exec(readFileSync(new URL('../nova/schema.sql', import.meta.url), 'utf8'));
+    db.exec(`
+      INSERT INTO vod_submissions (id, streamer_slug, video_id, video_url, status, submitted_at) VALUES
+        ('d', 'alice', 'video', '', 'pending', '2026-11-02'),
+        ('c', 'alice', 'video', '', 'approved', '2026-11-02'),
+        ('b', 'alice', 'video', '', 'pending', '2026-11-02'),
+        ('a', 'bob', 'video', '', 'rejected', '2026-11-03'),
+        ('old', 'alice', 'video', '', 'pending', '2026-10-02');
+      INSERT INTO vod_songs (id, vod_submission_id, song_title, start_timestamp) VALUES
+        ('1','b','A',1), ('2','b','B',2), ('3','old','C',3);
+    `);
+    const rows = (sql: string) => db.prepare(sql).all().map(row => [row.id, row.song_count]);
+    assert.deepEqual(rows(LATEST_VODS_SQL), [['a', 0], ['b', 2], ['c', 0]]);
+    assert.deepEqual(rows(PENDING_VODS_SQL), [['b', 2], ['d', 0], ['old', 1]]);
+    for (const sql of [LATEST_VODS_SQL, PENDING_VODS_SQL]) {
+      const plan = db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all().map(r => r.detail).join('\n');
+      assert.match(plan, /SEARCH s USING INDEX idx_vod_songs_sub/);
+      assert.doesNotMatch(plan, /GROUP BY/);
+    }
+  } finally {
+    db.close();
   }
 });
 
