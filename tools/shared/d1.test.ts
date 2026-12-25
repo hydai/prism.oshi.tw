@@ -1,8 +1,11 @@
 import * as assert from 'node:assert/strict';
 import * as path from 'node:path';
 
+import nova from '../nova/package.json' with { type: 'json' };
 import { repoRoot } from './cli.ts';
 import { __setRunnerForTests, d1ModeFlag, executeD1File, parseWranglerResults, queryD1 } from './d1.ts';
+
+const defaultVersion = nova.devDependencies.wrangler;
 
 function test(name: string, fn: () => void): void {
   try {
@@ -197,7 +200,7 @@ test('queryD1 builds the nova argument vector, cwd under repoRoot()/tools/nova',
     assert.deepEqual(rows, [{ id: 1 }]);
     assert.equal(calls.length, 1);
     assert.deepEqual(calls[0].args, [
-      'wrangler@latest', 'd1', 'execute', 'oshi-prism-nova', '--json', '--remote', '--command', 'SELECT 1',
+      `wrangler@${defaultVersion}`, 'd1', 'execute', 'oshi-prism-nova', '--json', '--remote', '--command', 'SELECT 1',
     ]);
     assert.equal(calls[0].cwd, path.resolve(repoRoot(), 'tools/nova'));
   });
@@ -207,7 +210,7 @@ test('queryD1 builds the admin argument vector, cwd under repoRoot()/admin', () 
   withStubbedRunner([], (calls) => {
     queryD1('admin', 'SELECT 2', { remote: true });
     assert.deepEqual(calls[0].args, [
-      'wrangler@latest', 'd1', 'execute', 'oshi-prism-db', '--json', '--remote', '--command', 'SELECT 2',
+      `wrangler@${defaultVersion}`, 'd1', 'execute', 'oshi-prism-db', '--json', '--remote', '--command', 'SELECT 2',
     ]);
     assert.equal(calls[0].cwd, path.resolve(repoRoot(), 'admin'));
   });
@@ -217,7 +220,7 @@ test('queryD1 builds the crystal argument vector, cwd under repoRoot()/tools/cry
   withStubbedRunner([], (calls) => {
     queryD1('crystal', 'SELECT 3', { remote: true });
     assert.deepEqual(calls[0].args, [
-      'wrangler@latest', 'd1', 'execute', 'oshi-crystal', '--json', '--remote', '--command', 'SELECT 3',
+      `wrangler@${defaultVersion}`, 'd1', 'execute', 'oshi-crystal', '--json', '--remote', '--command', 'SELECT 3',
     ]);
     assert.equal(calls[0].cwd, path.resolve(repoRoot(), 'tools/crystal'));
   });
@@ -233,7 +236,7 @@ for (const version of ['4.137.0', '4.138.0-beta.1', '', undefined]) {
           queryD1(target, 'SELECT 1', { remote: false });
         }
         assert.equal(calls.length, 6);
-        for (const call of calls) assert.equal(call.args[0], `wrangler@${version || 'latest'}`);
+        for (const call of calls) assert.equal(call.args[0], `wrangler@${version || defaultVersion}`);
       });
     });
   });
@@ -245,7 +248,7 @@ for (const version of ['4.137.0', '4.138.0-beta.1', '', undefined]) {
       withStubbedRunner([], (calls) => {
         executeD1File('nova', '/tmp/nova.sql', { remote: true });
         executeD1File('admin', '/tmp/admin.sql', { remote: false });
-        const pkg = `wrangler@${version || 'latest'}`;
+        const pkg = `wrangler@${version || defaultVersion}`;
         assert.deepEqual(calls, [
           {
             args: [pkg, 'd1', 'execute', 'oshi-prism-nova', '--remote', '--file=/tmp/nova.sql'],

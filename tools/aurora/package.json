@@ -7,7 +7,7 @@
     "check": "npm test && npm run build",
     "dev": "vite",
     "build": "tsc && vite build",
-    "deploy": "npm run build && npx --yes wrangler@4.171.0 pages deploy dist --project-name oshi-prism-aurora --branch main",
+    "deploy": "npm run build && node ../shared/wrangler.mts pages deploy dist --project-name oshi-prism-aurora --branch main",
     "preview": "vite preview"
   },
   "dependencies": {

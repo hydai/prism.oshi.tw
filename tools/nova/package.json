@@ -3,12 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "npx wrangler@latest dev",
-    "deploy": "npx wrangler@latest deploy",
-    "db:create": "npx wrangler@latest d1 create oshi-prism-nova",
-    "db:migrate": "npx wrangler@latest d1 execute oshi-prism-nova --remote --file=schema.sql",
-    "db:migrate:local": "npx wrangler@latest d1 execute oshi-prism-nova --local --file=schema.sql",
-    "db:seed:local": "npx wrangler@latest d1 execute oshi-prism-nova --local --file=seed.sql",
+    "dev": "node ../shared/wrangler.mts dev",
+    "deploy": "node ../shared/wrangler.mts deploy",
+    "db:create": "node ../shared/wrangler.mts d1 create oshi-prism-nova",
+    "db:migrate": "node ../shared/wrangler.mts d1 execute oshi-prism-nova --remote --file=schema.sql",
+    "db:migrate:local": "node ../shared/wrangler.mts d1 execute oshi-prism-nova --local --file=schema.sql",
+    "db:seed:local": "node ../shared/wrangler.mts d1 execute oshi-prism-nova --local --file=seed.sql",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json",
     "test:origins": "npx tsx src/origins.test.ts",
     "test:video-info": "npx tsx src/index.test.ts",
@@ -36,6 +36,6 @@
     "happy-dom": "21.0.4",
     "tsx": "^4.23.16",
     "typescript": "^6.0.3",
-    "wrangler": "^4.177.0"
+    "wrangler": "4.177.0"
   }
 }

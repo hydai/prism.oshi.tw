@@ -23,12 +23,17 @@ Nova accepts submissions, Crystal handles feedback, and Aurora edits song
 timelines. The package checks and browser tests are defined in the
 [CI workflow](.github/workflows/ci.yml).
 
+Worker, Pages, and D1 commands share the exact Wrangler version in
+[`tools/nova/package.json`](tools/nova/package.json). To run a command
+manually, use `node tools/shared/wrangler.mts --version` from the root or
+`node ../tools/shared/wrangler.mts --version` from `admin/`. Set
+`WRANGLER_VERSION` to a specific release to test a different version.
+
 ## Catalog operations
 
 Approve new streamers in Nova Admin, then synchronize the registry and export
-their catalog. The operator entry point authenticates and uses the same pinned
-Wrangler release throughout each command. Set `WRANGLER_VERSION` for a vetted
-override or `PRISM_D1_LOCAL=1` for local D1.
+their catalog. The operator entry point authenticates once per command.
+Set `PRISM_D1_LOCAL=1` for local D1.
 
 ```sh
 npm run data:ops -- inbox:status
@@ -111,7 +116,7 @@ Load the gate's fixture rows into Nova's local D1, then run it; without
 one `PASS` or `FAIL` line per scenario and exits 1 on any failure.
 
 ```sh
-(cd tools/nova && npx wrangler d1 execute oshi-prism-nova --local --file=../public-tools-check.seed.sql)
+(cd tools/nova && node ../shared/wrangler.mts d1 execute oshi-prism-nova --local --file=../public-tools-check.seed.sql)
 npm run check:public-tools -- --nova http://localhost:18787 --crystal http://localhost:18788 --aurora http://localhost:5173
 ```
 

@@ -20,7 +20,8 @@ import { formatSubscriberCount } from '../../admin/shared/format.ts';
 import type { BulkFetchSubscribersResponse, BulkFetchSubscribersResult } from '../../admin/shared/types.ts';
 import { fetchChannelInfo } from '../../admin/src/youtube.ts';
 import { isMain, loadSecret, repoRoot } from '../shared/cli.ts';
-import { executeD1File, queryD1, wranglerPackage } from '../shared/d1.ts';
+import { executeD1File, queryD1 } from '../shared/d1.ts';
+import { resolveWrangler } from '../shared/wrangler.mts';
 
 // --- Paths ---
 
@@ -107,7 +108,7 @@ export async function main(): Promise<void> {
   try {
     rows = queryD1<ApprovedRow>('nova', APPROVED_WITH_CHANNEL_SQL);
   } catch (err) {
-    console.error(`ERROR: failed to query Nova D1. Is wrangler authenticated? Run npx ${wranglerPackage()} login.`);
+    console.error(`ERROR: failed to query Nova D1. Is wrangler authenticated? Run npx ${resolveWrangler().packageSpec} login.`);
     console.error(err instanceof Error ? err.message : String(err));
     process.exit(1);
   }

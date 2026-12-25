@@ -1,6 +1,6 @@
 -- Fixture rows for the browser gate (`npm run check:public-tools`), for Nova's LOCAL development database only.
 -- Never run against production. Load them from tools/nova, after its schema:
---   npx wrangler d1 execute oshi-prism-nova --local --file=../public-tools-check.seed.sql
+--   node ../shared/wrangler.mts d1 execute oshi-prism-nova --local --file=../public-tools-check.seed.sql
 -- INSERT OR REPLACE with fixed IDs, so that loading it again changes nothing. /status answers from a copy up to
 -- a minute old, so a page asked for just after loading may not list these rows yet.
 

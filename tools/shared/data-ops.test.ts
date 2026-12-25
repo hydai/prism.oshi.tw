@@ -6,6 +6,17 @@ import ts from 'typescript';
 
 import { repoRoot } from './cli.ts';
 import { runDataOps } from './data-ops.ts';
+import { resolveWrangler } from './wrangler.mts';
+
+const lock = JSON.parse(readFileSync(new URL('../nova/package-lock.json', import.meta.url), 'utf8'));
+const lockedVersion: string = lock.packages['node_modules/wrangler'].version;
+
+test('Wrangler defaults to the Nova lockfile release and rejects floating versions', () => {
+  assert.deepEqual(resolveWrangler({}), { version: lockedVersion, packageSpec: `wrangler@${lockedVersion}` });
+  for (const version of ['latest', '^4.0.0', '4', '4.1.2-..', '4.1.2 --remote']) {
+    assert.throws(() => resolveWrangler({ WRANGLER_VERSION: version }), /concrete release/);
+  }
+});
 
 function capture(statuses: number[] = []) {
   const calls: { file: string; args: string[]; env: NodeJS.ProcessEnv }[] = [];
@@ -36,7 +47,7 @@ test('local mode stays local, skips auth, and still pins an empty version', () =
   assert.deepEqual(calls, [{
     file: 'npm',
     args: ['run', 'tags:fill', '--', '--details'],
-    env: { ...env, WRANGLER_VERSION: '4.171.0', npm_config_yes: 'true' },
+    env: { ...env, WRANGLER_VERSION: lockedVersion, npm_config_yes: 'true' },
   }]);
   assert.equal(env.WRANGLER_VERSION, '');
 });
@@ -67,7 +78,7 @@ test('auth failure, unpinned overrides and unknown commands never run an operati
   assert.equal(runDataOps(['sync:registry'], { WRANGLER_VERSION: 'latest' }, run), 2);
   assert.equal(runDataOps(['announce:flush'], {}, run), 2);
   assert.deepEqual(calls.map(({ file, args }) => [file, args]), [
-    ['npx', ['--yes', 'wrangler@4.171.0', 'whoami', '--json']],
+    ['npx', ['--yes', `wrangler@${lockedVersion}`, 'whoami', '--json']],
   ]);
 });
 
@@ -78,14 +89,14 @@ test('data CLIs get their Wrangler package from the shared API', () => {
     'tools/inbox-status/*.ts',
     'tools/tag-fill/*.ts',
     'tools/theme-fill/*.ts',
-    'tools/shared/**/*.ts',
-  ], { cwd: repoRoot(), exclude: ['**/*.test.ts', 'tools/shared/d1.ts'] });
+    'tools/shared/**/*.{ts,mts}',
+  ], { cwd: repoRoot(), exclude: ['**/*.test.ts', 'tools/shared/wrangler.mts'] });
 
   for (const file of files) {
     const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
     function visit(node: ts.Node): void {
       if (ts.isStringLiteralLike(node) || ts.isTemplateHead(node)) {
-        assert.doesNotMatch(node.text, /^wrangler(?:@|$)/i, `${file}: use tools/shared/d1.ts`);
+        assert.doesNotMatch(node.text, /^wrangler(?:@|$)/i, `${file}: use tools/shared/wrangler.mts`);
       }
       ts.forEachChild(node, visit);
     }

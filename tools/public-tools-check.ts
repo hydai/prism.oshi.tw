@@ -19,13 +19,13 @@
  * nothing. (`1x0000000000000000000000000000000AA`, which passes every token, is for sending one by hand.) Crystal
  * (tools/crystal):
  *
- *   npx wrangler dev --port 18788 --var TURNSTILE_SITE_KEY:1x00000000000000000000AA --var PUBLIC_NOVA_ORIGIN:http://localhost:18787 --var PUBLIC_AURORA_ORIGIN:http://localhost:5173
+ *   node ../shared/wrangler.mts dev --port 18788 --var TURNSTILE_SITE_KEY:1x00000000000000000000AA --var PUBLIC_NOVA_ORIGIN:http://localhost:18787 --var PUBLIC_AURORA_ORIGIN:http://localhost:5173
  *
  * Nova (tools/nova): the same on port 18787, with `--var PUBLIC_CRYSTAL_ORIGIN:http://localhost:18788` in place of
  * `PUBLIC_NOVA_ORIGIN`. The local D1 setup is the README's. Nova's also needs the gate's fixture rows, loaded from
  * tools/nova (/status answers from a copy of its rows that is up to a minute old):
  *
- *   npx wrangler d1 execute oshi-prism-nova --local --file=../public-tools-check.seed.sql
+ *   node ../shared/wrangler.mts d1 execute oshi-prism-nova --local --file=../public-tools-check.seed.sql
  *
  * Aurora (tools/aurora), whose `VITE_*` variables point it at the two workers and give it the same test site key
  * (without `--strictPort`, Vite moves to another port when 5173 is taken, and the gate asks whatever holds 5173):

@@ -46,15 +46,9 @@ import { execFileSync } from 'node:child_process';
 import * as path from 'node:path';
 
 import { repoRoot } from './cli.ts';
+import { resolveWrangler } from './wrangler.mts';
 
 export type D1Target = 'nova' | 'admin' | 'crystal';
-
-/** Resolve per invocation so queries and file writes honour the same override.
- * Unset or empty WRANGLER_VERSION preserves the historical latest default.
- * Child sync processes inherit this environment variable automatically. */
-export function wranglerPackage(version = process.env.WRANGLER_VERSION): string {
-  return `wrangler@${version || 'latest'}`;
-}
 
 const TARGETS: Record<D1Target, { name: string; cwd: string }> = {
   nova: { name: 'oshi-prism-nova', cwd: path.resolve(repoRoot(), 'tools/nova') },
@@ -69,7 +63,7 @@ const MAX_BUFFER_BYTES = 10 * 1024 * 1024;
 type WranglerRunner = (args: string[], cwd: string) => string;
 
 function defaultRunner(args: string[], cwd: string): string {
-  return execFileSync('npx', args, {
+  return execFileSync('npx', ['--yes', ...args], {
     cwd,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'inherit'],
@@ -149,7 +143,7 @@ type D1Options = { remote?: boolean };
 function executeD1(target: D1Target, remote: boolean | undefined, args: string[], json = false): string {
   const { name, cwd } = TARGETS[target];
   return runWrangler(
-    [wranglerPackage(), 'd1', 'execute', name, ...(json ? ['--json'] : []), d1ModeFlag(remote), ...args],
+    [resolveWrangler().packageSpec, 'd1', 'execute', name, ...(json ? ['--json'] : []), d1ModeFlag(remote), ...args],
     cwd,
   );
 }

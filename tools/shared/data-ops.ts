@@ -1,9 +1,8 @@
 import { spawnSync } from 'node:child_process';
 
 import { isMain, repoRoot } from './cli.ts';
-import { wranglerPackage } from './d1.ts';
+import { resolveWrangler } from './wrangler.mts';
 
-const DEFAULT_WRANGLER_VERSION = '4.171.0';
 const COMMANDS = [
   'fetch:channel-info',
   'inbox:status',
@@ -37,17 +36,20 @@ export function runDataOps(
     return 2;
   }
 
-  const version = env.WRANGLER_VERSION || DEFAULT_WRANGLER_VERSION;
-  if (!/^\d+\.\d+\.\d+(?:-[\da-z.-]+)?$/i.test(version)) {
-    console.error('WRANGLER_VERSION must be a concrete release for data:ops.');
+  let wrangler;
+  try {
+    wrangler = resolveWrangler(env);
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error;
+    console.error(error.message);
     return 2;
   }
 
-  const pinnedEnv: NodeJS.ProcessEnv = { ...env, WRANGLER_VERSION: version, npm_config_yes: 'true' };
+  const pinnedEnv: NodeJS.ProcessEnv = { ...env, WRANGLER_VERSION: wrangler.version, npm_config_yes: 'true' };
   if (pinnedEnv.PRISM_D1_LOCAL !== '1') {
-    const status = run('npx', ['--yes', wranglerPackage(version), 'whoami', '--json'], pinnedEnv, true);
+    const status = run('npx', ['--yes', wrangler.packageSpec, 'whoami', '--json'], pinnedEnv, true);
     if (status !== 0) {
-      console.error(`Wrangler auth check failed. Retry with npx ${wranglerPackage(version)} whoami.`);
+      console.error(`Wrangler auth check failed. Retry with npx ${wrangler.packageSpec} whoami.`);
       return status;
     }
   }

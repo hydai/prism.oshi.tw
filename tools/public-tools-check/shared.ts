@@ -89,7 +89,7 @@ export function fulfillJson(route: Route, status: number, body: unknown): Promis
 
 /** The reason for a failure that a missing fixture row would explain: how to load them. */
 export function seedMissing(what: string): string {
-  const load = 'cd tools/nova && npx wrangler d1 execute oshi-prism-nova --local --file=../public-tools-check.seed.sql';
+  const load = 'cd tools/nova && node ../shared/wrangler.mts d1 execute oshi-prism-nova --local --file=../public-tools-check.seed.sql';
   return `${what}: load the fixture rows with \`${load}\` (/status answers from a copy up to a minute old)`;
 }
 

@@ -27,8 +27,8 @@ import type {
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const ADMIN_DIR = resolve(SCRIPT_DIR, '..');
 const REPOSITORY_ROOT = resolve(ADMIN_DIR, '..');
-const WRANGLER_COMMAND = 'npx';
-const WRANGLER_ARGS = ['wrangler@latest'] as const;
+const WRANGLER_COMMAND = process.execPath;
+const WRANGLER_ARGS = [resolve(REPOSITORY_ROOT, 'tools/shared/wrangler.mts')] as const;
 
 export const VOD_EXPORT_PUBLIC_ORIGIN = 'https://data.oshi.tw';
 export const VOD_EXPORT_PUBLIC_BUCKET = 'prism-vod-export-public';
