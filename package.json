@@ -61,7 +61,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.7.1",
-    "eslint": "^9.39.5",
+    "eslint": "^10.17.0",
     "eslint-config-next": "^16.5.3",
     "postcss": "^8.5.35",
     "sharp": "^0.35.6",
@@ -70,6 +70,15 @@
     "typescript": "^6.0.3"
   },
   "overrides": {
-    "postcss": "$postcss"
+    "postcss": "$postcss",
+    "eslint-plugin-import@2.32.0": {
+      "eslint": "$eslint"
+    },
+    "eslint-plugin-jsx-a11y@6.10.2": {
+      "eslint": "$eslint"
+    },
+    "eslint-plugin-react@7.37.5": {
+      "eslint": "$eslint"
+    }
   }
 }

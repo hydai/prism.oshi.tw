@@ -63,7 +63,7 @@ async function loadReview(id: string): Promise<NovaVodCorrectionView> {
   try {
     return await api.getNovaVodCorrection(id);
   } catch (err) {
-    if (isNoTargetStream(err)) throw new Error(NO_TARGET_STREAM);
+    if (isNoTargetStream(err)) throw new Error(NO_TARGET_STREAM, { cause: err });
     throw err;
   }
 }
