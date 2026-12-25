@@ -26,9 +26,12 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            tools/lint/package-lock.json
 
       - run: npm ci
+      - run: npm ci --prefix tools/lint
       - run: npm run lint
       - run: npm test
       - run: npm run test:youtube-iframe-types
@@ -67,6 +70,7 @@ jobs:
           - name: Admin UI check
             path: admin/ui
             command: npm run check
+            lint: true
           - name: Aurora check
             path: tools/aurora
             command: npm run check
@@ -84,10 +88,14 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: ${{ matrix.path }}/package-lock.json
+          cache-dependency-path: |
+            ${{ matrix.path }}/package-lock.json
+            ${{ matrix.lint && 'tools/lint/package-lock.json' || '' }}
 
       - run: npm ci
         working-directory: ${{ matrix.path }}
+      - if: matrix.lint
+        run: npm ci --prefix tools/lint
       - run: ${{ matrix.command }}
         working-directory: ${{ matrix.path }}
 

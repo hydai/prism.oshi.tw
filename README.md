@@ -11,12 +11,25 @@ install and select the version in `.nvmrc`. Use `nvm use` in later shells.
 
 ```sh
 npm ci
+npm ci --prefix tools/lint
 npm run dev
 npm run lint
 npm test
 npm run build
 npx playwright test
 ```
+
+The fan site and Admin UI share the ESLint dependencies in `tools/lint`.
+Run `npm ci --prefix tools/lint` from the repository root before linting either
+app, including `npm --prefix admin/ui run check`. Admin UI also needs its own
+`npm ci --prefix admin/ui`.
+
+All six projects build with TypeScript 7. The [experimental tsgo backend](https://typescript-eslint.io/packages/parser/#experimental-native-backends)
+loads TypeScript 7 as `@typescript/native` alongside the TypeScript 6 API that
+`typescript-eslint` still requires. Only `tools/lint` installs TypeScript 6.
+The design previews are outside the site's TypeScript project and keep their
+existing Next.js lint rules without the project service. When updating
+TypeScript, keep the native alias aligned with the compiler.
 
 The fan site lives in `app/`. Admin lives in `admin/` and `admin/ui/`.
 Nova accepts submissions, Crystal handles feedback, and Aurora edits song

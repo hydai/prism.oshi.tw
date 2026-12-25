@@ -1,0 +1,4 @@
+{
+  // The ESLint project service discovers tsconfig.json next to the tests.
+  "extends": "../tsconfig.tests.json"
+}

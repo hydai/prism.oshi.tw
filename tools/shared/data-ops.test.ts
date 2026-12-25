@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { globSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
+import { API } from 'typescript/sync';
 
 import { repoRoot } from './cli.ts';
 import { runDataOps } from './data-ops.ts';
@@ -92,14 +93,15 @@ test('data CLIs get their Wrangler package from the shared API', () => {
     'tools/shared/**/*.{ts,mts}',
   ], { cwd: repoRoot(), exclude: ['**/*.test.ts', 'tools/shared/wrangler.mts'] });
 
+  using api = new API();
   for (const file of files) {
-    const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+    using source = api.createSourceFile(file, readFileSync(file, 'utf8'));
     function visit(node: ts.Node): void {
-      if (ts.isStringLiteralLike(node) || ts.isTemplateHead(node)) {
+      if (ts.isStringLiteralLikeNode(node) || ts.isTemplateHead(node)) {
         assert.doesNotMatch(node.text, /^wrangler(?:@|$)/i, `${file}: use tools/shared/wrangler.mts`);
       }
-      ts.forEachChild(node, visit);
+      node.forEachChild(visit);
     }
-    visit(source);
+    visit(source.sourceFile);
   }
 });
