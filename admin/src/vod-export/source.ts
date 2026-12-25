@@ -205,30 +205,33 @@ const NOVA_ROWS_SQL = `${NOVA_SCOPED_CTE}
   ORDER BY id
 `;
 
+// Stats, relationship checks and output reuse these rows within each statement.
+// Keep the materialized projections narrow, especially for large free-text fields.
 const DB_SCOPED_CTE_SUFFIX = `,
-  scoped_performances AS (
-    SELECT p.rowid AS source_row_id, p.*
+  scoped_performances AS MATERIALIZED (
+    SELECT p.rowid AS source_row_id, p.id, p.streamer_id, p.song_id, p.stream_id,
+           p.timestamp, p.end_timestamp, p.status
     FROM performances p
     WHERE p.status = 'approved'
       AND p.streamer_id IN (SELECT streamer_id FROM selected_streamers)
   ),
-  scoped_streams AS (
-    SELECT s.rowid AS source_row_id, s.*
+  scoped_streams AS MATERIALIZED (
+    SELECT s.rowid AS source_row_id, s.id, s.streamer_id, s.title, s.date, s.video_id, s.status
     FROM streams s
     WHERE (
       s.status = 'approved'
       AND s.streamer_id IN (SELECT streamer_id FROM selected_streamers)
     ) OR s.id IN (SELECT p.stream_id FROM scoped_performances p)
   ),
-  scoped_songs AS (
-    SELECT s.rowid AS source_row_id, s.*
+  scoped_songs AS MATERIALIZED (
+    SELECT s.rowid AS source_row_id, s.id, s.streamer_id, s.title, s.original_artist, s.status
     FROM songs s
     WHERE (
       s.status = 'approved'
       AND s.streamer_id IN (SELECT streamer_id FROM selected_streamers)
     ) OR s.id IN (SELECT p.song_id FROM scoped_performances p)
   ),
-  classified_performances AS (
+  classified_performances AS MATERIALIZED (
     SELECT
       p.*,
       CASE WHEN v.source_row_id IS NULL THEN 1 ELSE 0 END AS missing_vod,
@@ -247,7 +250,7 @@ const DB_SCOPED_CTE_SUFFIX = `,
     LEFT JOIN scoped_streams v ON v.id = p.stream_id
     LEFT JOIN scoped_songs song ON song.id = p.song_id
   ),
-  selected_performances AS (
+  selected_performances AS MATERIALIZED (
     SELECT *
     FROM classified_performances
     WHERE is_eligible = 1

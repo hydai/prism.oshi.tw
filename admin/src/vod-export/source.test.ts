@@ -313,6 +313,15 @@ async function testBoundedStreamerScope(): Promise<void> {
 
   const sourceStatements = admin.sourceStatements();
   equal(sourceStatements.length, 4, 'DB source uses stats plus three narrow row queries');
+  for (const { sql } of sourceStatements) {
+    for (const cte of [
+      'scoped_performances', 'scoped_streams', 'scoped_songs',
+      'classified_performances', 'selected_performances',
+    ]) {
+      assert(sql.includes(`${cte} AS MATERIALIZED (`), `reuse ${cte} within each source statement`);
+    }
+    assert(!/source_row_id,\s*\w+\.\*/.test(sql), 'scoped rows exclude unrelated source columns');
+  }
   const statement = sourceStatements[1];
   assert(statement !== undefined, 'bounded VOD source query exists');
   // Commit 6254dc4 ("perf(vod-export): bound synchronous preview memory") replaced
