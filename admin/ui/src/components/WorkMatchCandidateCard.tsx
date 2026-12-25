@@ -185,7 +185,7 @@ export default function WorkMatchCandidateCard({
                 checked={chosen}
                 disabled={acting}
                 onChange={() => onCanonicalChange(work.id)}
-                className="mt-0.5 h-4 w-4 appearance-none rounded-full border border-field-line bg-field checked:border-4 checked:border-accent-fg focus-visible:outline-none focus-visible:shadow-focus disabled:cursor-not-allowed"
+                className="mt-0.5 h-4 w-4 appearance-none rounded-full border border-field-line bg-field checked:border-4 checked:border-accent-fg focus-visible:outline-hidden focus-visible:shadow-focus disabled:cursor-not-allowed"
               />
               <span className="min-w-0">
                 <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">

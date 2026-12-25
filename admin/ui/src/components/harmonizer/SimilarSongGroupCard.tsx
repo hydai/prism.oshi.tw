@@ -75,7 +75,7 @@ function VariantRow({
           name={radioName}
           checked={isCanonical}
           onChange={onChoose}
-          className="block h-4 w-4 appearance-none rounded-full border border-field-line bg-field checked:border-4 checked:border-accent-fg focus-visible:outline-none focus-visible:shadow-focus"
+          className="block h-4 w-4 appearance-none rounded-full border border-field-line bg-field checked:border-4 checked:border-accent-fg focus-visible:outline-hidden focus-visible:shadow-focus"
         />
       </td>
       <td className={`${CELL_X} break-words py-2`}>

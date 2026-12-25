@@ -111,7 +111,7 @@ export function Drawer({
         aria-label="Navigation"
         tabIndex={-1}
         data-popover-boundary=""
-        className="glass-pop fixed inset-y-0 left-0 z-50 flex w-[272px] max-w-[calc(100%_-_3rem)] flex-col border-y-0 border-l-0 shadow-pop focus:outline-none focus-visible:shadow-pop"
+        className="glass-pop fixed inset-y-0 left-0 z-50 flex w-[272px] max-w-[calc(100%_-_3rem)] flex-col border-y-0 border-l-0 shadow-pop focus:outline-hidden focus-visible:shadow-pop"
       >
         {open ? children : null}
       </div>

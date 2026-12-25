@@ -266,7 +266,7 @@ function UnchangedRows({ rows, sawNone, guard, onSeek }: { rows: ReviewRow[]; sa
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="inline-flex items-center gap-1.5 rounded-radius-sm px-1.5 py-1 text-token-sm text-fg-muted hover:text-fg focus-visible:outline-none focus-visible:shadow-focus"
+        className="inline-flex items-center gap-1.5 rounded-radius-sm px-1.5 py-1 text-token-sm text-fg-muted hover:text-fg focus-visible:outline-hidden focus-visible:shadow-focus"
       >
         <Icon name={open ? 'chevronDown' : 'chevronRight'} size={14} />
         {`未變更 ${rows.length} 首`}

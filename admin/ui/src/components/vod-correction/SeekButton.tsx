@@ -27,7 +27,7 @@ export function SeekButton({
       type="button"
       aria-label={cue === undefined ? `跳到 ${time}` : `${cue}：跳到 ${time}`}
       onClick={() => onSeek(seconds)}
-      className={`rounded-radius-xs font-mono text-[11.5px] hover:underline focus-visible:outline-none focus-visible:shadow-focus${className ? ` ${className}` : ''}`}
+      className={`rounded-radius-xs font-mono text-[11.5px] hover:underline focus-visible:outline-hidden focus-visible:shadow-focus${className ? ` ${className}` : ''}`}
     >
       {time}
     </button>

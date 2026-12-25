@@ -21,6 +21,7 @@ import { WorkbenchCard } from '../components/workbench/WorkbenchCard';
 import { useFetchLog } from '../hooks/useFetchLog';
 import { useEditorShortcuts } from '../hooks/useEditorShortcuts';
 import { useFetchAllDurations } from '../hooks/useFetchAllDurations';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import { usePerformances } from '../hooks/usePerformances';
 import { usePlayerClock } from '../hooks/usePlayerClock';
 import { useStreamPicker } from '../hooks/useStreamPicker';
@@ -40,7 +41,7 @@ interface EditingField {
 const OUTLINED_ICON_BUTTON = 'border border-field-line bg-field';
 
 /**
- * At lg the actions of a row that is not selected float over the end of its title until the row
+ * At lg with hover support the actions of an unselected row float over the end of its title until the row
  * is hovered or holds focus. They turn transparent, never `display: none`, so Tab still reaches
  * them and a closing confirm dialog can hand focus back to the button that opened it. The
  * selected row, the row being edited, and every row below lg keep them visible in the row itself.
@@ -49,6 +50,7 @@ const ROW_ACTIONS_ON_DEMAND =
   'lg:pointer-events-none lg:absolute lg:inset-y-0 lg:right-0 lg:my-auto lg:h-fit lg:rounded-radius-pill lg:border lg:border-glass-edge lg:bg-glass-pop lg:p-0.5 lg:opacity-0 lg:shadow-pop lg:group-focus-within:pointer-events-auto lg:group-focus-within:opacity-100 lg:group-hover:pointer-events-auto lg:group-hover:opacity-100';
 
 function useStampEditorController(user: AuthUser) {
+  const noHover = useMediaQuery('(hover: none)');
   const scope = useAsyncScope();
   const [loads] = useState(createRequestSequencer);
   const [statLoads] = useState(createRequestSequencer);
@@ -405,6 +407,7 @@ function useStampEditorController(user: AuthUser) {
 
   return {
     user,
+    noHover,
     streamSearch,
     setStreamSearch,
     streamYearFilter,
@@ -664,6 +667,7 @@ export function StampEditorView({ controller }: { controller: StampEditorControl
                 </div>
               </div>
               <SongList
+                noHover={controller.noHover}
                 performances={performances}
                 loading={loading}
                 selectedIndex={selectedIndex}
@@ -707,6 +711,7 @@ export function StampEditorView({ controller }: { controller: StampEditorControl
 }
 
 interface SongListProps {
+  noHover: boolean;
   performances: StampPerformance[];
   loading: boolean;
   selectedIndex: number;
@@ -730,6 +735,7 @@ interface SongListProps {
  * Their tooltips open downwards, so the top row's are not cut off by the scrolling list.
  */
 const SongList = memo(function SongList({
+  noHover,
   performances,
   loading,
   selectedIndex,
@@ -757,7 +763,7 @@ const SongList = memo(function SongList({
             const stamped = perf.endTimestamp !== null;
             // The row being edited keeps its actions in the row, like the selected one: the
             // overlay its focus would reveal must not cover the inline editor.
-            const actionsInRow = selected || editingField?.index === i;
+            const actionsInRow = noHover || selected || editingField?.index === i;
             return (
               <li
                 key={perf.id}

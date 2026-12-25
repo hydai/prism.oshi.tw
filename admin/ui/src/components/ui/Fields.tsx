@@ -113,7 +113,7 @@ export function Checkbox({
           checked={checked}
           onChange={(event) => onChange(event.target.checked)}
           aria-label={visibleLabel ? undefined : label}
-          className="peer h-4 w-4 shrink-0 appearance-none rounded-radius-xs border border-field-line bg-field checked:border-transparent checked:bg-accent focus-visible:outline-none focus-visible:shadow-focus"
+          className="peer h-4 w-4 shrink-0 appearance-none rounded-radius-xs border border-field-line bg-field checked:border-transparent checked:bg-accent focus-visible:outline-hidden focus-visible:shadow-focus"
         />
         <Icon
           name="check"
@@ -160,7 +160,7 @@ export function Radio({
         name={name}
         checked={checked}
         onChange={onChange}
-        className="h-4 w-4 shrink-0 appearance-none rounded-full border border-field-line bg-field checked:border-4 checked:border-accent-fg focus-visible:outline-none focus-visible:shadow-focus"
+        className="h-4 w-4 shrink-0 appearance-none rounded-full border border-field-line bg-field checked:border-4 checked:border-accent-fg focus-visible:outline-hidden focus-visible:shadow-focus"
       />
       <span className="text-token-sm text-fg">{label}</span>
     </label>

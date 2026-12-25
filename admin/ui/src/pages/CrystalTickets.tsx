@@ -355,7 +355,7 @@ export function TicketRow({
         onClick={onToggle}
         aria-expanded={expanded}
         aria-controls={detailsId}
-        className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 rounded-radius-lg px-3 py-2.5 text-left transition-colors hover:bg-row-hover focus-visible:outline-none focus-visible:shadow-focus sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]"
+        className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 rounded-radius-lg px-3 py-2.5 text-left transition-colors hover:bg-row-hover focus-visible:outline-hidden focus-visible:shadow-focus sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]"
       >
         <span
           className={`row-span-2 flex h-8 w-8 shrink-0 items-center justify-center self-start rounded-radius-sm border sm:row-span-1 sm:self-center ${TONE_BOX_CLASS[type.tone]}`}

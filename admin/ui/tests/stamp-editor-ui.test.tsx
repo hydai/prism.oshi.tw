@@ -74,6 +74,7 @@ const performances: StampPerformance[] = [
 ];
 
 const controller: StampEditorController = {
+  noHover: false,
   user: { email: 'curator@example.com', role: 'curator' },
   streamSearch: '',
   setStreamSearch: noop,
@@ -293,6 +294,9 @@ assert(inlineEditHtml.includes('border-accent-fg') && inlineEditHtml.includes('b
 // its focus reveals never covers the inline editor.
 const occurrences = (text: string, needle: string) => text.split(needle).length - 1;
 assert(occurrences(html, 'lg:absolute') === 1, 'the idle unselected row floats its actions at lg; the selected row does not');
+const touchList = renderView({ noHover: true });
+assert(!touchList.includes('lg:absolute') && occurrences(touchList, 'aria-label="Delete song"') === 2,
+  'both rows keep their actions in the layout without hover, even at lg');
 const editingOtherRowHtml = renderView({ editingField: { index: 1, field: 'title' } });
 assert(!editingOtherRowHtml.includes('lg:absolute'), 'the row being edited keeps its actions in the row, clear of the editor');
 

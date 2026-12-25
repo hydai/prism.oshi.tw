@@ -75,7 +75,7 @@ function SongRow({ song, curator, today, acting, onDecide }: SongRowProps) {
         <Link
           to={`/songs/${encodeURIComponent(song.id)}`}
           title={song.title}
-          className="block truncate rounded-radius-xs font-semibold text-fg hover:underline focus-visible:outline-none focus-visible:shadow-focus"
+          className="block truncate rounded-radius-xs font-semibold text-fg hover:underline focus-visible:outline-hidden focus-visible:shadow-focus"
         >
           {song.title}
         </Link>

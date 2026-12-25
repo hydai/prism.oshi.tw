@@ -72,7 +72,7 @@ export function StreamerSwitcher({ variant = 'card' }: { variant?: 'card' | 'ava
             {...triggerProps}
             type="button"
             title={name}
-            className="flex rounded-full focus-visible:outline-none focus-visible:shadow-focus"
+            className="flex rounded-full focus-visible:outline-hidden focus-visible:shadow-focus"
           >
             <StreamerAvatar name={name} slug={current} />
             <span className="sr-only">Streamer: {name}</span>
@@ -81,7 +81,7 @@ export function StreamerSwitcher({ variant = 'card' }: { variant?: 'card' | 'ava
           <button
             {...triggerProps}
             type="button"
-            className="flex w-full min-w-0 items-center gap-2.5 rounded-[14px] border border-glass-edge bg-field px-2.5 py-2 text-left text-fg-subtle transition-colors hover:border-field-line focus-visible:outline-none focus-visible:shadow-focus"
+            className="flex w-full min-w-0 items-center gap-2.5 rounded-[14px] border border-glass-edge bg-field px-2.5 py-2 text-left text-fg-subtle transition-colors hover:border-field-line focus-visible:outline-hidden focus-visible:shadow-focus"
           >
             <StreamerAvatar name={name} slug={current} />
             <span className="min-w-0 flex-1">

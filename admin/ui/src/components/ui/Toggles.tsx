@@ -16,7 +16,7 @@ export function Chip({
   count?: number;
   children: ReactNode;
 }) {
-  const classes = `inline-flex items-center gap-1.5 whitespace-nowrap rounded-radius-pill border px-3 py-1.5 text-token-sm font-semibold transition-colors focus-visible:outline-none focus-visible:shadow-focus ${
+  const classes = `inline-flex items-center gap-1.5 whitespace-nowrap rounded-radius-pill border px-3 py-1.5 text-token-sm font-semibold transition-colors focus-visible:outline-hidden focus-visible:shadow-focus ${
     active ? 'border-transparent bg-accent bg-origin-border text-white' : 'border-field-line bg-field text-fg-muted hover:text-fg'
   }`;
 
@@ -61,7 +61,7 @@ export function Segmented<T extends string>({
             aria-pressed={isActive}
             disabled={disabled}
             onClick={() => onChange(option.value)}
-            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-radius-pill px-3 py-1.5 text-token-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:shadow-focus ${
+            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-radius-pill px-3 py-1.5 text-token-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-hidden focus-visible:shadow-focus ${
               isActive ? 'bg-accent text-white shadow-primary' : 'text-fg-muted enabled:hover:text-fg'
             }`}
           >

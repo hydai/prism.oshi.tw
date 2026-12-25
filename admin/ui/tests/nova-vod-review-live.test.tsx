@@ -1411,10 +1411,11 @@ const SIZE_FAMILIES = { width: /^w-/, 'padding-x': /^px-/, 'padding-y': /^py-/ }
  */
 function sizeOf(element: Element, family: keyof typeof SIZE_FAMILIES, what: string): string | null {
   const classes = element.getAttribute('class')?.split(/\s+/) ?? [];
-  const plain = classes.filter((name) => SIZE_FAMILIES[family].test(name));
-  const important = classes.filter((name) => name.startsWith('!') && SIZE_FAMILIES[family].test(name.slice(1)));
+  const matching = classes.filter((name) => SIZE_FAMILIES[family].test(name));
+  const plain = matching.filter((name) => !name.endsWith('!'));
+  const important = matching.filter((name) => name.endsWith('!'));
   assert(plain.length <= 1 || important.length > 0, `${what}: its ${family} is set twice, and the kit's wins (${plain.join(' ')})`);
-  return important[0]?.slice(1) ?? plain[0] ?? null;
+  return important[0]?.slice(0, -1) ?? plain[0] ?? null;
 }
 
 /** The width that sizes `element`: its own, or that of the nearest box around it, past every `w-full`. */

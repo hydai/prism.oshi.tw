@@ -147,7 +147,7 @@ export function AttentionCard({
       <Link
         ref={linkRef}
         to={to}
-        className={`group/card ${CARD_CLASSES} transition-[border-color,box-shadow] hover:border-hot-line focus-visible:outline-none focus-visible:shadow-focus`}
+        className={`group/card ${CARD_CLASSES} transition-[border-color,box-shadow] hover:border-hot-line focus-visible:outline-hidden focus-visible:shadow-focus`}
       >
         {heading}
         {body}

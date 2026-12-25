@@ -59,6 +59,7 @@ const STATUS_FILTER_LABEL_ID = 'nova-vod-status-filter-label';
  * sideways with it. Where the scroller is as wide as the table the two are the same width.
  */
 const DETAILS_PINNED = 'sticky left-0 w-[100cqw]';
+const DETAILS_COLUMNS = 'lg:grid-cols-[240px_minmax(0,1fr)]';
 
 /** An open VOD's songs: those the worker sent (maybe none), or that the request for them is out, or that it failed. */
 type VodSongList = NovaVodSong[] | 'loading' | 'failed';
@@ -588,7 +589,7 @@ export function VodRow({
           <td
             colSpan={ROW_COLUMNS.length}
             id={detailsId}
-            className={`grid grid-cols-1 gap-6 border-t border-line-soft px-3 pb-3 pt-4 ${DETAILS_PINNED} lg:grid-cols-[240px_minmax(0,1fr)]${
+            className={`grid grid-cols-1 gap-6 border-t border-line-soft px-3 pb-3 pt-4 ${DETAILS_PINNED} ${DETAILS_COLUMNS}${
               isCurator ? ' xl:grid-cols-[240px_minmax(0,1fr)_320px]' : ''
             }`}
           >
@@ -905,7 +906,7 @@ function VodSummaryRow({ vod, isCurator, expanded, showStreamer, songs, acting, 
             aria-controls={detailsId}
             aria-label={`${expanded ? '收合' : '展開'} ${label}`}
             onClick={onToggle}
-            className={`min-w-0 flex-1 truncate rounded-radius-sm text-left text-[15px] font-bold leading-tight focus-visible:outline-none focus-visible:shadow-focus ${
+            className={`min-w-0 flex-1 truncate rounded-radius-sm text-left text-[15px] font-bold leading-tight focus-visible:outline-hidden focus-visible:shadow-focus ${
               expanded ? 'text-accent-fg' : 'text-fg'
             }`}
           >
@@ -925,7 +926,7 @@ function VodSummaryRow({ vod, isCurator, expanded, showStreamer, songs, acting, 
             href={vod.video_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded-radius-xs font-mono text-fg-muted transition-colors hover:text-accent-fg focus-visible:outline-none focus-visible:shadow-focus"
+            className="inline-flex items-center gap-1 rounded-radius-xs font-mono text-fg-muted transition-colors hover:text-accent-fg focus-visible:outline-hidden focus-visible:shadow-focus"
           >
             {vod.video_id}
             <Icon name="external" size={11} className="text-fg-subtle" />

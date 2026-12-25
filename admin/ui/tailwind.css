@@ -1,0 +1,114 @@
+/* Map the Studio tokens from src/index.css at the element that uses them. */
+@theme {
+  /* Keep the sidebar and drawer in sync with Layout.tsx at every browser font size. */
+  --breakpoint-*: initial;
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;
+  --breakpoint-2xl: 1536px;
+
+  --font-sans: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@theme inline {
+  --text-token-xs: var(--font-size-xs);
+  --text-token-sm: var(--font-size-sm);
+  --text-token-base: var(--font-size-base);
+  --text-token-md: var(--font-size-md);
+  --text-token-lg: var(--font-size-lg);
+  --text-token-xl: var(--font-size-xl);
+  --text-token-2xl: var(--font-size-2xl);
+  --text-token-3xl: var(--font-size-3xl);
+  --text-token-display: var(--font-size-display);
+  --text-2xs: 9.5px;
+  --text-meta: 10.5px;
+
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-accent-fg: var(--accent-fg);
+  --color-field: var(--field);
+  --color-field-line: var(--field-line);
+  --color-line-soft: var(--line-soft);
+  --color-track: var(--track);
+  --color-glass-pop: var(--glass-pop);
+  --color-thead-bg: var(--thead-bg);
+  --color-selected: var(--selected-bg);
+  --color-row-hover: var(--row-hover);
+  --color-danger-solid: var(--danger-solid);
+  --color-hot-line: var(--hot-line);
+  --color-tone-ok-bg: var(--tone-ok-bg);
+  --color-tone-ok-fg: var(--tone-ok-fg);
+  --color-tone-ok-line: var(--tone-ok-line);
+  --color-tone-warn-bg: var(--tone-warn-bg);
+  --color-tone-warn-fg: var(--tone-warn-fg);
+  --color-tone-warn-line: var(--tone-warn-line);
+  --color-tone-danger-bg: var(--tone-danger-bg);
+  --color-tone-danger-fg: var(--tone-danger-fg);
+  --color-tone-danger-line: var(--tone-danger-line);
+  --color-tone-info-bg: var(--tone-info-bg);
+  --color-tone-info-fg: var(--tone-info-fg);
+  --color-tone-info-line: var(--tone-info-line);
+  --color-tone-neutral-bg: var(--tone-neutral-bg);
+  --color-tone-neutral-fg: var(--tone-neutral-fg);
+  --color-tone-neutral-line: var(--tone-neutral-line);
+  --color-tone-violet-bg: var(--tone-violet-bg);
+  --color-tone-violet-fg: var(--tone-violet-fg);
+  --color-tone-violet-line: var(--tone-violet-line);
+  --color-tone-teal-bg: var(--tone-teal-bg);
+  --color-tone-teal-fg: var(--tone-teal-fg);
+  --color-tone-teal-line: var(--tone-teal-line);
+  --color-chart-ok: var(--chart-ok);
+  --color-chart-warn: var(--chart-warn);
+  --color-chart-danger: var(--chart-danger);
+  --color-chart-neutral: var(--chart-neutral);
+  --color-chart-teal: var(--chart-teal);
+  --color-tooltip-bg: var(--tooltip-bg);
+  --color-tooltip-fg: var(--tooltip-fg);
+  --color-scrim: var(--scrim);
+  --color-glass-edge: var(--glass-edge);
+  --color-nav-active-bg: var(--nav-active-bg);
+  --color-nav-active-fg: var(--nav-active-fg);
+  --color-nav-active-icon: var(--nav-active-icon);
+  --color-blob-1: var(--blob-1);
+  --color-blob-2: var(--blob-2);
+  --color-blob-3: var(--blob-3);
+
+  --background-image-canvas: var(--canvas);
+  --background-image-accent: var(--accent-gradient);
+  --background-image-avatar-1: var(--avatar-1);
+  --background-image-avatar-2: var(--avatar-2);
+  --background-image-avatar-3: var(--avatar-3);
+  --background-image-avatar-4: var(--avatar-4);
+  --background-image-avatar-5: var(--avatar-5);
+
+  /* The Studio radius tokens share names with Tailwind. Keep the standard
+     rounded-lg and rounded-2xl values independent of rounded-radius-*. */
+  --radius-lg: 0.5rem;
+  --radius-2xl: 1rem;
+  --radius-radius-xs: var(--radius-xs);
+  --radius-radius-sm: var(--radius-sm);
+  --radius-radius-md: var(--radius-md);
+  --radius-radius-lg: var(--radius-lg);
+  --radius-radius-xl: var(--radius-xl);
+  --radius-radius-2xl: var(--radius-2xl);
+  --radius-radius-3xl: var(--radius-3xl);
+  --radius-radius-pill: var(--radius-pill);
+  --radius-radius-circle: var(--radius-circle);
+}
+
+/* These variables already use the --shadow-* namespace in both themes. */
+@utility shadow-card {
+  box-shadow: var(--shadow-card);
+}
+@utility shadow-pop {
+  box-shadow: var(--shadow-pop);
+}
+@utility shadow-primary {
+  box-shadow: var(--shadow-primary);
+}
+@utility shadow-focus {
+  box-shadow: var(--focus-ring);
+}

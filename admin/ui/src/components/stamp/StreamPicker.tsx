@@ -56,7 +56,7 @@ export function StreamPicker({
         <button
           {...triggerProps}
           type="button"
-          className="flex h-[34px] w-full min-w-0 items-center gap-2 rounded-radius-pill border border-field-line bg-field pl-[5px] pr-3 text-left text-fg-subtle transition-colors hover:border-accent-fg focus-visible:outline-none focus-visible:shadow-focus"
+          className="flex h-[34px] w-full min-w-0 items-center gap-2 rounded-radius-pill border border-field-line bg-field pl-[5px] pr-3 text-left text-fg-subtle transition-colors hover:border-accent-fg focus-visible:outline-hidden focus-visible:shadow-focus"
         >
           <span className="sr-only">Stream: </span>
           {selectedStream ? (

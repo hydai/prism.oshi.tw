@@ -231,6 +231,7 @@ const controller: StreamDetailController = {
   seekToEnd: noop,
   seekTo: noop,
   isNarrow: false,
+  noHover: false,
   navigate: noop,
   pageRef: React.createRef<HTMLDivElement>(),
 };
@@ -425,6 +426,12 @@ const idleSongCell = cellTag(html, 'performance-two', 1);
 assert(
   idleSongCell !== '' && !idleSongCell.includes('lg:max-xl:pb-') && !idleSongCell.includes('xl:pr-'),
   'a row that is neither selected nor edited reserves no room for its actions',
+);
+const touchTable = renderView({ noHover: true });
+const touchSongCell = cellTag(touchTable, 'performance-two', 1);
+assert(
+  touchSongCell.includes('lg:max-xl:pb-') && touchSongCell.includes('xl:pr-') && !touchTable.includes('lg:opacity-0'),
+  'without hover, unselected rows also reserve space for visible actions at lg and xl',
 );
 
 /** The opening tag of the performance-actions menu item labelled `label`. */

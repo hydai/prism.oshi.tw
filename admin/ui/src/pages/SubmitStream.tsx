@@ -213,7 +213,7 @@ export default function SubmitStream() {
                 A stream with this video already exists.{' '}
                 <Link
                   to={streamsSearchedFor(failure.videoId)}
-                  className="rounded-radius-xs font-semibold underline focus-visible:outline-none focus-visible:shadow-focus"
+                  className="rounded-radius-xs font-semibold underline focus-visible:outline-hidden focus-visible:shadow-focus"
                 >
                   Find it in Streams
                 </Link>

@@ -31,7 +31,7 @@ const SIZE_CLASSES: Record<DialogSize, string> = {
 // <dialog> itself from ever becoming the scroller, so a press on a tall body's own scrollbar never
 // lands on the <dialog> and reads as a backdrop click.
 const DIALOG_CLASSES =
-  'glass-pop m-auto open:flex w-[calc(100%_-_2rem)] max-h-[85vh] supports-[height:100dvh]:max-h-[85dvh] flex-col overflow-hidden rounded-[20px] text-fg shadow-pop backdrop:bg-scrim focus:outline-none';
+  'glass-pop m-auto open:flex w-[calc(100%_-_2rem)] max-h-[85vh] supports-[height:100dvh]:max-h-[85dvh] flex-col overflow-hidden rounded-[20px] text-fg shadow-pop backdrop:bg-scrim focus:outline-hidden';
 
 function hasContent(node: ReactNode): boolean {
   return node !== undefined && node !== null && typeof node !== 'boolean' && node !== '';
@@ -177,7 +177,7 @@ export function Dialog({
       className={`${DIALOG_CLASSES} ${SIZE_CLASSES[size]}`}
     >
       {/* Header: icon, title, description — pinned, never part of the scrolling body (R48). */}
-      <div className={`shrink-0 px-[18px] pt-[18px]${hasChildren || hasFooter ? '' : ' pb-[18px]'}`}>
+      <div className={`shrink-0 px-[18px] ${hasChildren || hasFooter ? 'pt-[18px]' : 'py-[18px]'}`}>
         {hasContent(icon) ? icon : null}
         <h2 id={titleId} className="text-[14.5px] font-[750] text-fg">
           {title}

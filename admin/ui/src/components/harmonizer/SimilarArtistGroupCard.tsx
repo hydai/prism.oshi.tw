@@ -47,7 +47,7 @@ function VariantRow({
           type="button"
           title="Use this as canonical"
           onClick={onUse}
-          className="rounded-radius-xs text-left font-[650] text-fg transition-colors hover:text-accent-fg focus-visible:outline-none focus-visible:shadow-focus"
+          className="rounded-radius-xs text-left font-[650] text-fg transition-colors hover:text-accent-fg focus-visible:outline-hidden focus-visible:shadow-focus"
         >
           {item.originalArtist}
         </button>

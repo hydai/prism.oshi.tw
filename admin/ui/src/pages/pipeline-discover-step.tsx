@@ -126,7 +126,7 @@ function DiscoverRow({ stream, selected, onSelectedChange }: DiscoverRowProps) {
           href={`https://www.youtube.com/watch?v=${stream.videoId}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="rounded-radius-xs font-mono text-meta text-fg-subtle hover:text-accent-fg hover:underline focus-visible:outline-none focus-visible:shadow-focus"
+          className="rounded-radius-xs font-mono text-meta text-fg-subtle hover:text-accent-fg hover:underline focus-visible:outline-hidden focus-visible:shadow-focus"
         >
           {stream.videoId}
         </a>
@@ -141,7 +141,7 @@ function DiscoverRow({ stream, selected, onSelectedChange }: DiscoverRowProps) {
             {stream.existingStreamId ? (
               <Link
                 to={`/streams/${stream.existingStreamId}`}
-                className="inline-flex items-center gap-0.5 rounded-radius-xs text-[11px] font-[650] text-accent-fg hover:underline focus-visible:outline-none focus-visible:shadow-focus"
+                className="inline-flex items-center gap-0.5 rounded-radius-xs text-[11px] font-[650] text-accent-fg hover:underline focus-visible:outline-hidden focus-visible:shadow-focus"
               >
                 Open
                 <span className="sr-only"> {name}</span>

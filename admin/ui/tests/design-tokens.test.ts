@@ -391,23 +391,6 @@ function accentFgUsers(): string[] {
     .map(({ path }) => path);
 }
 
-type TailwindConfig = {
-  darkMode?: unknown;
-  theme?: {
-    extend?: {
-      colors?: Record<string, unknown>;
-      backgroundImage?: Record<string, unknown>;
-      boxShadow?: Record<string, unknown>;
-      fontFamily?: Record<string, unknown>;
-      fontSize?: Record<string, unknown>;
-      borderRadius?: Record<string, unknown>;
-      spacing?: Record<string, unknown>;
-      width?: Record<string, unknown>;
-      height?: Record<string, unknown>;
-    };
-  };
-};
-
 async function main(): Promise<void> {
   // --- Every §4.1 token is declared in :root (light) and html.dark (dark) ---
 
@@ -761,101 +744,70 @@ async function main(): Promise<void> {
 
   console.log('✓ the global focus rule draws the ring as a shadow and keeps a transparent outline, which forced-colors mode paints');
 
-  // --- Tailwind maps every token to a utility, and dark mode is class-based ---
+  // --- The CSS theme binds the Studio values at the element using each utility. ---
 
-  const configModule = await import('../tailwind.config');
-  const config = configModule.default as unknown as TailwindConfig;
-
-  assert(config.darkMode === 'class', "tailwind.config sets darkMode: 'class'");
-
-  const colors = config.theme?.extend?.colors ?? {};
-  const fg = colors.fg as Record<string, unknown> | undefined;
-  assert(fg?.DEFAULT === 'var(--fg)', 'colors.fg.DEFAULT maps to var(--fg)');
-  assert(fg?.muted === 'var(--fg-muted)', 'colors.fg.muted maps to var(--fg-muted)');
-  assert(fg?.subtle === 'var(--fg-subtle)', 'colors.fg.subtle maps to var(--fg-subtle)');
-
-  assert(colors['accent-fg'] === 'var(--accent-fg)', "colors['accent-fg'] maps to var(--accent-fg)");
-
-  const field = colors.field as Record<string, unknown> | undefined;
-  assert(field?.DEFAULT === 'var(--field)', 'colors.field.DEFAULT maps to var(--field)');
-  assert(field?.line === 'var(--field-line)', 'colors.field.line maps to var(--field-line)');
-
-  assert(colors['line-soft'] === 'var(--line-soft)', "colors['line-soft'] maps to var(--line-soft)");
-  assert(colors.track === 'var(--track)', 'colors.track maps to var(--track)');
-  assert(colors.selected === 'var(--selected-bg)', 'colors.selected maps to var(--selected-bg)');
-  assert(colors['row-hover'] === 'var(--row-hover)', "colors['row-hover'] maps to var(--row-hover)");
-  assert(colors['danger-solid'] === 'var(--danger-solid)', "colors['danger-solid'] maps to var(--danger-solid)");
-  assert(colors['thead-bg'] === 'var(--thead-bg)', "colors['thead-bg'] maps to var(--thead-bg)");
-
-  const tone = colors.tone as Record<string, Record<string, unknown>> | undefined;
-  for (const t of TONES) {
-    for (const key of TONE_KEYS) {
-      const expected = `var(--tone-${t.name}-${key})`;
-      assert(tone?.[t.name]?.[key] === expected, `colors.tone.${t.name}.${key} maps to ${expected}`);
-    }
+  assert(css.includes('@import "../tailwind.css";'), 'the Admin stylesheet loads the Studio theme');
+  assert(css.includes('@custom-variant dark (&:where(.dark, .dark *));'), 'dark mode follows the class on html');
+  const theme = readFileSync(new URL('../tailwind.css', import.meta.url), 'utf8');
+  const defaults = collectDeclarations(theme, '@theme');
+  const inline = collectDeclarations(theme, '@theme inline');
+  function mapped(name: string, value: string, block = inline): void {
+    const actual = declaredValues(block, name);
+    assert(actual.length === 1 && actual[0] === value, `--${name} should be ${value} (got ${actual.join(', ')})`);
   }
 
-  const chart = colors.chart as Record<string, unknown> | undefined;
-  for (const name of ['ok', 'warn', 'danger', 'neutral', 'teal']) {
-    assert(chart?.[name] === `var(--chart-${name})`, `colors.chart.${name} maps to var(--chart-${name})`);
-  }
-
-  const tooltip = colors.tooltip as Record<string, unknown> | undefined;
-  assert(tooltip?.bg === 'var(--tooltip-bg)', 'colors.tooltip.bg maps to var(--tooltip-bg)');
-  assert(tooltip?.fg === 'var(--tooltip-fg)', 'colors.tooltip.fg maps to var(--tooltip-fg)');
-  assert(colors.scrim === 'var(--scrim)', 'colors.scrim maps to var(--scrim)');
-
-  const backgroundImage = config.theme?.extend?.backgroundImage ?? {};
-  assert(backgroundImage.canvas === 'var(--canvas)', 'backgroundImage.canvas maps to var(--canvas)');
-  assert(backgroundImage.accent === 'var(--accent-gradient)', 'backgroundImage.accent maps to var(--accent-gradient)');
-  for (let index = 1; index <= 5; index += 1) {
-    assert(
-      backgroundImage[`avatar-${index}`] === `var(--avatar-${index})`,
-      `backgroundImage['avatar-${index}'] maps to var(--avatar-${index})`,
-    );
-  }
-
-  const boxShadow = config.theme?.extend?.boxShadow ?? {};
-  assert(boxShadow.card === 'var(--shadow-card)', 'boxShadow.card maps to var(--shadow-card)');
-  assert(boxShadow.pop === 'var(--shadow-pop)', 'boxShadow.pop maps to var(--shadow-pop)');
-  assert(boxShadow.primary === 'var(--shadow-primary)', 'boxShadow.primary maps to var(--shadow-primary)');
-  assert(boxShadow.focus === 'var(--focus-ring)', 'boxShadow.focus maps to var(--focus-ring)');
-
-  const fontFamily = config.theme?.extend?.fontFamily ?? {};
-  const sans = fontFamily.sans as unknown[] | undefined;
-  assert(Array.isArray(sans) && sans[0] === '"DM Sans"', 'fontFamily.sans starts with "DM Sans"');
-  const mono = fontFamily.mono as unknown[] | undefined;
-  assert(Array.isArray(mono) && mono[0] === '"JetBrains Mono"', 'fontFamily.mono starts with "JetBrains Mono"');
-
-  const fontSize = config.theme?.extend?.fontSize ?? {};
-  assert(fontSize['2xs'] === '9.5px', "fontSize['2xs'] is 9.5px");
-  assert(fontSize.meta === '10.5px', 'fontSize.meta is 10.5px');
-
-  console.log('✓ tailwind.config maps every §4.1 token to a utility, darkMode is class-based');
-
-  // --- The old prism aliases are gone from the config; the scales and the accent the studio reads stay ---
-
-  assert(fontFamily.primary === undefined, 'fontFamily.primary (the old font stack) is gone');
-  for (const key of ['accent', 'surface', 'overlay', 'page-start', 'page-mid', 'page-end', 'accent-bg', 'token', 'border-token']) {
-    assert(!(key in colors), `colors['${key}'] (an old prism colour alias) is gone`);
-  }
-  const { spacing, width, height, borderRadius } = config.theme?.extend ?? {};
-  for (const [name, scale] of [['spacing', spacing], ['width', width], ['height', height]] as const) {
-    assert(
-      Object.keys(scale ?? {}).every((key) => !key.startsWith('token-') && !key.startsWith('icon-')),
-      `${name} has no token-N or icon-* key (the old spacing and icon scales) left`,
-    );
-  }
+  mapped('font-sans', '"DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif', defaults);
+  mapped('font-mono', '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace', defaults);
+  mapped('breakpoint-lg', '1024px', defaults);
+  mapped('breakpoint-xl', '1280px', defaults);
+  mapped('text-2xs', '9.5px');
+  mapped('text-meta', '10.5px');
   for (const step of Object.keys(FONT_SIZES)) {
-    assert(fontSize[`token-${step}`] === `var(--font-size-${step})`, `fontSize['token-${step}'] maps to var(--font-size-${step})`);
+    mapped(`text-token-${step}`, `var(--font-size-${step})`);
   }
   for (const step of Object.keys(RADII)) {
-    assert(borderRadius?.[`radius-${step}`] === `var(--radius-${step})`, `borderRadius['radius-${step}'] maps to var(--radius-${step})`);
+    mapped(`radius-radius-${step}`, `var(--radius-${step})`);
   }
-  assert(backgroundImage.accent === 'var(--accent-gradient)', 'bg-accent (backgroundImage.accent) stays the accent gradient');
-  assert(colors['accent-fg'] === 'var(--accent-fg)', "colors['accent-fg'] stays the themed accent text colour");
+  mapped('radius-lg', '0.5rem');
+  mapped('radius-2xl', '1rem');
 
-  console.log('✓ tailwind.config drops the old prism aliases and keeps the type-size and radius scales, bg-accent and accent-fg');
+  for (const token of [
+    'fg', 'fg-muted', 'fg-subtle', 'accent-fg', 'field', 'field-line', 'line-soft', 'track', 'glass-pop',
+    'thead-bg', 'row-hover', 'danger-solid', 'hot-line', 'tooltip-bg', 'tooltip-fg', 'scrim', 'glass-edge',
+    'nav-active-bg', 'nav-active-fg', 'nav-active-icon', 'blob-1', 'blob-2', 'blob-3',
+  ]) {
+    mapped(`color-${token}`, `var(--${token})`);
+  }
+  mapped('color-selected', 'var(--selected-bg)');
+  for (const tone of TONES) {
+    for (const key of TONE_KEYS) {
+      mapped(`color-tone-${tone.name}-${key}`, `var(--tone-${tone.name}-${key})`);
+    }
+  }
+  for (const name of ['ok', 'warn', 'danger', 'neutral', 'teal']) {
+    mapped(`color-chart-${name}`, `var(--chart-${name})`);
+  }
+  mapped('background-image-canvas', 'var(--canvas)');
+  mapped('background-image-accent', 'var(--accent-gradient)');
+  for (let index = 1; index <= 5; index += 1) {
+    mapped(`background-image-avatar-${index}`, `var(--avatar-${index})`);
+  }
+  for (const name of ['card', 'pop', 'primary', 'focus']) {
+    const token = name === 'focus' ? 'focus-ring' : `shadow-${name}`;
+    assert(
+      collectDeclarations(theme, `@utility shadow-${name}`) === `box-shadow: var(--${token});`,
+      `shadow-${name} reads --${token}`,
+    );
+  }
+
+  const names = Array.from(theme.matchAll(/--([\w-]+)\s*:/g), (m) => m[1] ?? '');
+  for (const key of ['font-primary', 'color-accent', 'color-surface', 'color-overlay', 'color-page-start',
+    'color-page-mid', 'color-page-end', 'color-accent-bg', 'color-token', 'color-border-token']) {
+    assert(!names.includes(key), `the old --${key} alias is gone`);
+  }
+  assert(!names.some((name) => /^(spacing|width|height)-(token|icon)-/.test(name)), 'no old spacing or icon scales');
+
+  console.log('✓ Tailwind maps the Studio tokens and scales, keeps class-based dark mode and drops the old aliases');
 
   // --- index.html loads JetBrains Mono and carries the new title ---
 

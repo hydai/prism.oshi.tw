@@ -128,6 +128,7 @@ function useStreamDetailController({
   const confirm = useConfirm();
   // Below 640px the header's actions fold into its ⋯ menu (spec §9).
   const isNarrow = useMediaQuery('(max-width: 639px)');
+  const noHover = useMediaQuery('(hover: none)');
   const pageRef = useRef<HTMLDivElement>(null);
 
   const isCurator = user.role === 'curator';
@@ -480,6 +481,7 @@ function useStreamDetailController({
     seekToEnd,
     seekTo,
     isNarrow,
+    noHover,
     navigate,
     pageRef,
   };
@@ -759,7 +761,7 @@ export function StreamDetailView({ controller }: { controller: StreamDetailContr
           ref={playerBoxRef}
           tabIndex={-1}
           aria-label="Player"
-          className="min-w-0 rounded-[18px] focus-visible:outline-none focus-visible:shadow-focus lg:sticky lg:top-[calc(var(--stream-header-h,76px)_+_1rem)] lg:flex lg:max-h-[calc(100vh_-_var(--stream-header-h,76px)_-_2rem)] lg:flex-col lg:self-start"
+          className="min-w-0 rounded-[18px] focus-visible:outline-hidden focus-visible:shadow-focus lg:sticky lg:top-[calc(var(--stream-header-h,76px)_+_1rem)] lg:flex lg:max-h-[calc(100vh_-_var(--stream-header-h,76px)_-_2rem)] lg:flex-col lg:self-start"
         >
           <WorkbenchCard
             playerRef={playerRef}
@@ -790,6 +792,7 @@ export function StreamDetailView({ controller }: { controller: StreamDetailContr
               count and the four actions need 326 px with the icon, 306 without. */}
           <PerformanceCardHeader controller={controller} performances={performances} />
           <PerformanceTable
+            noHover={controller.noHover}
             performances={performances}
             editingField={editingField?.type === 'perf' ? editingField : null}
             setEditingField={setEditingField}
@@ -837,6 +840,7 @@ export function StreamDetailView({ controller }: { controller: StreamDetailContr
 }
 
 interface PerformanceTableProps {
+  noHover: boolean;
   performances: StampPerformance[];
   editingField: PerfEditingField | null;
   setEditingField: Dispatch<SetStateAction<EditingField | null>>;
@@ -868,7 +872,7 @@ const ROW_ACTIONS_ON_DEMAND =
   'lg:inset-y-0 lg:my-auto lg:pointer-events-none lg:rounded-radius-pill lg:border lg:border-glass-edge lg:bg-glass-pop lg:p-0.5 lg:opacity-0 lg:shadow-pop lg:group-focus-within:pointer-events-auto lg:group-focus-within:opacity-100 lg:group-hover:pointer-events-auto lg:group-hover:opacity-100';
 
 /**
- * The selected row and the row being edited keep their actions on screen, and never at the song's
+ * Touch screens, the selected row and the row being edited keep actions on screen, never at the song's
  * expense. Below xl, where the Song column is narrow, they sit on a line of their own under the
  * song, at the foot of the row, which grows by that line (`ROW_ACTIONS_LINE`). From xl they sit
  * centred at the end of the song, which stops short of them (`ROW_ACTIONS_ROOM`).
@@ -905,6 +909,7 @@ const ROW_ACTIONS_ROOM: Record<number, string> = {
  * keeps its number, timestamps and review mark level with the song.
  */
 const PerformanceTable = memo(function PerformanceTable({
+  noHover,
   performances,
   editingField,
   setEditingField,
@@ -950,7 +955,7 @@ const PerformanceTable = memo(function PerformanceTable({
           {performances.map((perf, i) => {
             const selected = i === selectedIndex;
             const editing = editingField?.perfId === perf.id ? editingField.field : null;
-            const actionsShown = selected || editing !== null;
+            const actionsShown = noHover || selected || editing !== null;
             const reviewMark = performanceReviewMark(perf.status);
             const statusAction = isCurator ? performanceStatusAction(perf.status) : null;
             const end = perf.endTimestamp;
@@ -980,7 +985,7 @@ const PerformanceTable = memo(function PerformanceTable({
                   setSelectedIndex(i);
                   setEditingField(null);
                 }}
-                className={`group h-11 cursor-pointer border-b border-line-soft transition-colors last:border-b-0 focus-visible:outline-none focus-visible:shadow-focus ${
+                className={`group h-11 cursor-pointer border-b border-line-soft transition-colors last:border-b-0 focus-visible:outline-hidden focus-visible:shadow-focus ${
                   selected ? 'bg-selected shadow-[inset_3px_0_0_var(--nav-active-icon)]' : 'hover:bg-row-hover'
                 }`}
               >

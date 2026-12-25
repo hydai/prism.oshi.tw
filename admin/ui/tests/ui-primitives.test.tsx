@@ -1,3 +1,5 @@
+import postcss from 'postcss';
+import { build } from 'vite';
 import type { Window as HappyWindow } from 'happy-dom';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { Stream } from '../../shared/types';
@@ -55,7 +57,37 @@ const TONES = ['ok', 'warn', 'danger', 'info', 'neutral', 'violet', 'teal'] as c
 const PROGRESS_BAR_MARKUP =
   '<div role="progressbar" aria-valuenow="9" aria-valuemin="0" aria-valuemax="16" aria-label="Stamped" class="h-1.5 w-full overflow-hidden rounded-radius-pill bg-track"><div class="h-full rounded-radius-pill bg-accent transition-[width]" style="width:56.25%"></div></div>';
 
+/** Use the same Vite plugin, sources and theme as the Admin build, without writing to dist. */
+async function buildStylesheet() {
+  // Vite otherwise sets NODE_ENV to production between loading React and the DOM renderer.
+  process.env.NODE_ENV ??= 'test';
+  const result = await build({
+    logLevel: 'error',
+    build: { write: false, minify: false, cssMinify: false, rolldownOptions: { input: 'src/index.css' } },
+  });
+  assert('output' in result, 'Vite builds one stylesheet bundle');
+  const css = result.output.find((entry) => entry.fileName.endsWith('.css'));
+  assert(css?.type === 'asset' && typeof css.source === 'string', 'the Admin stylesheet was emitted');
+  return postcss.parse(css.source);
+}
+
+function utilitySelector(name: string): string {
+  return `.${name.replace(/[^\w-]/g, '\\$&')}`;
+}
+
 async function main(): Promise<void> {
+  const stylesheet = await buildStylesheet();
+  // Arbitrary values adjacent to a template interpolation can be skipped by Tailwind's scanner.
+  for (const [name, property, value] of [
+    ['pt-[18px]', 'padding-top', '18px'],
+    ['lg:grid-cols-[240px_minmax(0,1fr)]', 'grid-template-columns', '240px minmax(0,1fr)'],
+  ] as const) {
+    let emitted = '';
+    stylesheet.walkRules(utilitySelector(name), (rule) => {
+      rule.walkDecls(property, (declaration) => { emitted = declaration.value.replace(/,\s+/g, ','); });
+    });
+    assert(emitted === value, `Admin CSS includes ${name} (got "${emitted}")`);
+  }
   const { Button, IconButton } = await import('../src/components/ui/Button');
   const { Tooltip } = await import('../src/components/ui/Tooltip');
   const { buttonClasses } = await import('../src/components/ui/button-classes');
@@ -1798,20 +1830,16 @@ async function main(): Promise<void> {
       assert(scroller !== null, 'the scroller wraps its controls');
       const padding = scroller.className.split(' ').filter((name) => name.startsWith('scroll-'));
       assert(scroller.classList.contains('overflow-x-auto') && padding.length === 1, `the scroller keeps the overflow it was given and adds one scroll padding (got "${scroller.className}")`);
-      const { default: postcss } = await import('postcss');
-      const { default: tailwindcss } = await import('tailwindcss');
-      const { default: tailwindConfig } = await import('../tailwind.config');
-      const css = await postcss([
-        tailwindcss({ ...tailwindConfig, content: [{ raw: `<div class="${padding.join(' ')}"></div>`, extension: 'html' }] }),
-      ]).process('@tailwind utilities;', { from: undefined });
-      const sides: Record<string, string> = {};
-      postcss.parse(css.css).walkDecls((declaration) => {
-        sides[declaration.prop] = declaration.value;
+      let spacing = '';
+      let inlinePadding = '';
+      stylesheet.walkDecls('--spacing', (declaration) => { spacing = declaration.value; });
+      stylesheet.walkRules(`.${padding[0]}`, (rule) => {
+        rule.walkDecls('scroll-padding-inline', (declaration) => { inlinePadding = declaration.value; });
       });
-      const px = (value: string | undefined) => (value?.endsWith('rem') ? parseFloat(value) * 16 : parseFloat(value ?? ''));
+      const multiplier = /^calc\(var\(--spacing\) \* ([\d.]+)\)$/.exec(inlinePadding)?.[1];
       assert(
-        px(sides['scroll-padding-left']) >= 6 && px(sides['scroll-padding-right']) >= 6,
-        `the scroll padding is at least 6 px on both sides, for the 3 px ring (got ${JSON.stringify(sides)})`,
+        spacing.endsWith('rem') && parseFloat(spacing) * 16 * Number(multiplier) >= 6,
+        `the scroll padding is at least 6 px on both sides for the 3 px ring (got ${inlinePadding}, --spacing: ${spacing})`,
       );
       await box.unmount();
 
@@ -2755,39 +2783,35 @@ async function main(): Promise<void> {
     const { initialExtractState } = await import('../src/pages/pipeline-extract-state');
     const noop = () => undefined;
 
-    // Inside the control, 2px, in the accent text colour: the card's clip cannot cut it. Forced-colors mode (Windows
-    // High Contrast) drops a shadow, so the control also keeps the outline that mode paints, the transparent one
-    // `outline-none` leaves, moved inside by a negative offset: an outline outside would be clipped with the shadow.
+    // Forced colors suppress shadows. The compensating outline must still point inside the clipped card.
     assert(
       INSET_FOCUS ===
-        'focus-visible:shadow-[inset_0_0_0_2px_var(--accent-fg)] focus-visible:outline-none focus-visible:-outline-offset-2',
-      'the inset focus ring is a 2px inner shadow in the accent text colour and an outline-none outline pulled 2px inside, on :focus-visible',
+        'focus-visible:shadow-[inset_0_0_0_2px_var(--accent-fg)] focus-visible:outline-hidden focus-visible:-outline-offset-2',
+      'the inset focus ring pairs a 2px accent shadow with an outline pulled 2px inside',
     );
 
-    // In the CSS Tailwind generates for it, the negative offset follows outline-none's own `outline-offset: 2px` at
-    // the same specificity, so it wins: the outline paints inside the control, not outside, where the card clips it.
-    const { default: postcss } = await import('postcss');
-    const { default: tailwindcss } = await import('tailwindcss');
-    const { default: tailwindConfig } = await import('../tailwind.config');
-    const generated = await postcss([
-      tailwindcss({ ...tailwindConfig, content: [{ raw: `<div class="${INSET_FOCUS}"></div>`, extension: 'html' }] }),
-    ]).process('@tailwind utilities;', { from: undefined });
+    const focusSelectors = INSET_FOCUS.split(' ').map((name) => `${utilitySelector(name)}:focus-visible`);
     let outline = '';
     let outlineOffset = '';
-    const selectors: string[] = [];
-    postcss.parse(generated.css).walkRules((rule) => {
-      selectors.push(rule.selector);
+    let shadow = '';
+    stylesheet.walkRules((rule) => {
+      if (!focusSelectors.includes(rule.selector)) return;
+      const parent = rule.parent;
+      if (parent?.type === 'atrule' && parent.name === 'media' && parent.params !== '(forced-colors: active)') return;
       rule.walkDecls((declaration) => {
-        if (declaration.prop === 'outline') outline = declaration.value;
+        if (declaration.prop === '--tw-shadow') shadow = declaration.value;
+        if (declaration.prop === 'outline' && parent?.type === 'atrule' && parent.name === 'media') {
+          outline = declaration.value;
+        }
         if (declaration.prop === 'outline-offset') outlineOffset = declaration.value;
       });
     });
+    assert(shadow.includes('inset 0 0 0 2px') && shadow.includes('var(--accent-fg)'), `the emitted inset shadow uses the accent (got "${shadow}")`);
+    assert(/^2px solid (transparent|#0000)$/.test(outline), `forced colors retain a transparent outline (got "${outline}")`);
     assert(
-      selectors.length === 3 && selectors.every((selector) => selector.endsWith(':focus-visible')),
-      `the ring is three rules, all on :focus-visible, which add to one another at the same specificity (got ${selectors.join(' | ')})`,
+      outlineOffset === '-2px' || outlineOffset === 'calc(2px * -1)',
+      `the final outline offset overrides the forced-colors default and sits inside the card (got "${outlineOffset}")`,
     );
-    assert(outline === '2px solid transparent', `the outline is the transparent one forced-colors mode paints (got "${outline}")`);
-    assert(outlineOffset === '-2px', `the last outline-offset, the one that wins, is -2px: the outline sits inside (got "${outlineOffset}")`);
 
     // Its classes are written in focus-classes.ts alone: every other site takes the constant.
     const files = sourceFiles();

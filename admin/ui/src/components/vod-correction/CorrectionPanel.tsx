@@ -33,7 +33,7 @@ const INVALID_FIELD = 'aria-[invalid=true]:border-tone-danger-line aria-[invalid
  * adds, so beside them a page's own lose. A field here is sized by a box around it, which its `w-full` fills, as the
  * other admin pages size a field; its compact padding is `!important`, which wins in any order.
  */
-const TEXT_FIELD = '!px-2 !py-1';
+const TEXT_FIELD = 'px-2! py-1!';
 const TIME_FIELD = `${TEXT_FIELD} font-mono ${INVALID_FIELD}`;
 const TIME_BOX = 'inline-flex w-[5.5rem] shrink-0';
 const TEXT_BOX = 'inline-flex w-40 max-w-full';
