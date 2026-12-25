@@ -42,7 +42,7 @@ function ToastBody({ message, onHide }: ToastBodyProps) {
 
   return (
     <div
-      className={`transition-[opacity,transform] duration-300 ${
+      className={`transition-[opacity,translate] duration-300 ${
         fading ? 'opacity-0 -translate-y-4' : 'opacity-100 translate-y-0'
       }`}
       style={fading ? undefined : { animation: 'toast-in 300ms ease-out' }}

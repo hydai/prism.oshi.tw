@@ -60,7 +60,7 @@ export default function HomePage() {
       <main className="flex-1 min-w-0 flex flex-col">
         {/* Mobile header (below lg) */}
         <header
-          className="lg:hidden flex items-center justify-between px-4 py-4 border-b backdrop-blur-sm bg-surface-glass border-border-token-glass"
+          className="lg:hidden flex items-center justify-between px-4 py-4 border-b backdrop-blur-xs bg-surface-glass border-border-token-glass"
         >
           <div className="flex items-center gap-3">
             <div
@@ -141,7 +141,7 @@ export default function HomePage() {
               placeholder="搜尋 VTuber…"
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
-              className="w-full bg-transparent text-token-sm outline-none placeholder:text-token-tertiary text-token-primary"
+              className="w-full bg-transparent text-token-sm outline-hidden placeholder:text-token-tertiary text-token-primary"
             />
           </div>
           <div className="flex gap-2 overflow-x-auto pb-1">
@@ -202,7 +202,7 @@ function StreamerCard({ streamer }: { streamer: StreamerConfig }) {
   return (
     <Wrapper
       {...linkProps}
-      className="group sm:flex-shrink-0 snap-start rounded-radius-xl overflow-hidden transition-[box-shadow,transform] duration-200 hover:scale-[1.03] hover:shadow-xl bg-surface-frosted border border-border-token-glass"
+      className="group sm:flex-shrink-0 snap-start rounded-radius-xl overflow-hidden transition-[box-shadow,scale] duration-200 hover:scale-[1.03] hover:shadow-xl bg-surface-frosted border border-border-token-glass"
       style={{
         minWidth: '240px',
         textDecoration: 'none',

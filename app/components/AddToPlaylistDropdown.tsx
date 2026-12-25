@@ -52,7 +52,7 @@ export default function AddToPlaylistDropdown({ version, onSuccess }: AddToPlayl
           setShowDropdown(!showDropdown);
           setError('');
         }}
-        className="transition-colors p-1 hover:scale-110 transform hover:text-accent-pink"
+        className="transition-colors p-1 hover:scale-110 hover:text-accent-pink"
         title="加入播放清單"
         data-testid="add-to-playlist-button"
       >
@@ -61,16 +61,16 @@ export default function AddToPlaylistDropdown({ version, onSuccess }: AddToPlayl
 
       {showDropdown && (
         <div
-          className="absolute right-0 mt-2 w-56 backdrop-blur-md border border-[--border-default] rounded-lg shadow-xl z-30 overflow-hidden bg-surface"
+          className="absolute right-0 mt-2 w-56 backdrop-blur-md border border-border-token rounded-lg shadow-xl z-30 overflow-hidden bg-surface"
           data-testid="playlist-dropdown"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="p-2 border-b border-[--border-default]">
-            <p className="text-[--text-tertiary] text-xs">加入播放清單</p>
+          <div className="p-2 border-b border-border-token">
+            <p className="text-token-tertiary text-xs">加入播放清單</p>
           </div>
 
           {playlists.length === 0 ? (
-            <div className="p-4 text-[--text-tertiary] text-sm text-center">
+            <div className="p-4 text-token-tertiary text-sm text-center">
               尚無播放清單
             </div>
           ) : (
@@ -82,11 +82,11 @@ export default function AddToPlaylistDropdown({ version, onSuccess }: AddToPlayl
                     e.stopPropagation();
                     handleAddToPlaylist(playlist.id);
                   }}
-                  className="w-full px-4 py-2 text-left text-[--text-primary] hover:bg-[--bg-accent-pink] transition-colors"
+                  className="w-full px-4 py-2 text-left text-token-primary hover:bg-accent-bg-pink transition-colors"
                   data-testid={`playlist-option-${playlist.id}`}
                 >
                   <div className="font-medium">{playlist.name}</div>
-                  <div className="text-xs text-[--text-tertiary]">{playlist.versions.length} 首歌曲</div>
+                  <div className="text-xs text-token-tertiary">{playlist.versions.length} 首歌曲</div>
                 </button>
               ))}
             </div>

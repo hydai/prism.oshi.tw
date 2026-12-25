@@ -1,8 +1,118 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss" source(none);
+@source "./**/*.{js,ts,jsx,tsx,mdx}";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* Keep the existing status and fallback colors when switching palettes. */
+  --color-slate-600: #475569;
+  --color-green-300: #86efac;
+  --color-green-400: #4ade80;
+  --color-red-50: #fef2f2;
+  --color-red-200: #fecaca;
+  --color-red-300: #fca5a5;
+  --color-red-400: #f87171;
+  --color-red-500: #ef4444;
+  --color-red-600: #dc2626;
+
+  /* === Typography === */
+  --text-token-xs: 10px;
+  --text-token-sm: 11px;
+  --text-token-base: 13px;
+  --text-token-md: 14px;
+  --text-token-lg: 15px;
+  --text-token-xl: 20px;
+  --text-token-2xl: 32px;
+  --text-token-3xl: 48px;
+  --text-token-display: 64px;
+
+  /* === Spacing === */
+  --spacing-token-1: 2px;
+  --spacing-token-2: 4px;
+  --spacing-token-3: 8px;
+  --spacing-token-4: 12px;
+  --spacing-token-5: 16px;
+  --spacing-token-6: 24px;
+  --spacing-token-7: 32px;
+  --spacing-token-8: 40px;
+
+  /* Keep rounded-radius-* separate from Tailwind's built-in rounded-* scale. */
+  --radius-radius-xs: 6px;
+  --radius-radius-sm: 8px;
+  --radius-radius-md: 10px;
+  --radius-radius-lg: 12px;
+  --radius-radius-xl: 16px;
+  --radius-radius-2xl: 20px;
+  --radius-radius-3xl: 24px;
+  --radius-radius-pill: 28px;
+  --radius-radius-circle: 9999px;
+
+  /* === Icon Sizes === */
+  --spacing-icon-sm: 14px;
+  --spacing-icon-md: 16px;
+  --spacing-icon-lg: 20px;
+  --spacing-icon-xl: 28px;
+}
+
+/* StreamerShell sets the palette on body. Resolve these variables where
+   each utility is used so it picks up the current streamer and theme. */
+@theme inline {
+  --font-sans: var(--font-primary), "DM Sans", ui-sans-serif, system-ui, sans-serif;
+
+  --color-accent-pink: var(--accent-pink);
+  --color-accent-pink-dark: var(--accent-pink-dark);
+  --color-accent-pink-light: var(--accent-pink-light);
+  --color-accent-pink-soft: var(--accent-pink-soft);
+  --color-accent-blue: var(--accent-blue);
+  --color-accent-blue-light: var(--accent-blue-light);
+  --color-accent-purple: var(--accent-purple);
+
+  --color-surface: var(--bg-surface);
+  --color-surface-frosted: var(--bg-surface-frosted);
+  --color-surface-glass: var(--bg-surface-glass);
+  --color-surface-muted: var(--bg-surface-muted);
+
+  --color-overlay: var(--bg-overlay);
+
+  --color-page-start: var(--bg-page-start);
+  --color-page-mid: var(--bg-page-mid);
+  --color-page-end: var(--bg-page-end);
+
+  --color-accent-bg-pink: var(--bg-accent-pink);
+  --color-accent-bg-pink-muted: var(--bg-accent-pink-muted);
+  --color-accent-bg-blue: var(--bg-accent-blue);
+  --color-accent-bg-blue-muted: var(--bg-accent-blue-muted);
+
+  --color-token-primary: var(--text-primary);
+  --color-token-secondary: var(--text-secondary);
+  --color-token-tertiary: var(--text-tertiary);
+  --color-token-muted: var(--text-muted);
+  --color-token-on-accent: var(--text-on-accent);
+
+  --color-border-token: var(--border-default);
+  --color-border-token-glass: var(--border-glass);
+  --color-border-token-table: var(--border-table);
+  --color-border-token-accent-pink: var(--border-accent-pink);
+  --color-border-token-accent-blue: var(--border-accent-blue);
+
+  --background-image-accent-gradient: linear-gradient(135deg, var(--accent-pink-light), var(--accent-blue-light));
+  --background-image-accent-gradient-strong: linear-gradient(135deg, var(--accent-pink), var(--accent-blue));
+}
+
+/* Retain the fan site's input and button defaults across the Preflight change. */
+@layer base {
+  button:not(:disabled), [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  input::placeholder, textarea::placeholder {
+    color: #9ca3af;
+  }
+}
 
 :root {
+  --font-primary: var(--font-dm-sans, 'DM Sans'), sans-serif;
+
   /* === Safe Area Insets === */
   --safe-area-top: env(safe-area-inset-top, 0px);
   --safe-area-bottom: env(safe-area-inset-bottom, 0px);
@@ -50,45 +160,6 @@
   --border-table: #E2E8F040;
   --border-accent-pink: #FBCFE8;
   --border-accent-blue: #BFDBFE;
-
-  /* === Typography === */
-  --font-primary: var(--font-dm-sans, 'DM Sans'), sans-serif;
-  --font-size-xs: 10px;
-  --font-size-sm: 11px;
-  --font-size-base: 13px;
-  --font-size-md: 14px;
-  --font-size-lg: 15px;
-  --font-size-xl: 20px;
-  --font-size-2xl: 32px;
-  --font-size-3xl: 48px;
-  --font-size-display: 64px;
-
-  /* === Spacing === */
-  --space-1: 2px;
-  --space-2: 4px;
-  --space-3: 8px;
-  --space-4: 12px;
-  --space-5: 16px;
-  --space-6: 24px;
-  --space-7: 32px;
-  --space-8: 40px;
-
-  /* === Border Radii === */
-  --radius-xs: 6px;
-  --radius-sm: 8px;
-  --radius-md: 10px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
-  --radius-2xl: 20px;
-  --radius-3xl: 24px;
-  --radius-pill: 28px;
-  --radius-circle: 9999px;
-
-  /* === Icon Sizes === */
-  --icon-sm: 14px;
-  --icon-md: 16px;
-  --icon-lg: 20px;
-  --icon-xl: 28px;
 }
 
 /* ===== Dark Mode Overrides ===== */

@@ -59,7 +59,7 @@ export default function PlaylistListView({
                   aria-label={`重新命名「${playlist.name}」`}
                   value={editName}
                   onChange={(event) => onEditNameChange(event.target.value)}
-                  className="flex-1 bg-white/10 text-white px-3 py-1 rounded border border-white/20 focus:outline-none focus:border-accent-pink-light"
+                  className="flex-1 bg-white/10 text-white px-3 py-1 rounded border border-white/20 focus:outline-hidden focus:border-accent-pink-light"
                   autoFocus
                   data-testid="rename-input"
                 />

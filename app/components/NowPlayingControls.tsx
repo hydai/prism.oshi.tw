@@ -29,7 +29,7 @@ export default function NowPlayingControls({ size }: NowPlayingControlsProps) {
       {/* Shuffle */}
       <button
         onClick={toggleShuffle}
-        className={`transition-[color,transform] hover:scale-110 ${shuffleOn ? 'text-accent-pink' : 'text-token-tertiary'}`}
+        className={`transition-[color,scale] hover:scale-110 ${shuffleOn ? 'text-accent-pink' : 'text-token-tertiary'}`}
         aria-label="Shuffle"
         data-testid="np-shuffle-button"
       >
@@ -48,7 +48,7 @@ export default function NowPlayingControls({ size }: NowPlayingControlsProps) {
       {/* Play/Pause — gradient circle */}
       <button
         onClick={togglePlayPause}
-        className="flex items-center justify-center flex-shrink-0 transition-[filter,transform] hover:brightness-110 hover:scale-105 bg-accent-gradient"
+        className="flex items-center justify-center flex-shrink-0 transition-[filter,scale] hover:brightness-110 hover:scale-105 bg-accent-gradient"
         aria-label={isPlaying ? 'Pause' : 'Play'}
         data-testid="np-play-button"
         style={{
@@ -78,7 +78,7 @@ export default function NowPlayingControls({ size }: NowPlayingControlsProps) {
       {/* Repeat */}
       <button
         onClick={toggleRepeat}
-        className={`transition-[color,transform] hover:scale-110 ${repeatMode !== 'off' ? 'text-accent-pink' : 'text-token-tertiary'}`}
+        className={`transition-[color,scale] hover:scale-110 ${repeatMode !== 'off' ? 'text-accent-pink' : 'text-token-tertiary'}`}
         aria-label="Repeat"
         data-testid="np-repeat-button"
       >

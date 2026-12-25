@@ -44,7 +44,7 @@ export default function CreatePlaylistDialog({ onClose, onSuccess }: CreatePlayl
       {/* Backdrop */}
       <button
         type="button"
-        className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50"
+        className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50"
         onClick={onClose}
         aria-label="關閉建立播放清單對話框"
         data-testid="create-playlist-backdrop"
@@ -81,7 +81,7 @@ export default function CreatePlaylistDialog({ onClose, onSuccess }: CreatePlayl
             }}
             onKeyPress={handleKeyPress}
             placeholder="例如: 我的最愛"
-            className="w-full bg-white/10 text-white px-4 py-3 rounded-lg border border-white/20 focus:outline-none focus:border-accent-pink-light placeholder-white/40"
+            className="w-full bg-white/10 text-white px-4 py-3 rounded-lg border border-white/20 focus:outline-hidden focus:border-accent-pink-light placeholder:text-white/40"
             data-testid="playlist-name-input"
           />
           {error && (
@@ -94,7 +94,7 @@ export default function CreatePlaylistDialog({ onClose, onSuccess }: CreatePlayl
         <div className="flex gap-3">
           <button
             onClick={handleCreate}
-            className="flex-1 py-3 bg-gradient-to-r from-accent-pink to-accent-blue hover:from-accent-pink-dark hover:to-accent-blue text-white rounded-lg font-medium"
+            className="flex-1 py-3 bg-linear-to-r/srgb from-accent-pink to-accent-blue hover:from-accent-pink-dark hover:to-accent-blue text-white rounded-lg font-medium"
             data-testid="confirm-create-button"
           >
             建立

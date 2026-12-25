@@ -115,7 +115,7 @@ export default function BottomSheet({
       {/* Backdrop */}
       <button
         type="button"
-        className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40"
+        className="fixed inset-0 bg-black/50 backdrop-blur-xs z-40"
         onClick={onClose}
         aria-label={`關閉${title}`}
         data-testid={testId ? `${testId}-backdrop` : undefined}

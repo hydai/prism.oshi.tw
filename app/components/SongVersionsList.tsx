@@ -55,7 +55,7 @@ export default function SongVersionsList({
               }}
               disabled={unavailableVideoIds.has(performance.videoId)}
               data-testid="play-button"
-              className={`w-8 h-8 rounded-full text-white flex items-center justify-center opacity-0 group-hover/version:opacity-100 transition-[opacity,transform] flex-shrink-0 ${
+              className={`w-8 h-8 rounded-full text-white flex items-center justify-center opacity-0 group-hover/version:opacity-100 transition-[opacity,scale] flex-shrink-0 ${
                 unavailableVideoIds.has(performance.videoId)
                   ? 'cursor-not-allowed'
                   : 'hover:scale-110 bg-accent-gradient'
@@ -123,7 +123,7 @@ export default function SongVersionsList({
           >
             <button
               onClick={() => onToggleLike(trackFromPerformance(song, performance, streamerSlug))}
-              className={`transition-[color,opacity,transform] transform hover:scale-110 bg-surface p-token-2 rounded-radius-circle ${isLiked(performance.id) ? 'text-accent-pink' : 'text-token-secondary opacity-0 group-hover/version:opacity-100'}`}
+              className={`transition-[color,opacity,scale] hover:scale-110 bg-surface p-token-2 rounded-radius-circle ${isLiked(performance.id) ? 'text-accent-pink' : 'text-token-secondary opacity-0 group-hover/version:opacity-100'}`}
               style={{
                 boxShadow: '0 1px 4px rgba(0,0,0,0.1)',
               }}
@@ -134,7 +134,7 @@ export default function SongVersionsList({
             </button>
             <button
               onClick={() => onAddToQueue(trackFromPerformance(song, performance, streamerSlug))}
-              className="opacity-0 group-hover/version:opacity-100 transition-[opacity,transform,color] transform hover:scale-110 text-token-secondary hover:text-accent-pink bg-surface p-token-2 rounded-radius-circle"
+              className="opacity-0 group-hover/version:opacity-100 transition-[opacity,scale,color] hover:scale-110 text-token-secondary hover:text-accent-pink bg-surface p-token-2 rounded-radius-circle"
               style={{
                 boxShadow: '0 1px 4px rgba(0,0,0,0.1)',
               }}

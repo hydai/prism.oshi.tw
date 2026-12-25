@@ -73,10 +73,10 @@ function TimelineRowInner({ song, index, isCurrentlyPlaying, isUnavailable, isLi
           }}
           disabled={isUnavailable}
           data-testid="play-button"
-          className={`hidden lg:flex absolute inset-0 items-center justify-center opacity-0 group-hover:opacity-100 transition-[color,opacity,transform] ${
+          className={`hidden lg:flex absolute inset-0 items-center justify-center opacity-0 group-hover:opacity-100 transition-[color,opacity,scale] ${
             isUnavailable
               ? 'cursor-not-allowed text-token-muted'
-              : 'transform hover:scale-110 text-accent-pink'
+              : 'hover:scale-110 text-accent-pink'
           }`}
         >
           <Play className="w-4 h-4 fill-current" />
@@ -150,7 +150,7 @@ function TimelineRowInner({ song, index, isCurrentlyPlaying, isUnavailable, isLi
       >
         <button
           onClick={() => onToggleLike(trackFromFlattenedSong(song, streamerSlug))}
-          className={`transition-[color,opacity,transform] transform hover:scale-110 bg-surface p-token-2 rounded-radius-circle ${isLiked ? 'text-accent-pink' : 'text-token-secondary lg:opacity-0 lg:group-hover:opacity-100'}`}
+          className={`transition-[color,opacity,scale] hover:scale-110 bg-surface p-token-2 rounded-radius-circle ${isLiked ? 'text-accent-pink' : 'text-token-secondary lg:opacity-0 lg:group-hover:opacity-100'}`}
           style={{
             boxShadow: '0 1px 4px rgba(0,0,0,0.1)',
           }}
@@ -161,7 +161,7 @@ function TimelineRowInner({ song, index, isCurrentlyPlaying, isUnavailable, isLi
         </button>
         <button
           onClick={() => onAddToQueue(trackFromFlattenedSong(song, streamerSlug))}
-          className="lg:opacity-0 lg:group-hover:opacity-100 transition-[opacity,transform,color] transform hover:scale-110 text-token-secondary hover:text-accent-pink bg-surface p-token-2 rounded-radius-circle"
+          className="lg:opacity-0 lg:group-hover:opacity-100 transition-[opacity,scale,color] hover:scale-110 text-token-secondary hover:text-accent-pink bg-surface p-token-2 rounded-radius-circle"
           style={{
             boxShadow: '0 1px 4px rgba(0,0,0,0.1)',
           }}

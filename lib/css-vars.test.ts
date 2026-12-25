@@ -7,12 +7,12 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (relativePath: string): string => readFileSync(resolve(repoRoot, relativePath), 'utf8');
 
 /**
- * Guard: every `var(--name)` referenced anywhere under app/** or in
- * tailwind.config.ts must resolve to a CSS custom property that is actually
+ * Guard: every `var(--name)` referenced anywhere under app/**, including
+ * Tailwind's inline theme, must resolve to a CSS custom property that is actually
  * defined somewhere. A name counts as defined if:
  *
  *   1. app/globals.css declares it — `--name: value;`, in the light (:root)
- *      or dark (html.dark) block.
+ *      or dark (html.dark) block, or in the Tailwind theme.
  *   2. StreamerShell.tsx injects it onto document.body at runtime from the
  *      per-streamer registry theme — light via lib/theme-utils.ts's
  *      themeToCSS(), dark via its deriveDarkTheme(). Both are parsed straight
@@ -26,10 +26,8 @@ const read = (relativePath: string): string => readFileSync(resolve(repoRoot, re
  * either mistyped, or the definition it depended on was removed/renamed.
  * This is what pins F1 forever — `var(--border-accent)` in app/page.tsx and
  * app/components/HomeSidebar.tsx matched none of the three, so those eight
- * borders never rendered. F1's fix moved that reference into
- * tailwind.config.ts's `border-border-token` utility (`var(--border-default)`),
- * which is why that file is scanned too — a guard that stopped at app/**
- * would have gone blind to the exact class of bug it was written to pin.
+ * borders never rendered. The `border-border-token` utility now resolves
+ * through `--color-border-token` to `var(--border-default)` in globals.css.
  */
 
 function namesFrom(relativePath: string, pattern: RegExp): Set<string> {
@@ -68,15 +66,10 @@ const appDir = resolve(repoRoot, 'app');
 const appFiles = walk(appDir);
 assert.ok(appFiles.length > 50, `expected many files under app/, found ${appFiles.length}`);
 
-// tailwind.config.ts is scanned alongside app/**: it is where a Tailwind
-// utility (e.g. border-border-token) resolves to a var(--name) reference of
-// its own, outside app/** entirely — see the guard comment above.
-const scannedFiles = [...appFiles, resolve(repoRoot, 'tailwind.config.ts')];
-
 const VAR_REFERENCE = /var\((--[a-zA-Z0-9-]+)/g;
 const missing: Array<{ file: string; name: string }> = [];
 
-for (const file of scannedFiles) {
+for (const file of appFiles) {
   const src = readFileSync(file, 'utf8');
   for (const match of src.matchAll(VAR_REFERENCE)) {
     const name = match[1];
@@ -89,11 +82,11 @@ for (const file of scannedFiles) {
 assert.deepEqual(
   missing,
   [],
-  `var(--name) reference(s) under app/** and tailwind.config.ts with no matching definition:\n${missing
+  `var(--name) reference(s) under app/** with no matching definition:\n${missing
     .map((m) => `  ${m.name}  (${m.file})`)
     .join('\n')}`,
 );
 
 console.log(
-  `css-vars guard: ${scannedFiles.length} files scanned under app/ + tailwind.config.ts, ${definedNames.size} defined var names, 0 unresolved references`,
+  `css-vars guard: ${appFiles.length} files scanned under app/, ${definedNames.size} defined var names, 0 unresolved references`,
 );

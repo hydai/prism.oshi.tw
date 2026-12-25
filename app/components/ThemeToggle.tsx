@@ -48,7 +48,7 @@ export default function ThemeToggle() {
     <button
       onClick={toggleTheme}
       aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
-      className="transition-[background-color,border-color,color,transform] hover:scale-110 flex-shrink-0 rounded-radius-circle bg-surface-muted text-token-secondary border border-border-token-glass"
+      className="transition-[background-color,border-color,color,scale] hover:scale-110 flex-shrink-0 rounded-radius-circle bg-surface-muted text-token-secondary border border-border-token-glass"
       style={{
         width: 32,
         height: 32,
