@@ -9,18 +9,15 @@ interface AlbumArtProps {
 // Pure placeholder: the archive has no artwork data (the metadata pipeline was
 // removed), so there is no image branch and no per-row state.
 export default function AlbumArt({ alt, size, borderRadius }: AlbumArtProps) {
-  const radius = borderRadius != null
-    ? (typeof borderRadius === 'number' ? `${borderRadius}px` : borderRadius)
-    : 'var(--radius-sm)';
   const iconSize = Math.round(size * 0.45);
 
   return (
     <div
-      className="bg-accent-gradient"
+      className="bg-accent-gradient rounded-radius-sm"
       style={{
         width: `${size}px`,
         height: `${size}px`,
-        borderRadius: radius,
+        borderRadius,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',

@@ -26,7 +26,7 @@ function TimelineRowInner({ song, index, isCurrentlyPlaying, isUnavailable, isLi
   return (
     <div
       data-testid="performance-row"
-      className="group hover-row grid grid-cols-[32px_40px_1fr_60px] lg:grid-cols-[32px_40px_2fr_2fr_100px_60px] gap-0 items-center transition-colors cursor-default rounded-radius-lg py-token-3 px-token-4"
+      className="group hover-row timeline-grid gap-0 items-center transition-colors cursor-default rounded-radius-lg py-token-3 px-token-4"
       style={{
         background: isCurrentlyPlaying
           ? '#FCE7F320'
@@ -57,9 +57,9 @@ function TimelineRowInner({ song, index, isCurrentlyPlaying, isUnavailable, isLi
             }}
           />
         )}
-        {/* Desktop: number that fades on hover, replaced by play button */}
+        {/* Only show the row number when the play button is hidden */}
         <span
-          className="hidden lg:block group-hover:opacity-0 transition-opacity font-mono text-sm select-none text-token-tertiary"
+          className="hidden lg:block opacity-0 row-idle:opacity-100 transition-opacity font-mono text-sm select-none text-token-tertiary"
         >
           {index + 1}
         </span>
@@ -73,10 +73,10 @@ function TimelineRowInner({ song, index, isCurrentlyPlaying, isUnavailable, isLi
           }}
           disabled={isUnavailable}
           data-testid="play-button"
-          className={`hidden lg:flex absolute inset-0 items-center justify-center opacity-0 group-hover:opacity-100 transition-[color,opacity,transform] ${
+          className={`hidden lg:flex absolute inset-0 items-center justify-center row-idle:opacity-0 transition-[color,opacity,scale] ${
             isUnavailable
               ? 'cursor-not-allowed text-token-muted'
-              : 'transform hover:scale-110 text-accent-pink'
+              : 'hover:scale-110 text-accent-pink'
           }`}
         >
           <Play className="w-4 h-4 fill-current" />
@@ -146,11 +146,11 @@ function TimelineRowInner({ song, index, isCurrentlyPlaying, isUnavailable, isLi
 
       {/* Duration / Actions column */}
       <div
-        className="flex items-center justify-end gap-1.5 text-token-secondary"
+        className="relative flex items-center justify-end gap-1.5 text-token-secondary"
       >
         <button
           onClick={() => onToggleLike(trackFromFlattenedSong(song, streamerSlug))}
-          className={`transition-[color,opacity,transform] transform hover:scale-110 bg-surface p-token-2 rounded-radius-circle ${isLiked ? 'text-accent-pink' : 'text-token-secondary lg:opacity-0 lg:group-hover:opacity-100'}`}
+          className={`transition-[color,opacity,scale] hover:scale-110 bg-surface p-token-2 rounded-radius-circle ${isLiked ? 'text-accent-pink' : 'text-token-secondary lg:row-idle:opacity-0'}`}
           style={{
             boxShadow: '0 1px 4px rgba(0,0,0,0.1)',
           }}
@@ -161,7 +161,7 @@ function TimelineRowInner({ song, index, isCurrentlyPlaying, isUnavailable, isLi
         </button>
         <button
           onClick={() => onAddToQueue(trackFromFlattenedSong(song, streamerSlug))}
-          className="lg:opacity-0 lg:group-hover:opacity-100 transition-[opacity,transform,color] transform hover:scale-110 text-token-secondary hover:text-accent-pink bg-surface p-token-2 rounded-radius-circle"
+          className="lg:row-idle:opacity-0 transition-[opacity,scale,color] hover:scale-110 text-token-secondary hover:text-accent-pink bg-surface p-token-2 rounded-radius-circle"
           style={{
             boxShadow: '0 1px 4px rgba(0,0,0,0.1)',
           }}
@@ -171,7 +171,7 @@ function TimelineRowInner({ song, index, isCurrentlyPlaying, isUnavailable, isLi
           <Plus className="w-4 h-4" />
         </button>
         <div
-          className="lg:opacity-0 lg:group-hover:opacity-100 transition-opacity bg-surface p-token-2 rounded-radius-circle text-token-secondary"
+          className="lg:row-idle:opacity-0 transition-opacity bg-surface p-token-2 rounded-radius-circle text-token-secondary"
           style={{
             boxShadow: '0 1px 4px rgba(0,0,0,0.1)',
           }}
@@ -184,7 +184,7 @@ function TimelineRowInner({ song, index, isCurrentlyPlaying, isUnavailable, isLi
         <YouTubeWatchLink
           videoId={song.videoId}
           timestamp={song.timestamp}
-          revealClassName="lg:opacity-0 lg:group-hover:opacity-100"
+          revealClassName="lg:row-idle:opacity-0"
         />
         <span
           className="font-mono text-right text-token-sm text-token-secondary"

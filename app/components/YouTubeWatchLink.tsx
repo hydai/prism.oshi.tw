@@ -14,7 +14,7 @@ export default function YouTubeWatchLink({ videoId, timestamp, revealClassName =
       href={youtubeWatchUrl(videoId, timestamp)}
       target="_blank"
       rel="noopener noreferrer"
-      className={`${revealClassName} transition-[opacity,transform] transform hover:scale-110 text-token-secondary hover:text-[#FF0000] bg-surface p-token-2 rounded-radius-circle`.trim()}
+      className={`${revealClassName} transition-[opacity,scale] hover:scale-110 text-token-secondary hover:text-[#FF0000] bg-surface p-token-2 rounded-radius-circle`.trim()}
       style={{
         boxShadow: '0 1px 4px rgba(0,0,0,0.1)',
         display: 'flex',

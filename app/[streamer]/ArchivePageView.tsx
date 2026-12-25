@@ -128,7 +128,7 @@ function ArchiveSidebar() {
                   />
                 </div>
               }
-              inputClassName="w-full font-medium py-2.5 pl-9 pr-4 outline-none transition-colors text-base bg-surface-glass border border-border-token-glass rounded-radius-pill text-token-primary"
+              inputClassName="w-full font-medium py-2.5 pl-9 pr-4 outline-hidden transition-colors text-base bg-surface-glass border border-border-token-glass rounded-radius-pill text-token-primary"
               inputStyle={{
                 backdropFilter: 'blur(8px)',
               }}
@@ -164,7 +164,7 @@ function ArchiveSidebar() {
               id="artist-filter"
               value={selectedArtist ?? ''}
               onChange={(e) => setSelectedArtist(e.target.value || null)}
-              className="w-full font-medium py-2 px-3 outline-none appearance-none text-sm cursor-pointer transition-colors bg-surface-glass border border-border-token-glass rounded-radius-lg text-token-secondary"
+              className="w-full font-medium py-2 px-3 outline-hidden appearance-none text-sm cursor-pointer transition-colors bg-surface-glass border border-border-token-glass rounded-radius-lg text-token-secondary"
               data-testid="artist-filter"
             >
               <option value="">全部歌手</option>
@@ -851,7 +851,7 @@ function TimelineSongList({
     <>
       {/* SongTableHeader */}
       <div
-        className="grid grid-cols-[32px_40px_1fr_60px] lg:grid-cols-[32px_40px_2fr_2fr_100px_60px] gap-0 px-3 py-2 sticky top-[60px] lg:top-[88px] z-10 border-b border-b-border-token-table bg-surface-frosted backdrop-blur-[12px]"
+        className="timeline-grid gap-0 px-3 py-2 sticky top-[60px] lg:top-[88px] z-10 border-b border-b-border-token-table bg-surface-frosted backdrop-blur-[12px]"
       >
         <div
           className="flex items-center justify-center text-center font-bold uppercase tracking-wider text-token-tertiary text-token-xs"
@@ -905,7 +905,7 @@ function TimelineSongList({
                   key={`${song.id}-${song.performanceId}`}
                   data-index={virtualItem.index}
                   ref={rows.measureElement}
-                  className="hover:z-10 focus-within:z-10"
+                  className="hover:z-10 focus-within:z-10 has-aria-expanded:z-10"
                   style={{
                     position: 'absolute',
                     top: 0,
@@ -975,7 +975,7 @@ function GroupedSongList({
                 key={song.id}
                 data-index={virtualItem.index}
                 ref={groupedRows.measureElement}
-                className="hover:z-10 focus-within:z-10"
+                className="hover:z-10 focus-within:z-10 has-aria-expanded:z-10"
                 style={{
                   position: 'absolute',
                   top: 0,
@@ -1044,7 +1044,7 @@ function MobileSearchTab() {
                     className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-token-tertiary"
                   />
                 }
-                inputClassName="w-full py-3 pl-10 pr-4 text-base outline-none bg-surface-glass border border-border-token-glass rounded-radius-pill text-token-primary"
+                inputClassName="w-full py-3 pl-10 pr-4 text-base outline-hidden bg-surface-glass border border-border-token-glass rounded-radius-pill text-token-primary"
                 inputStyle={{
                   backdropFilter: 'blur(8px)',
                 }}
@@ -1060,7 +1060,7 @@ function MobileSearchTab() {
                   id="mobile-artist-filter"
                   value={selectedArtist ?? ''}
                   onChange={(e) => setSelectedArtist(e.target.value || null)}
-                  className="w-full font-medium py-2 px-3 outline-none appearance-none text-sm cursor-pointer bg-surface-glass border border-border-token-glass rounded-radius-lg text-token-secondary"
+                  className="w-full font-medium py-2 px-3 outline-hidden appearance-none text-sm cursor-pointer bg-surface-glass border border-border-token-glass rounded-radius-lg text-token-secondary"
                   data-testid="mobile-artist-filter"
                 >
                   <option value="">全部歌手</option>

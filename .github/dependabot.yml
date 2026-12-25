@@ -19,8 +19,8 @@ updates:
   # Upgrade eslint and @eslint/js majors together. Recheck the plugin peer overrides
   # in the root and admin/ui manifests before moving beyond ESLint 10.
 
-  # The fan site and admin UI stay on Tailwind 3.4 by design (v4 rewrites the token
-  # layer), so Tailwind majors are ignored here and only here.
+  # Review Tailwind majors manually for the fan site (v4 with @tailwindcss/postcss)
+  # and Admin UI (v3.4). The two apps have independent themes.
   - package-ecosystem: npm
     directories:
       - /

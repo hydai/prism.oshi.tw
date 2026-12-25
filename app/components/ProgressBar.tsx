@@ -144,10 +144,9 @@ export default function ProgressBar({
       />
       {/* Scrubber dot — always visible on touch devices, hover-only on desktop */}
       <div
-        className="absolute top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 coarse-pointer:opacity-100 transition-opacity bg-surface"
+        className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 coarse-pointer:opacity-100 transition-opacity bg-surface"
         style={{
           left: `${clamped}%`,
-          transform: 'translate(-50%, -50%)',
           width: `${height * 3}px`,
           height: `${height * 3}px`,
           borderRadius: '50%',

@@ -60,7 +60,7 @@ export default function SidebarNav({
 
   return (
     <aside
-      className="w-64 flex flex-col flex-shrink-0 hidden lg:flex shadow-sm z-20 overflow-hidden bg-surface-frosted backdrop-blur-[12px] border-r border-r-border-token-glass"
+      className="w-64 flex flex-col flex-shrink-0 hidden lg:flex shadow-xs z-20 overflow-hidden bg-surface-frosted backdrop-blur-[12px] border-r border-r-border-token-glass"
     >
       {/* ── 1. Logo Area ── */}
       <div className="px-5 py-5 flex items-center gap-3 flex-shrink-0">

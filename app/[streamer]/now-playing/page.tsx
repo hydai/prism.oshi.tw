@@ -174,7 +174,7 @@ export default function NowPlayingPage() {
               </span>
               <button
                 onClick={toggleCurrentLike}
-                className={`transition-[color,transform] transform hover:scale-110 ${liked ? 'text-accent-pink' : 'text-token-tertiary'}`}
+                className={`transition-[color,scale] hover:scale-110 ${liked ? 'text-accent-pink' : 'text-token-tertiary'}`}
                 aria-label={liked ? '取消喜愛' : '喜愛'}
                 data-testid="np-like-button"
                 style={{ padding: '4px' }}
@@ -244,7 +244,7 @@ export default function NowPlayingPage() {
             </span>
             <button
               onClick={toggleCurrentLike}
-              className={`transition-[color,transform] transform hover:scale-110 ${liked ? 'text-accent-pink' : 'text-token-tertiary'}`}
+              className={`transition-[color,scale] hover:scale-110 ${liked ? 'text-accent-pink' : 'text-token-tertiary'}`}
               aria-label={liked ? '取消喜愛' : '喜愛'}
               data-testid="np-like-button-desktop"
               style={{ padding: '4px' }}

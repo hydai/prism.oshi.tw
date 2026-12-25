@@ -64,7 +64,7 @@ export default function HomeSidebar({
             placeholder="搜尋 VTuber…"
             value={searchText}
             onChange={(event) => onSearchChange(event.target.value)}
-            className="w-full bg-transparent text-token-sm outline-none placeholder:text-token-tertiary text-token-primary"
+            className="w-full bg-transparent text-token-sm outline-hidden placeholder:text-token-tertiary text-token-primary"
           />
         </div>
       </div>

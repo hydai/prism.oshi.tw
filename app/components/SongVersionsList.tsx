@@ -39,7 +39,7 @@ export default function SongVersionsList({
         <div
           key={performance.id}
           data-testid="version-row"
-          className="group/version hover-row grid grid-cols-[1fr_60px] lg:grid-cols-[32px_1fr_140px_60px] gap-0 items-center transition-colors rounded-radius-lg py-token-3 px-token-4"
+          className="group hover-row grid grid-cols-1 gap-y-1 sm:grid-cols-[1fr_auto] lg:grid-cols-[32px_1fr_140px_60px] items-center transition-colors rounded-radius-lg py-token-3 px-token-4"
         >
           <div
             className="hidden lg:flex items-center justify-center"
@@ -55,7 +55,7 @@ export default function SongVersionsList({
               }}
               disabled={unavailableVideoIds.has(performance.videoId)}
               data-testid="play-button"
-              className={`w-8 h-8 rounded-full text-white flex items-center justify-center opacity-0 group-hover/version:opacity-100 transition-[opacity,transform] flex-shrink-0 ${
+              className={`w-8 h-8 rounded-full text-white flex items-center justify-center row-idle:opacity-0 transition-[opacity,scale] flex-shrink-0 ${
                 unavailableVideoIds.has(performance.videoId)
                   ? 'cursor-not-allowed'
                   : 'hover:scale-110 bg-accent-gradient'
@@ -119,11 +119,11 @@ export default function SongVersionsList({
           />
 
           <div
-            className="flex items-center justify-end gap-1.5 text-token-secondary"
+            className="relative flex items-center justify-end gap-1.5 text-token-secondary"
           >
             <button
               onClick={() => onToggleLike(trackFromPerformance(song, performance, streamerSlug))}
-              className={`transition-[color,opacity,transform] transform hover:scale-110 bg-surface p-token-2 rounded-radius-circle ${isLiked(performance.id) ? 'text-accent-pink' : 'text-token-secondary opacity-0 group-hover/version:opacity-100'}`}
+              className={`transition-[color,opacity,scale] hover:scale-110 bg-surface p-token-2 rounded-radius-circle ${isLiked(performance.id) ? 'text-accent-pink' : 'text-token-secondary row-idle:opacity-0'}`}
               style={{
                 boxShadow: '0 1px 4px rgba(0,0,0,0.1)',
               }}
@@ -134,7 +134,7 @@ export default function SongVersionsList({
             </button>
             <button
               onClick={() => onAddToQueue(trackFromPerformance(song, performance, streamerSlug))}
-              className="opacity-0 group-hover/version:opacity-100 transition-[opacity,transform,color] transform hover:scale-110 text-token-secondary hover:text-accent-pink bg-surface p-token-2 rounded-radius-circle"
+              className="row-idle:opacity-0 transition-[opacity,scale,color] hover:scale-110 text-token-secondary hover:text-accent-pink bg-surface p-token-2 rounded-radius-circle"
               style={{
                 boxShadow: '0 1px 4px rgba(0,0,0,0.1)',
               }}
@@ -144,7 +144,7 @@ export default function SongVersionsList({
               <Plus className="w-4 h-4" />
             </button>
             <div
-              className="opacity-0 group-hover/version:opacity-100 transition-opacity bg-surface p-token-2 rounded-radius-circle text-token-secondary"
+              className="row-idle:opacity-0 transition-opacity bg-surface p-token-2 rounded-radius-circle text-token-secondary"
               style={{
                 boxShadow: '0 1px 4px rgba(0,0,0,0.1)',
               }}
@@ -157,7 +157,7 @@ export default function SongVersionsList({
             <YouTubeWatchLink
               videoId={performance.videoId}
               timestamp={performance.timestamp}
-              revealClassName="opacity-0 group-hover/version:opacity-100"
+              revealClassName="row-idle:opacity-0"
             />
             <span
               className="font-mono text-right text-token-sm text-token-secondary"

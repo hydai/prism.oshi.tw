@@ -86,7 +86,7 @@ export default function NowPlayingModal() {
             <p className="text-lg text-token-secondary">{currentTrack.originalArtist}</p>
             <button
               onClick={toggleCurrentLike}
-              className={`mt-3 transition-[color,transform] transform hover:scale-110 ${liked ? 'text-accent-pink' : 'text-token-tertiary'}`}
+              className={`mt-3 transition-[color,scale] hover:scale-110 ${liked ? 'text-accent-pink' : 'text-token-tertiary'}`}
               aria-label={liked ? '取消喜愛' : '喜愛'}
               data-testid="modal-like-button"
             >
@@ -112,7 +112,7 @@ export default function NowPlayingModal() {
           <div className="flex items-center justify-center gap-6 mt-8">
             <button
               onClick={toggleShuffle}
-              className={`transition-[color,transform] transform hover:scale-110 ${shuffleOn ? 'text-accent-pink' : ''}`}
+              className={`transition-[color,scale] hover:scale-110 ${shuffleOn ? 'text-accent-pink' : ''}`}
               aria-label="Shuffle"
               data-testid="modal-shuffle-button"
             >
@@ -121,7 +121,7 @@ export default function NowPlayingModal() {
 
             <button
               onClick={previous}
-              className="transition-transform transform hover:scale-110 text-token-tertiary"
+              className="transition-transform hover:scale-110 text-token-tertiary"
               aria-label="Previous"
             >
               <SkipBack className="w-8 h-8" />
@@ -129,7 +129,7 @@ export default function NowPlayingModal() {
 
             <button
               onClick={togglePlayPause}
-              className="w-16 h-16 rounded-full bg-accent-gradient text-white flex items-center justify-center shadow-2xl hover:brightness-110 transform hover:scale-105 transition-[filter,transform]"
+              className="w-16 h-16 rounded-full bg-accent-gradient text-white flex items-center justify-center shadow-2xl hover:brightness-110 hover:scale-105 transition-[filter,scale]"
               aria-label={isPlaying ? 'Pause' : 'Play'}
             >
               {isPlaying ? (
@@ -141,7 +141,7 @@ export default function NowPlayingModal() {
 
             <button
               onClick={next}
-              className="transition-transform transform hover:scale-110 text-token-tertiary"
+              className="transition-transform hover:scale-110 text-token-tertiary"
               aria-label="Next"
             >
               <SkipForward className="w-8 h-8" />
@@ -149,7 +149,7 @@ export default function NowPlayingModal() {
 
             <button
               onClick={toggleRepeat}
-              className={`transition-[color,transform] transform hover:scale-110 ${repeatMode !== 'off' ? 'text-accent-pink' : ''}`}
+              className={`transition-[color,scale] hover:scale-110 ${repeatMode !== 'off' ? 'text-accent-pink' : ''}`}
               aria-label="Repeat"
               data-testid="modal-repeat-button"
             >

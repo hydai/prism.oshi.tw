@@ -30,7 +30,7 @@ function SongCardInner({ song, isExpanded, onToggleExpand, onPlay, onAddToQueue,
   return (
     <div
       data-testid="song-card"
-      className="overflow-hidden transition-colors bg-surface-glass border border-border-token-glass rounded-radius-xl"
+      className="transition-colors bg-surface-glass border border-border-token-glass rounded-radius-xl"
       style={{
         backdropFilter: 'blur(8px)',
         WebkitBackdropFilter: 'blur(8px)',
@@ -39,7 +39,7 @@ function SongCardInner({ song, isExpanded, onToggleExpand, onPlay, onAddToQueue,
       {/* Song Header - Clickable */}
       <button
         onClick={() => onToggleExpand(song.id)}
-        className="w-full flex items-center justify-between transition-colors group hover-row py-token-5 px-token-6"
+        className="w-full flex items-center justify-between overflow-hidden rounded-[inherit] transition-colors group hover-row py-token-5 px-token-6"
       >
         <div className="flex items-start gap-4 flex-1 text-left">
           <div
