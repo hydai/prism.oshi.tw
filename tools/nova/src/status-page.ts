@@ -60,7 +60,7 @@ interface VodRow {
   videoId: string;
   title: string;
   date: string;
-  songs: number;
+  songs: number | null;
   submittedAt: string | null;
   reviewedAt: string | null;
   /** The reviewer's note on a rejected submission, '' for none. */
@@ -106,7 +106,7 @@ const vodKey = (slug: string, videoId: string): string => `${slug}::${videoId}`;
  * stands for, newest stream first. Where the database lets a column be NULL, whatever its type
  * says, the row reads it as empty: one odd row must not cost everyone the page.
  */
-function vodRowsOf(submissions: VodSubmissionSummary[], adminStreams: AdminStreamSummary[]): VodRow[] {
+function vodRowsOf(submissions: VodSubmissionSummary[], adminStreams: readonly AdminStreamSummary[]): VodRow[] {
   // Only an approved stream is public; listAdminStreams loads no other, and none other shows here.
   const archived = adminStreams.filter((stream) => stream.status === 'approved');
   const archivedByKey = new Map(archived.map((stream) => [vodKey(stream.streamer_id, stream.video_id), stream]));
@@ -223,7 +223,7 @@ function vodRowHtml(row: VodRow, name: string, avatarUrl: string): string {
     ['status', row.status],
     ['vtuber', row.slug],
     ['video', row.videoId],
-    ['songs', String(row.songs)],
+    ['songs', row.songs === null ? null : String(row.songs)],
     ['submitted', submitted],
     ['reviewed', reviewed],
   ]);
@@ -236,7 +236,7 @@ function vodRowHtml(row: VodRow, name: string, avatarUrl: string): string {
   const waiting = !correction && row.status === 'approved';
   return `<tr role="row"${attributes}>
         ${nameCell(avatarHtml(name, avatarUrl, row.slug || (row.id ?? '')), row.title, facts)}
-        <td role="cell" class="cell-songs mono">${row.songs}</td>
+        <td role="cell" class="cell-songs mono">${row.songs ?? '—'}</td>
         ${statusCell(pillsHtml(row.status, correction), waiting, row.reason)}
         ${timeCell(submitted, 'submitted')}
         ${timeCell(reviewed, 'reviewed')}
@@ -507,7 +507,7 @@ const PAGE_CSS = `
 export function renderStatusPage(
   submissions: SubmissionSummary[],
   vodSubmissions: VodSubmissionSummary[],
-  adminStreams: AdminStreamSummary[],
+  adminStreams: readonly AdminStreamSummary[],
   filters: { vtuber: VtuberFilter; vod: VodFilter },
   nonce: string,
   origins: ToolOrigins,

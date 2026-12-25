@@ -66,8 +66,8 @@ const VODS: VodSubmissionSummary[] = [
 
 /** The archived VODs: the one vod-0123abcd stands for, and one that no submission stands for. */
 const STREAMS: AdminStreamSummary[] = [
-  { id: 'adm-1', streamer_id: 'gabu', video_id: CDEF, title: '挑戰只唱三個字的歌', date: '2026-12-08', status: 'approved', created_at: '2026-12-09T00:00:00.000Z', song_count: 11 },
-  { id: 'adm-2', streamer_id: 'seki', video_id: ARCHIVED_ONLY, title: '只有收錄的歌回', date: '2026-04-26', status: 'approved', created_at: '2026-04-27T00:00:00.000Z', song_count: 7 },
+  { id: 'adm-1', streamer_id: 'gabu', video_id: CDEF, title: '挑戰只唱三個字的歌', date: '2026-12-08', status: 'approved', song_count: 11 },
+  { id: 'adm-2', streamer_id: 'seki', video_id: ARCHIVED_ONLY, title: '只有收錄的歌回', date: '2026-04-26', status: 'approved', song_count: 7 },
 ];
 
 interface Fixture {

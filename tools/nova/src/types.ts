@@ -127,7 +127,8 @@ export interface VodSubmissionSummary {
   reviewer_note: string;
   /** As stored (migration 0015). The page reads it through publicVodKind, never directly. */
   kind: VodSubmissionKind;
-  song_count: number;
+  /** Null only when the matching archived stream supplies the displayed count. */
+  song_count: number | null;
 }
 
 // --- Admin DB types ---
@@ -141,7 +142,6 @@ export interface AdminStreamSummary {
   title: string;
   date: string;
   status: AdminStreamStatus;
-  created_at: string;
   song_count: number;
 }
 

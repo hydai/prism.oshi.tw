@@ -1039,6 +1039,44 @@ async function testBaseNeverInListQueries() {
   }
 }
 
+async function testStatusOnlySkipsCountsProvidedByTheArchive() {
+  const f = fixture();
+  const streams = await listAdminStreams(f.adminDb.binding);
+  for (const [id, slug, video, status] of [
+    ['new', 'mizuki', 'vidPUB00001', 'approved'],
+    ['fix', 'mizuki', 'vidPUB00001', 'approved'],
+    ['pending', 'mizuki', 'vidPUB00001', 'pending'],
+    ['rejected', 'mizuki', 'vidPUB00001', 'rejected'],
+    ['waiting', 'mizuki', 'vidPIPE0001', 'approved'],
+    ['other', 'alice', 'vidPUB00001', 'approved'],
+  ]) addNovaVod(f, id, slug, video, status);
+  f.db.sqlite.exec(`
+    UPDATE vod_submissions SET submitted_at='2026-09-01 00:00:00';
+    UPDATE vod_submissions SET kind='correction' WHERE id='fix';
+    INSERT INTO vod_songs (id,vod_submission_id,song_title,start_timestamp)
+      SELECT 'a-'||id,id,'A',30 FROM vod_submissions WHERE id <> 'rejected';
+    INSERT INTO vod_songs (id,vod_submission_id,song_title,start_timestamp)
+      SELECT 'b-'||id,id,'B',60 FROM vod_submissions WHERE id <> 'rejected';
+  `);
+  const rows = await listAllVodSubmissions(f.db.binding, [
+    ...streams, { ...streams[0], video_id: 'vidPIPE0001', status: 'pending' },
+  ]);
+  assert.deepEqual(rows.map(v => [v.id, v.song_count]), [
+    ['other', 2], ['pending', 2], ['fix', 2], ['new', null], ['waiting', 2], ['rejected', 0],
+  ]);
+  const fallback = await listAllVodSubmissions(f.db.binding, [...streams, { ...streams[0], video_id: '界'.repeat(640_000) }]);
+  assert.deepEqual(fallback, await listAllVodSubmissions(f.db.binding), 'oversized UTF-8 bindings count every submission');
+  const checkCount = async (count: number) => {
+    const page = await statusPage(f, 'all');
+    assert.match(page, new RegExp(`data-id="new"[^>]*data-songs="${count}"`));
+    assert.match(page, /data-id="fix"[^>]*data-songs="2"/);
+  };
+  await checkCount(1);
+  f.adminDb.sqlite.exec("DELETE FROM performances WHERE id='p-pub'");
+  await checkCount(0);
+  close(f);
+}
+
 async function testStatusStreamsCountOnlyTheirOwnPerformancesInIndexOrder() {
   const f = fixture();
   const { adminDb } = f;
@@ -1051,19 +1089,92 @@ async function testStatusStreamsCountOnlyTheirOwnPerformancesInIndexOrder() {
       ('p-extra','mizuki','song-a','s-pub','2026-09-01','Public','vidPUB00001',300,'pending'),
       ('p-other','alice','song-a','s-pub','2026-09-01','Public','vidPUB00001',400,'approved');
   `);
-  const prepare = adminDb.prepare.bind(adminDb);
-  let plan = '';
-  adminDb.prepare = (sql) => {
-    plan = adminDb.sqlite.prepare(`EXPLAIN QUERY PLAN ${sql}`).all().map(row => row.detail).join('\n');
-    return prepare(sql);
-  };
   const streams = await listAdminStreams(adminDb.binding);
   assert.deepEqual(streams.map(s => [s.id, s.song_count]), [
     ['s-other', 0], ['s-new', 0], ['s-same', 0], ['s-pub', 2],
   ]);
-  assert.match(plan, /SEARCH s USING INDEX idx_streams_status_streamer_date_id_updated/);
-  assert.match(plan, /SEARCH p USING INDEX idx_performances_stream_id/);
-  assert.doesNotMatch(plan, /TEMP B-TREE/);
+  assert.deepEqual(await listAdminStreams(adminDb.binding), streams);
+  for (const [, statement] of adminDb.batches) {
+    const plan = adminDb.sqlite.prepare(`EXPLAIN QUERY PLAN ${statement.sql}`)
+      .all(...statement.params).map(row => row.detail).join('\n');
+    assert.match(plan, /SEARCH s USING INDEX idx_streams_status_streamer_date_id_updated/);
+    assert.match(plan, /SEARCH p USING INDEX idx_performances_stream_id/);
+    assert.doesNotMatch(plan, /TEMP B-TREE/);
+  }
+  close(f);
+}
+
+async function testStatusStreamCacheFollowsTheRevision() {
+  const f = fixture();
+  const other = fixture();
+  const { adminDb } = f;
+  const read = () => listAdminStreams(adminDb.binding);
+  const exec = (sql: string) => adminDb.sqlite.exec(sql);
+  // Adjacent revisions must remain distinct above Number.MAX_SAFE_INTEGER.
+  exec('UPDATE vod_export_state SET revision=9007199254740992');
+  other.adminDb.sqlite.exec(`
+    UPDATE streams SET title='Other' WHERE id='s-pub';
+    UPDATE vod_export_state SET revision=9007199254740992;
+  `);
+  const first = await read();
+  assert.equal((await listAdminStreams(other.adminDb.binding))[0].title, 'Other');
+  assert.deepEqual(await read(), first);
+  const [cold, hit] = adminDb.batches;
+  assert.equal(cold[1].execute().results.length, 1);
+  assert.deepEqual(hit[1].params, ['9007199254740992']);
+  assert.deepEqual(hit[1].execute().results, [], 'the conditional query omits the unchanged list');
+  exec("UPDATE streams SET title='Renamed' WHERE id='s-pub'");
+  assert.equal((await read())[0].title, 'Renamed');
+  exec("UPDATE performances SET stream_id='s-pub', status='pending' WHERE id='p-pipe'");
+  assert.equal((await read())[0].song_count, 2, 'pending rows also contribute');
+  exec("UPDATE performances SET streamer_id='alice' WHERE id='p-pipe'");
+  assert.equal((await read())[0].song_count, 1);
+  exec("UPDATE streams SET status='pending' WHERE id='s-pub'");
+  assert.deepEqual(await read(), [], 'a change can empty the list');
+  assert.deepEqual(await read(), []);
+  exec("UPDATE streams SET status='approved' WHERE id='s-pipe'");
+  assert.equal((await read())[0].id, 's-pipe');
+
+  const now = Date.now;
+  try {
+    Date.now = () => now() + 301_000;
+    assert.equal((await read())[0].id, 's-pipe');
+    assert.deepEqual(adminDb.batches.at(-1)![1].params, [], 'an expired snapshot forces a full read');
+  } finally {
+    Date.now = now;
+    close(f);
+    close(other);
+  }
+}
+
+async function testStatusStreamCacheRequiresWorkingGuards() {
+  for (const damage of [
+    'UPDATE vod_export_state SET trigger_schema_version=2',
+    'DELETE FROM vod_export_state',
+    'DROP TRIGGER vod_export_streams_update_revision',
+    'DROP TABLE vod_export_state',
+  ]) {
+    const f = fixture();
+    const { adminDb } = f;
+    const read = () => listAdminStreams(adminDb.binding);
+    const original = await read();
+    adminDb.sqlite.exec(damage);
+    assert.deepEqual(await read(), original, damage);
+    await read();
+    assert.deepEqual(adminDb.batches.at(-1)![1].params, [], 'the unusable snapshot was discarded');
+    if (damage.startsWith('DROP TRIGGER')) {
+      adminDb.sqlite.exec("UPDATE streams SET status='excluded' WHERE id='s-pub'");
+      assert.deepEqual(await read(), [], 'a missing revision trigger cannot leave a withdrawn stream visible');
+    }
+    close(f);
+  }
+}
+
+async function testStatusStreamCacheDoesNotMaskQueryErrors() {
+  const f = fixture();
+  await listAdminStreams(f.adminDb.binding);
+  f.adminDb.beforeBatch = async () => { throw new Error('D1 timeout'); };
+  await assert.rejects(listAdminStreams(f.adminDb.binding), /D1 timeout/);
   close(f);
 }
 
@@ -1584,7 +1695,11 @@ const tests = [
   testAnUnloadedSubmissionRecordsAnUnverifiedBase,
   testANewVodRecordsAnUnverifiedBase,
   testBaseNeverInListQueries,
+  testStatusOnlySkipsCountsProvidedByTheArchive,
   testStatusStreamsCountOnlyTheirOwnPerformancesInIndexOrder,
+  testStatusStreamCacheFollowsTheRevision,
+  testStatusStreamCacheRequiresWorkingGuards,
+  testStatusStreamCacheDoesNotMaskQueryErrors,
   testCurrentApproved,
   testCurrentHidesPipeline,
   testCurrentSkipsPendingRows,

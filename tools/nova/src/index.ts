@@ -697,10 +697,9 @@ app.post('/vod/api/submit', async (c) => {
   return c.json({ id, kind: publicVodKind(kind, adminStream?.status ?? null) }, 201);
 });
 
-// Edge cache for GET /status (Workers Cache API). Each render performs three
-// full-table reads — two on DB, one on ADMIN_DB — and D1's daily row-read budget
-// is shared by every database on the account, so an ungated flood on this public
-// page could starve the admin dashboard too. One stored copy per validated
+// Edge cache for GET /status (Workers Cache API). Each render reads both
+// submission lists and checks Admin's archive revision. D1's daily row-read
+// budget is shared by every database on the account. One stored copy per validated
 // (vtuber, vod) pair per colo, refreshed every STATUS_CACHE_TTL_SECONDS. The key is
 // built from the VALIDATED filters, so unknown query strings collapse onto the
 // same entry instead of busting it. Cloudflare only honours the Cache API on
@@ -734,7 +733,7 @@ app.get('/status', async (c) => {
   // them, so the stored nonce is rewritten into this request's. The nonce is 16
   // random bytes in base64 — 22 characters plus '==' padding — so colliding with
   // page content is not a realistic concern, and a same-length replace over one
-  // document costs far less than the three D1 reads this cache exists to avoid.
+  // document costs far less than the D1 reads this cache exists to avoid.
   // A copy without the header predates
   // this rule (or lost it): re-render rather than serve a page whose scripts are
   // already dead.
@@ -748,12 +747,13 @@ app.get('/status', async (c) => {
     return res;
   }
 
-  // The page filters both lists itself; the full sets keep the VOD rows' names and
-  // avatars, and every count, intact under any filter.
+  // The page filters the full lists itself. Use the very same archive snapshot to
+  // decide which proposal counts to skip and to render those rows.
+  const admin = listAdminStreams(c.env.ADMIN_DB);
   const [submissions, vodSubmissions, adminStreams] = await Promise.all([
     listAllSubmissions(c.env.DB),
-    listAllVodSubmissions(c.env.DB),
-    listAdminStreams(c.env.ADMIN_DB),
+    admin.then(streams => listAllVodSubmissions(c.env.DB, streams)),
+    admin,
   ]);
   c.header('Cache-Control', `public, max-age=${STATUS_CACHE_TTL_SECONDS}`);
   c.header('X-Status-Cache', 'MISS');

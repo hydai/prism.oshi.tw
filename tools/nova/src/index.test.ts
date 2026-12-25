@@ -631,7 +631,10 @@ function removeFakeCaches(): void {
 function makeCountingDb(): { db: D1Database; reads: () => number } {
   let count = 0;
   const stmt = { bind: () => stmt, all: async () => ({ results: [] }), first: async () => null };
-  const db = { prepare() { count += 1; return stmt; } } as unknown as D1Database;
+  const db = {
+    prepare() { count += 1; return stmt; },
+    async batch(statements: (typeof stmt)[]) { return Promise.all(statements.map(s => s.all())); },
+  } as unknown as D1Database;
   return { db, reads: () => count };
 }
 
@@ -657,7 +660,7 @@ async function testStatusIsServedFromTheEdgeCache(): Promise<void> {
     assertEqual(miss.status, 200, 'GET /status renders');
     assertEqual(miss.headers.get('x-status-cache'), 'MISS', 'the first request is a miss');
     assertEqual(miss.headers.get('cache-control'), 'public, max-age=60', 'the copy is stored for 60 s');
-    assertEqual(reads(), 3, 'a miss performs the three table reads');
+    assertEqual(reads(), 4, 'a miss reads three lists and the Admin revision');
     assertEqual(caches.keys[0], 'http://localhost/status?vtuber=all&vod=all', 'the key carries the validated filters');
     assertSecureHeaders(miss, 'GET /status (miss)');
 
@@ -666,7 +669,7 @@ async function testStatusIsServedFromTheEdgeCache(): Promise<void> {
     await second.settled();
     assertEqual(hit.status, 200, 'GET /status (hit) renders');
     assertEqual(hit.headers.get('x-status-cache'), 'HIT', 'an unknown query string collapses onto the cached entry');
-    assertEqual(reads(), 3, 'a hit performs no D1 read');
+    assertEqual(reads(), 4, 'a hit performs no D1 read');
     assertEqual(
       (await hit.text()).replaceAll(headerNonce(hit, 'hit'), headerNonce(miss, 'miss')),
       await miss.text(),
@@ -745,7 +748,7 @@ async function testStatusLegacyCachedCopyIsReRendered(): Promise<void> {
     await ctx.settled();
     assertEqual(res.status, 200, 'GET /status renders');
     assertEqual(res.headers.get('x-status-cache'), 'MISS', 'a stored copy without the marker is re-rendered');
-    assertEqual(reads(), 3, 'the re-render performs the three table reads');
+    assertEqual(reads(), 4, 'the re-render reads three lists and the Admin revision');
     assertEqual(res.headers.get('x-status-nonce'), null, 'the bookkeeping header never reaches the client');
     const body = await res.text();
     assert(!body.includes('STALE'), 'the copy whose scripts are already dead is not served');

@@ -97,7 +97,6 @@ const adminStreams: AdminStreamSummary[] = [
     title: '【突】酒後要唱歌',
     date: '2026-08-11',
     status: 'approved',
-    created_at: '2026-08-12T09:00:00.000Z',
     song_count: 13,
   },
   {
@@ -107,7 +106,6 @@ const adminStreams: AdminStreamSummary[] = [
     title: '【合唱歌枠】相遇的起點',
     date: '2026-07-25',
     status: 'approved',
-    created_at: '2026-07-26T12:30:00.000Z',
     song_count: 20,
   },
   {
@@ -117,7 +115,6 @@ const adminStreams: AdminStreamSummary[] = [
     title: '🇯🇵【歌回】請告訴我大家喜歡的歌',
     date: '2025-12-20',
     status: 'approved',
-    created_at: '2025-12-21T11:40:00.000Z',
     song_count: 16,
   },
 ];
@@ -560,7 +557,7 @@ function testNullColumnsReadAsEmpty(): void {
   const unexplainedVtuber = {
     ...submissions[1], id: 'sub-3', submitted_at: '2025-01-01T00:00:00.000Z', reviewer_note: null,
   } as unknown as SubmissionSummary;
-  const nullStream = { ...adminStreams[2], id: null, created_at: null } as unknown as AdminStreamSummary;
+  const nullStream = { ...adminStreams[2], id: null } as unknown as AdminStreamSummary;
 
   const html = renderPage([nullVtuber, ...submissions, unexplainedVtuber], [nullVod, unexplainedVod, ...vods], [nullStream]);
   const meta = (row: string): string => /<p class="row-meta">([\s\S]*?)<\/p>/.exec(row)?.[1] ?? '';
@@ -976,7 +973,6 @@ const archivedStream: AdminStreamSummary = {
   title: ARCHIVED_TITLE,
   date: '2026-06-01',
   status: 'approved',
-  created_at: '2026-06-02T09:00:00.000Z',
   song_count: 7,
 };
 
@@ -1195,7 +1191,6 @@ const pipelineStreamApproved: AdminStreamSummary = {
   title: '歌枠（後台）',
   date: '2026-06-01',
   status: 'approved',
-  created_at: '2026-11-01T12:00:00.000Z',
   song_count: 3,
 };
 

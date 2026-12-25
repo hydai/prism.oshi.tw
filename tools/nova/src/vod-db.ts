@@ -49,24 +49,36 @@ export async function listPickerStreamers(db: D1Database): Promise<PickerStreame
   return results ?? [];
 }
 
-/**
- * List all VOD submissions with song counts for the public status page.
- */
-export async function listAllVodSubmissions(db: D1Database): Promise<VodSubmissionSummary[]> {
+// Match the exporter's margin under D1's single-value limit. Falling back to an
+// empty key list counts every proposal, which gives the page the same result.
+const MAX_ARCHIVED_KEYS_BYTES = 1_900_000;
+
+/** Omit only counts the status page takes from this same approved stream list. */
+export async function listAllVodSubmissions(
+  db: D1Database,
+  streams: readonly AdminStreamSummary[] = [],
+): Promise<VodSubmissionSummary[]> {
+  const keys = JSON.stringify(streams
+    .filter(s => s.status === 'approved')
+    .map(s => [s.streamer_id, s.video_id]));
   const { results } = await db
     .prepare(
       `SELECT
          v.id, v.streamer_slug, v.video_id, v.stream_title, v.stream_date,
          v.status, v.submitted_at, v.reviewed_at, v.reviewer_note, v.kind,
-         COUNT(s.id) AS song_count
+         CASE WHEN v.status = 'approved' AND v.kind = 'new'
+                   AND (v.streamer_slug, v.video_id) IN
+                     (SELECT value ->> 0, value ->> 1 FROM json_each(?))
+              THEN NULL
+              ELSE (SELECT COUNT(s.id) FROM vod_songs s WHERE s.vod_submission_id = v.id)
+         END AS song_count
        FROM vod_submissions v
-       LEFT JOIN vod_songs s ON s.vod_submission_id = v.id
-       GROUP BY v.id
        ORDER BY
          v.streamer_slug ASC,
          CASE v.status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 WHEN 'rejected' THEN 2 END,
-         v.submitted_at DESC`,
+         v.submitted_at DESC, v.id ASC`,
     )
+    .bind(new TextEncoder().encode(keys).byteLength <= MAX_ARCHIVED_KEYS_BYTES ? keys : '[]')
     .all<VodSubmissionSummary>();
   return results ?? [];
 }
@@ -190,26 +202,68 @@ export async function insertVodSubmission(
   await db.batch(stmts);
 }
 
-/**
- * List approved streams in index order. Count performances of every status
- * for that stream and channel. Keeping the channel check in FILTER lets SQLite
- * seek by stream_id even without statistics on the size of each channel.
- */
-export async function listAdminStreams(adminDb: D1Database): Promise<AdminStreamSummary[]> {
-  const { results } = await adminDb
-    .prepare(
-      `SELECT
-         s.id, s.streamer_id, s.video_id, s.title, s.date,
-         s.status, s.created_at,
-         (SELECT COUNT(p.id) FILTER (WHERE p.streamer_id = s.streamer_id)
-          FROM performances p WHERE p.stream_id = s.id) AS song_count
-       FROM streams s
-       WHERE s.status = 'approved'
-       ORDER BY s.streamer_id ASC, s.date DESC, s.id ASC`,
-    )
-    .all<AdminStreamSummary>();
-  // Defensive: filter again in application code in case D1 returns unexpected rows
-  return (results ?? []).filter((s) => s.status === 'approved');
+// One snapshot per live Admin binding. Never extend the lifetime on a hit.
+// The revision covers all selected fields (in particular, omit streams.created_at).
+const streamCache = new WeakMap<D1Database, {
+  revision: string;
+  expiresAt: number;
+  rows: readonly AdminStreamSummary[];
+}>();
+const STREAM_CACHE_TTL_MS = 5 * 60_000;
+
+const STREAM_REVISION_SQL = `
+  SELECT CAST(revision AS TEXT) AS revision FROM vod_export_state
+  WHERE id = 1 AND trigger_schema_version = 1
+    AND typeof(revision) = 'integer' AND revision >= 0
+    AND (SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name IN (
+      'vod_export_streams_insert_revision', 'vod_export_streams_update_revision', 'vod_export_streams_delete_revision',
+      'vod_export_performances_insert_revision', 'vod_export_performances_update_revision', 'vod_export_performances_delete_revision'
+    )) = 6`;
+
+// Keep the version first so an unchanged revision skips the stream index entirely.
+// FILTER lets SQLite seek by stream_id and count this channel's rows of every status.
+function streamQuery(db: D1Database, revision?: string): D1PreparedStatement {
+  const statement = db.prepare(`
+    SELECT s.id, s.streamer_id, s.video_id, s.title, s.date, s.status,
+           (SELECT COUNT(p.id) FILTER (WHERE p.streamer_id = s.streamer_id)
+            FROM performances p WHERE p.stream_id = s.id) AS song_count
+    FROM ${revision === undefined ? '' : 'vod_export_state ver CROSS JOIN '}streams s
+    WHERE s.status = 'approved'
+      ${revision === undefined ? '' : 'AND ver.id = 1 AND CAST(ver.revision AS TEXT) <> ?'}
+    ORDER BY s.streamer_id ASC, s.date DESC, s.id ASC`);
+  return revision === undefined ? statement : statement.bind(revision);
+}
+
+/** Read the guard and the conditional list in one D1 snapshot, including changes to an empty list. */
+export async function listAdminStreams(adminDb: D1Database): Promise<readonly AdminStreamSummary[]> {
+  const previous = streamCache.get(adminDb);
+  const cached = previous && previous.expiresAt > Date.now() ? previous : undefined;
+  let revision: string | undefined;
+  let list: D1Result<AdminStreamSummary> | undefined;
+  try {
+    const [state, streams] = await adminDb.batch([
+      adminDb.prepare(STREAM_REVISION_SQL),
+      streamQuery(adminDb, cached?.revision),
+    ]);
+    revision = (state.results[0] as { revision: string } | undefined)?.revision;
+    if (cached && revision === cached.revision) return cached.rows;
+    // An unconditional read is usable even without a guard. A conditional
+    // result is authoritative only when the revision is known to have changed.
+    if (!cached || revision !== undefined) list = streams as D1Result<AdminStreamSummary>;
+  } catch (error) {
+    // Older Admin schemas can still supply the list without a revision.
+    if (!/no such (?:table: (?:main\.)?vod_export_state|column: (?:trigger_schema_version|revision))\b/i.test(String(error))) {
+      throw error;
+    }
+  }
+
+  if (revision === undefined) streamCache.delete(adminDb);
+  list ??= await streamQuery(adminDb).all<AdminStreamSummary>();
+  const rows = list.results.filter(s => s.status === 'approved');
+  if (revision !== undefined) {
+    streamCache.set(adminDb, { revision, expiresAt: Date.now() + STREAM_CACHE_TTL_MS, rows });
+  }
+  return rows;
 }
 
 /**
