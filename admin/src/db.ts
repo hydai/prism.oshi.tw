@@ -381,6 +381,8 @@ export async function listGlobalWorksPaginated(
   }
   const searchWhere = sourceConditions.length > 0 ? `WHERE ${sourceConditions.join(' AND ')}` : '';
   const sharedWhere = opts.sharedOnly ? 'WHERE streamer_count > 1' : '';
+  // song_work_links has one row per linked song. Count its performances by
+  // song_id to keep that cardinality even for songs with many performances.
   const rollupSql = `
     WITH work_rollup AS (
       SELECT
@@ -389,25 +391,23 @@ export async function listGlobalWorksPaginated(
         work.original_artist,
         work.tags,
         COUNT(DISTINCT song.streamer_id) AS streamer_count,
-        COUNT(DISTINCT song.id) AS song_count,
-        COUNT(DISTINCT performance.id) AS performance_count,
+        COUNT(song.id) AS song_count,
+        SUM((SELECT COUNT(p.id) FROM performances AS p WHERE p.song_id = song.id)) AS performance_count,
         GROUP_CONCAT(DISTINCT song.streamer_id) AS streamer_ids,
         work.created_at,
         work.updated_at
       FROM works AS work
       JOIN song_work_links AS link ON link.work_id = work.id
       JOIN songs AS song ON song.id = link.song_id
-      LEFT JOIN performances AS performance ON performance.song_id = song.id
       ${searchWhere}
       GROUP BY
         work.id, work.title, work.original_artist, work.tags,
         work.created_at, work.updated_at
     )`;
 
-  const countStatement = db
-    // Counting/filtering work identities needs no performance rows. In
-    // particular, do not multiply songs by performances just to COUNT works.
-    .prepare(`WITH work_rollup AS (
+  // A single linked song qualifies a work unless we need distinct channels.
+  const countSql = opts.sharedOnly
+    ? `WITH work_rollup AS (
       SELECT work.id, COUNT(DISTINCT song.streamer_id) AS streamer_count
       FROM works AS work
       JOIN song_work_links AS link ON link.work_id = work.id
@@ -415,8 +415,14 @@ export async function listGlobalWorksPaginated(
       ${searchWhere}
       GROUP BY work.id
     )
-      SELECT COUNT(*) AS count FROM work_rollup ${sharedWhere}`)
-    .bind(...searchBinds);
+      SELECT COUNT(*) AS count FROM work_rollup ${sharedWhere}`
+    : `SELECT COUNT(*) AS count FROM works AS work
+       ${searchWhere} ${searchWhere ? 'AND' : 'WHERE'} EXISTS (
+         SELECT 1 FROM song_work_links AS link
+         JOIN songs AS song ON song.id = link.song_id
+         WHERE link.work_id = work.id
+       )`;
+  const countStatement = db.prepare(countSql).bind(...searchBinds);
   const dataStatement = db
     .prepare(`${rollupSql}
       SELECT * FROM work_rollup

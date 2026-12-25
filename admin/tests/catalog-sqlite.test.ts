@@ -48,6 +48,31 @@ async function main() {
   assert.notEqual(other.songId, 'approved', 'local identity never crosses tenants');
   assert.equal(count(db, 'works'), 1, 'global work is shared across tenants');
 
+  // Two local identities for alice, one for bob and four performances. Neither
+  // repeated performances nor repeated channels should multiply a work's songs.
+  await insertSong(db.binding, 'alice', 'silent', 'Silent', 'Artist', 'curator');
+  db.sqlite.exec(`
+    INSERT INTO works (id,title,original_artist) VALUES ('orphan','Song orphan','Artist');
+    UPDATE works SET tags='["language:ja"]' WHERE title LIKE 'Song%';
+  `);
+  const catalog = await listGlobalWorksPaginated(db.binding);
+  assert.equal(catalog.total, 2, 'a work with no linked song stays out of the list');
+  assert.deepEqual(catalog.works.map(w => [w.title, w.streamerCount, w.songCount, w.performanceCount]), [
+    ['Song', 2, 3, 4], ['Silent', 1, 1, 0],
+  ]);
+  assert.deepEqual(catalog.works[0].streamerIds, ['alice', 'bob']);
+  const filtered = { search: 'song', tag: 'language:ja' };
+  for (const sharedOnly of [false, true]) {
+    const page = await listGlobalWorksPaginated(db.binding, { ...filtered, sharedOnly });
+    assert.equal(page.total, 1);
+    assert.deepEqual(page.works, catalog.works.slice(0, 1));
+    const empty = await listGlobalWorksPaginated(db.binding, { ...filtered, sharedOnly, page: 2, pageSize: 1 });
+    assert.equal(empty.total, 1);
+    assert.deepEqual(empty.works, []);
+    assert.deepEqual(empty.stats, catalog.stats);
+  }
+  assert.equal((await listGlobalWorksPaginated(db.binding, { sharedOnly: true, untaggedOnly: true })).total, 0);
+
   const batchDb = fixture();
   await appendStreamPerformances(batchDb.binding, { ...submission, songs: Array.from({ length: 200 }, (_, i) => ({ ...songs[0], songName: `Song ${i}` })) });
   assert.equal(batchDb.batches.length, 1);

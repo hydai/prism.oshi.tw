@@ -153,7 +153,7 @@ class FakeD1Database {
     this.batchStatements.push(
       ...statements.map((statement) => ({ sql: statement.sql, params: statement.params })),
     );
-    if (this.globalWorkFixture && statements[0]?.sql.includes('WITH work_rollup')) {
+    if (this.globalWorkFixture && statements[1]?.sql.includes('WITH work_rollup')) {
       return [
         { results: [{ count: this.globalWorkFixture.count }], meta: { changes: 0 } },
         { results: this.globalWorkFixture.rows, meta: { changes: 0 } },
@@ -606,6 +606,9 @@ async function testGlobalWorksListFiltersByTagAndUntagged(): Promise<void> {
     stats: { total_works: 0, shared_works: 0, linked_songs: 0, linked_performances: 0, unlinked_songs: 0 },
   });
   await listGlobalWorksPaginated(fakeDb as unknown as D1Database, { tag: 'source:vocaloid', untaggedOnly: true });
+  const countQuery = fakeDb.batchStatements[0];
+  assert(/EXISTS \(\s*SELECT 1 FROM song_work_links/.test(countQuery.sql), 'one linked song suffices for the count');
+  assert(!/GROUP BY|performances/i.test(countQuery.sql), 'the default count skips aggregation and performance rows');
   const dataQuery = fakeDb.batchStatements[1];
   assert(/EXISTS \(SELECT 1 FROM json_each\(work\.tags\) WHERE json_each\.value = \?\)/.test(dataQuery.sql), 'tag filter matches a JSON array element');
   assert(/NOT EXISTS \(SELECT 1 FROM json_each\(work\.tags\) WHERE json_each\.value LIKE 'language:%'\)/.test(dataQuery.sql), 'untagged means no language tag');
