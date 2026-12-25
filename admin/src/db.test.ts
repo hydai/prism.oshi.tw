@@ -207,7 +207,7 @@ class FakeD1Database {
       if (statement.sql.includes('ORDER BY song.created_at DESC')) {
         return { results: this.dashboardRecentSongRows, meta: { changes: 0 } };
       }
-      if (statement.sql.includes('FROM streams WHERE streamer_id = ? ORDER BY created_at DESC LIMIT 5')) {
+      if (statement.sql.includes('FROM streams WHERE streamer_id = ? ORDER BY created_at DESC, id ASC LIMIT 5')) {
         return { results: this.dashboardRecentStreamRows, meta: { changes: 0 } };
       }
       if (

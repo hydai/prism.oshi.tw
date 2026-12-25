@@ -35,6 +35,7 @@ CREATE TABLE songs (
   streamer_id TEXT NOT NULL,
   title TEXT NOT NULL,
   original_artist TEXT NOT NULL,
+  created_at TEXT,
   updated_at TEXT,
   status TEXT NOT NULL
 );

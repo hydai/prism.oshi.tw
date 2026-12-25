@@ -289,7 +289,7 @@ export async function listSongsPaginated(
        FROM songs AS s
        LEFT JOIN song_work_links AS link ON link.song_id = s.id
        WHERE ${where}
-       ORDER BY ${sortCol} ${sortDir}
+       ORDER BY ${sortCol} ${sortDir}, s.id ASC
        LIMIT ? OFFSET ?`,
     )
     .bind(...binds, pageSize, offset);
@@ -1862,11 +1862,11 @@ export async function getDashboardStats(db: D1Database, streamerId: string) {
         FROM songs AS song
         LEFT JOIN song_work_links AS link ON link.song_id = song.id
         WHERE song.streamer_id = ?
-        ORDER BY song.created_at DESC
+        ORDER BY song.created_at DESC, song.id ASC
         LIMIT 5`)
       .bind(streamerId),
     db
-      .prepare("SELECT * FROM streams WHERE streamer_id = ? ORDER BY created_at DESC LIMIT 5")
+      .prepare("SELECT * FROM streams WHERE streamer_id = ? ORDER BY created_at DESC, id ASC LIMIT 5")
       .bind(streamerId),
   ]);
   const songs = statusCountsFromRows(songCountResult.results as StatusCountRow[]);

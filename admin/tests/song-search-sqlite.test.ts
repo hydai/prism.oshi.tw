@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { listSongsPaginated } from '../src/db';
+import { readFileSync } from 'node:fs';
+import { URL } from 'node:url';
+import { getDashboardStats, listSongsPaginated } from '../src/db';
 import { D1_LIKE_PATTERN_LIMIT, SQLiteD1 } from './sqlite-d1';
 
 // A real catalog title, 23 characters and 65 bytes. The search used to bind '%' + the title + '%' to LIKE: 67 bytes
@@ -80,7 +82,62 @@ async function testPercentAndUnderscoreMatchThemselves() {
   db.sqlite.close();
 }
 
+async function testCreationOrderOnFreshAndMigratedDatabases() {
+  const db = new SQLiteD1();
+  const { sqlite } = db;
+  const indexes = () => sqlite.prepare(`
+    SELECT i.name, k.name AS column_name, k.desc, k.coll
+    FROM sqlite_schema AS i JOIN pragma_index_xinfo(i.name) AS k
+    WHERE i.type = 'index' AND i.tbl_name IN ('songs','streams','works') AND k.key = 1
+    ORDER BY i.name, k.seqno
+  `).all();
+  const check = async () => {
+    const page = (page: number) => listSongsPaginated(db.binding, 'alice', { page, pageSize: 3 });
+    const ids = [...(await page(1)).songs, ...(await page(2)).songs].map(song => song.id);
+    assert.deepEqual(ids, ['new', 'long', 'other', 'percent', 'plain', 'under']);
+    const dashboard = await getDashboardStats(db.binding, 'alice');
+    assert.deepEqual(dashboard.recentSubmissions.map(row => row.id), [
+      'new', 'v-new', 'long', 'other', 'percent', 'plain', 'v-long', 'v-other', 'v-percent', 'v-plain',
+    ]);
+    const [, data] = db.batches.at(-2)!;
+    const [, , , songs, streams] = db.batches.at(-1)!;
+    for (const statement of [data, songs, streams]) {
+      const plan = sqlite.prepare(`EXPLAIN QUERY PLAN ${statement.sql}`).all(...statement.params)
+        .map(row => row.detail).join('\n');
+      assert.match(plan, statement === streams ? /idx_streams_streamer_created_id/ : /idx_songs_streamer_created_id/);
+      assert.doesNotMatch(plan, /TEMP B-TREE/);
+    }
+  };
+  try {
+    sqlite.exec(`${SEED}
+      UPDATE songs SET created_at='2026-12-01';
+      INSERT INTO songs (id,streamer_id,title,original_artist,created_at) VALUES ('new','alice','New','X','2026-12-02');
+      INSERT INTO streams (id,streamer_id,title,date,video_id,youtube_url,created_at)
+        SELECT 'v-'||id, streamer_id, title, created_at, id, '', created_at FROM songs;
+      INSERT INTO works (id,title,original_artist) VALUES ('first','Song','X');
+    `);
+    const fresh = indexes();
+    assert.ok(!fresh.some(row => row.name === 'idx_works_title_artist'));
+    await check();
+    sqlite.exec(`
+      DROP INDEX idx_songs_streamer_created_id;
+      DROP INDEX idx_streams_streamer_created_id;
+      CREATE INDEX idx_works_title_artist ON works(title, original_artist);
+    `);
+    const migration = readFileSync(new URL('../migrations/0017_admin_list_indexes.sql', import.meta.url), 'utf8');
+    for (let i = 0; i < 2; i++) {
+      sqlite.exec(migration);
+      assert.deepEqual(indexes(), fresh);
+    }
+    assert.throws(() => sqlite.exec("INSERT INTO works (id,title,original_artist) VALUES ('second','Song','X')"), /UNIQUE/);
+    await check();
+  } finally {
+    sqlite.close();
+  }
+}
+
 const tests = [
+  testCreationOrderOnFreshAndMigratedDatabases,
   testTheShimRefusesLongLikePatternsOnRequest, testLongSearchFindsTheSong,
   testSearchStillReadsTitleAndArtistWithoutCase, testPercentAndUnderscoreMatchThemselves,
 ];

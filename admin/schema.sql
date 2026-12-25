@@ -231,8 +231,9 @@ CREATE INDEX IF NOT EXISTS idx_songs_status_streamer_updated_id
   ON songs(status, streamer_id, updated_at, id);
 CREATE INDEX IF NOT EXISTS idx_songs_streamer ON songs(streamer_id);
 CREATE INDEX IF NOT EXISTS idx_songs_streamer_status ON songs(streamer_id, status);
+CREATE INDEX IF NOT EXISTS idx_songs_streamer_created_id
+  ON songs(streamer_id, created_at DESC, id);
 CREATE INDEX IF NOT EXISTS idx_songs_streamer_title_artist ON songs(streamer_id, title, original_artist);
-CREATE INDEX IF NOT EXISTS idx_works_title_artist ON works(title, original_artist);
 CREATE INDEX IF NOT EXISTS idx_work_aliases_canonical ON work_aliases(canonical_work_id);
 CREATE INDEX IF NOT EXISTS idx_work_aliases_source ON work_aliases(source_title, source_original_artist);
 CREATE INDEX IF NOT EXISTS idx_song_aliases_canonical ON song_aliases(canonical_song_id);
@@ -251,6 +252,8 @@ CREATE INDEX IF NOT EXISTS idx_streams_status_streamer_date_id_updated
 CREATE INDEX IF NOT EXISTS idx_streams_video_id ON streams(video_id);
 CREATE INDEX IF NOT EXISTS idx_streams_streamer ON streams(streamer_id);
 CREATE INDEX IF NOT EXISTS idx_streams_streamer_status ON streams(streamer_id, status);
+CREATE INDEX IF NOT EXISTS idx_streams_streamer_created_id
+  ON streams(streamer_id, created_at DESC, id);
 
 CREATE TRIGGER IF NOT EXISTS work_match_works_insert_revision
 AFTER INSERT ON works
