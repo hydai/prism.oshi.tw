@@ -31,11 +31,11 @@
     "hono": "^5.0.5"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261217.1",
+    "@cloudflare/workers-types": "^5.20261223.1",
     "@types/node": "^26.6.12",
     "happy-dom": "21.0.4",
     "tsx": "^4.23.16",
     "typescript": "^6.0.3",
-    "wrangler": "^4.176.0"
+    "wrangler": "^4.177.0"
   }
 }
