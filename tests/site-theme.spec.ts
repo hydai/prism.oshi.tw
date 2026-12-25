@@ -63,3 +63,79 @@ test('the scrubber stays centered on the playback track', async ({ page }) => {
   });
   expect(Math.abs(offset)).toBeLessThan(1);
 });
+
+test.describe('archive actions on touch screens', () => {
+  test.use({ hasTouch: true });
+
+  for (const [width, prefix] of [[320, 'mobile-'], [1280, '']] as const) {
+    test(`shows version actions without hover at ${width}px`, async ({ page }) => {
+      await stubYouTubeIframeApi(page);
+      await page.addInitScript(() => {
+        localStorage.setItem('prism_mizuki_playlists', JSON.stringify([
+          { id: 'touch', name: 'Test', createdAt: 1, updatedAt: 1, versions: [] },
+        ]));
+      });
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/mizuki');
+      expect(await page.evaluate(() => matchMedia('(hover: none)').matches)).toBe(true);
+
+      await page.getByTestId(`${prefix}view-toggle-grouped`).tap();
+      await page.getByTestId('song-card').first().getByRole('button').first().tap();
+      // On the last version the menu also has to clear the bottom of the card.
+      const row = page.getByTestId('version-row').last();
+      await row.evaluate(el => el.scrollIntoView({ block: 'center' }));
+      const playlist = row.getByTestId('add-to-playlist-button');
+      const like = row.getByTestId('like-button');
+      for (const control of [
+        row.getByTestId(`${prefix}play-button`), like, row.getByTestId('add-to-queue'),
+        playlist, row.getByTitle('在 YouTube 開啟'),
+      ]) {
+        // Playwright's toBeVisible() accepts opacity: 0, including on a wrapper.
+        expect(await control.evaluate(el => el.checkVisibility({ opacityProperty: true })), String(control)).toBe(true);
+      }
+
+      const title = await row.locator('p').evaluate(el => {
+        const { bottom, right } = el.getBoundingClientRect();
+        return { bottom, right };
+      });
+      const heart = await like.evaluate(el => {
+        const { top, left } = el.getBoundingClientRect();
+        return { top, left };
+      });
+      expect(title.bottom <= heart.top || title.right <= heart.left).toBe(true);
+      await playlist.tap();
+      await expect(row.getByTestId('playlist-dropdown')).toBeInViewport({ ratio: 1 });
+      await row.getByTestId('playlist-option-touch').tap();
+      await expect(page.getByText('已加入播放清單')).toBeVisible();
+    });
+  }
+
+  test('shows timeline and queue actions on a wide touch screen', async ({ page }) => {
+    await stubYouTubeIframeApi(page);
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await page.goto('/mizuki');
+    const row = page.getByTestId('performance-row').first();
+    await expect(row.getByTestId('play-button')).toHaveCSS('opacity', '1');
+    await expect(row.getByTestId('add-to-queue')).toHaveCSS('opacity', '1');
+    await page.getByTestId('desktop-play-all-button').tap();
+    await page.getByTestId('queue-button').tap();
+    const item = page.getByTestId('queue-item').first();
+    await expect(item.getByRole('button', { name: 'Remove from queue' })).toHaveCSS('opacity', '1');
+  });
+});
+
+test('version actions respond to hover and keyboard focus on desktop', async ({ page }) => {
+  await stubYouTubeIframeApi(page);
+  await page.goto('/mizuki');
+  await page.getByTestId('view-toggle-grouped').click();
+  await page.getByTestId('song-card').first().getByRole('button').first().click();
+  const row = page.getByTestId('version-row').first();
+  const queue = row.getByTestId('add-to-queue');
+  await expect(queue).toHaveCSS('opacity', '0');
+  await row.hover();
+  await expect(queue).toHaveCSS('opacity', '1');
+  await page.mouse.move(0, 0);
+  await expect(queue).toHaveCSS('opacity', '0');
+  await queue.focus();
+  await expect(queue).toHaveCSS('opacity', '1');
+});

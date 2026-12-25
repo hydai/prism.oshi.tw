@@ -95,7 +95,7 @@ export default function PlaylistListView({
                     {playlist.name}
                   </button>
                 </h3>
-                <div className="flex items-center gap-2 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity">
+                <div className="flex items-center gap-2 lg:row-idle:opacity-0 transition-opacity">
                   <button
                     onClick={(event) => {
                       event.stopPropagation();

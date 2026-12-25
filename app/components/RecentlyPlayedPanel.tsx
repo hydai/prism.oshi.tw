@@ -101,7 +101,7 @@ export default function RecentlyPlayedPanel({ show, onClose, performanceIndex, o
                         </div>
                       )}
                     </div>
-                    <div className="flex items-center gap-1 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity">
+                    <div className="flex items-center gap-1 lg:row-idle:opacity-0 transition-opacity">
                       <button
                         onClick={() => handlePlay(index)}
                         disabled={missing}

@@ -125,7 +125,7 @@ const QueueRow = memo(function QueueRow({
       {/* Remove Button */}
       <button
         onClick={() => onRemove(index)}
-        className="lg:opacity-0 lg:group-hover:opacity-100 text-white/30 hover:text-red-400 transition-[color,opacity] p-1 flex-shrink-0"
+        className="lg:row-idle:opacity-0 text-white/30 hover:text-red-400 transition-[color,opacity] p-1 flex-shrink-0"
         aria-label="Remove from queue"
       >
         <X className="w-4 h-4" />

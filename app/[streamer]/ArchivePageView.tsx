@@ -851,7 +851,7 @@ function TimelineSongList({
     <>
       {/* SongTableHeader */}
       <div
-        className="grid grid-cols-[32px_40px_1fr_60px] lg:grid-cols-[32px_40px_2fr_2fr_100px_60px] gap-0 px-3 py-2 sticky top-[60px] lg:top-[88px] z-10 border-b border-b-border-token-table bg-surface-frosted backdrop-blur-[12px]"
+        className="timeline-grid gap-0 px-3 py-2 sticky top-[60px] lg:top-[88px] z-10 border-b border-b-border-token-table bg-surface-frosted backdrop-blur-[12px]"
       >
         <div
           className="flex items-center justify-center text-center font-bold uppercase tracking-wider text-token-tertiary text-token-xs"
@@ -905,7 +905,7 @@ function TimelineSongList({
                   key={`${song.id}-${song.performanceId}`}
                   data-index={virtualItem.index}
                   ref={rows.measureElement}
-                  className="hover:z-10 focus-within:z-10"
+                  className="hover:z-10 focus-within:z-10 has-aria-expanded:z-10"
                   style={{
                     position: 'absolute',
                     top: 0,
@@ -975,7 +975,7 @@ function GroupedSongList({
                 key={song.id}
                 data-index={virtualItem.index}
                 ref={groupedRows.measureElement}
-                className="hover:z-10 focus-within:z-10"
+                className="hover:z-10 focus-within:z-10 has-aria-expanded:z-10"
                 style={{
                   position: 'absolute',
                   top: 0,

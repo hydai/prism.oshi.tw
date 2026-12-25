@@ -3,6 +3,15 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Row controls stay visible unless the user can reveal them by hovering. */
+@custom-variant row-idle {
+  @media (hover: hover) {
+    .group:not(:hover, :focus-within) & {
+      @slot;
+    }
+  }
+}
+
 @theme {
   /* Match viewport-store.ts and the mini player even with a larger browser font. */
   --breakpoint-*: initial;
@@ -271,6 +280,20 @@ html.dark .custom-scrollbar::-webkit-scrollbar-thumb:hover {
 @media (min-width: 1024px) {
   .mini-player-bottom {
     bottom: 0;
+  }
+}
+
+/* Keep the header and rows aligned. On wide touch screens the actions
+   need their own space next to the date even when the row is idle. */
+@utility timeline-grid {
+  display: grid;
+  grid-template-columns: 32px 40px 1fr 60px;
+
+  @variant lg {
+    grid-template-columns: 32px 40px 2fr 2fr 100px 60px;
+    @media (hover: none) {
+      grid-template-columns: 32px 40px 2fr 2fr 100px 12rem;
+    }
   }
 }
 

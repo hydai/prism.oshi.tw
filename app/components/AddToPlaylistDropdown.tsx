@@ -45,8 +45,9 @@ export default function AddToPlaylistDropdown({ version, onSuccess }: AddToPlayl
   };
 
   return (
-    <div className="relative" ref={dropdownRef}>
+    <div className="sm:relative" ref={dropdownRef}>
       <button
+        aria-expanded={showDropdown}
         onClick={(e) => {
           e.stopPropagation();
           setShowDropdown(!showDropdown);
