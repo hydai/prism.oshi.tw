@@ -25,6 +25,27 @@ for (const [device, width, prefix] of [['desktop', 1280, ''], ['mobile', 390, 'm
   });
 }
 
+test('archive and queue share the 1024px desktop breakpoint', async ({ page, browserName }) => {
+  await stubYouTubeIframeApi(page);
+  await page.setViewportSize({ width: 1024, height: 900 });
+  // Media queries use the browser's initial font size, independent of styles on html.
+  if (browserName === 'chromium') {
+    const session = await page.context().newCDPSession(page);
+    await session.send('Page.setFontSizes', { fontSizes: { standard: 20 } });
+  }
+  await page.goto('/mizuki');
+  await expect(page.getByTestId('performance-row').first()).toBeVisible();
+  const playAll = page.getByTestId('desktop-play-all-button');
+  await expect(playAll).toBeVisible();
+  await playAll.click();
+  await page.getByTestId('queue-button').click();
+  await expect(page.getByTestId('queue-panel')).toBeVisible();
+
+  await page.setViewportSize({ width: 1023, height: 900 });
+  await expect(page.getByTestId('mobile-play-all-button')).toBeVisible();
+  await expect(page.getByTestId('queue-panel-mobile')).toBeVisible();
+});
+
 test('the scrubber stays centered on the playback track', async ({ page }) => {
   await stubYouTubeIframeApi(page);
   await page.setViewportSize({ width: 1280, height: 900 });
