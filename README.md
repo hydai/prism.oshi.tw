@@ -24,12 +24,9 @@ Run `npm ci --prefix tools/lint` from the repository root before linting either
 app, including `npm --prefix admin/ui run check`. Admin UI also needs its own
 `npm ci --prefix admin/ui`.
 
-All six projects build with TypeScript 7. The [experimental tsgo backend](https://typescript-eslint.io/packages/parser/#experimental-native-backends)
-loads TypeScript 7 as `@typescript/native` alongside the TypeScript 6 API that
-`typescript-eslint` still requires. Only `tools/lint` installs TypeScript 6.
-The design previews are outside the site's TypeScript project and keep their
-existing Next.js lint rules without the project service. When updating
-TypeScript, keep the native alias aligned with the compiler.
+All six projects use TypeScript 7 for type checks and builds. Only `tools/lint`
+installs TypeScript 6 for the parser API required by `typescript-eslint`.
+The current ESLint rules run without a TypeScript project service.
 
 The fan site lives in `app/`. Admin lives in `admin/` and `admin/ui/`.
 Nova accepts submissions, Crystal handles feedback, and Aurora edits song

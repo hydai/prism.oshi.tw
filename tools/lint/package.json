@@ -3,9 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "TypeScript 6 compatibility for the TypeScript 7 native ESLint backend",
+  "description": "Shared ESLint dependencies for the fan site and Admin UI",
   "devDependencies": {
-    "@typescript/native": "npm:typescript@7.1.2",
     "eslint": "^10.17.0",
     "eslint-config-next": "^16.5.3",
     "typescript": "6.0.3",
