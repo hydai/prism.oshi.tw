@@ -1,0 +1,24 @@
+{
+  "name": "prism-lint",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared ESLint dependencies for the fan site and Admin UI",
+  "devDependencies": {
+    "eslint": "^10.17.0",
+    "eslint-config-next": "^16.5.3",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0"
+  },
+  "overrides": {
+    "eslint-plugin-import@2.32.0": {
+      "eslint": "$eslint"
+    },
+    "eslint-plugin-jsx-a11y@6.10.2": {
+      "eslint": "$eslint"
+    },
+    "eslint-plugin-react@7.37.5": {
+      "eslint": "$eslint"
+    }
+  }
+}

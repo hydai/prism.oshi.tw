@@ -15,9 +15,9 @@ updates:
   # advisories in transitive packages still need Dependabot alerts (repo Settings →
   # Code security) or `npm audit` in each of these directories.
   #
-  # Keep TypeScript on 6 until the Next.js and typescript-eslint peer ranges accept 7.
-  # Upgrade eslint and @eslint/js majors together. Recheck the plugin peer overrides
-  # in the root and admin/ui manifests before moving beyond ESLint 10.
+  # Apps use TypeScript 7. Only tools/lint needs the TypeScript 6 API.
+  # Recheck the plugin overrides in tools/lint and admin/ui
+  # before upgrading eslint and @eslint/js majors together.
 
   # Review Tailwind majors manually for the fan site (v4 with @tailwindcss/postcss)
   # and Admin UI (v4 with @tailwindcss/vite). The two apps have independent themes.
@@ -25,6 +25,7 @@ updates:
     directories:
       - /
       - /admin/ui
+      - /tools/lint
     schedule:
       interval: weekly
       day: monday

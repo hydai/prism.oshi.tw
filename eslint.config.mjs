@@ -1,5 +1,5 @@
 import { defineConfig, globalIgnores } from "eslint/config";
-import nextVitals from "eslint-config-next/core-web-vitals";
+import nextVitals from "./tools/lint/next.mjs";
 
 export default defineConfig([
   ...nextVitals,

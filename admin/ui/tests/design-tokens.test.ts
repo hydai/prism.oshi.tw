@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
+import { API } from 'typescript/sync';
 import { sourceFiles } from './helpers/source';
 
 function assert(condition: boolean, message: string): asserts condition {
@@ -369,25 +370,25 @@ const ACCENT_USERS = [
  * use, which is why the file is parsed: a regex that strips comments cannot tell the two apart. A stylesheet declares
  * the property and talks about it in comments: only a use of it counts.
  */
-function usesAccentFg(path: string, text: string): boolean {
+function usesAccentFg(api: API, path: string, text: string): boolean {
   if (path.endsWith('.css')) {
     return text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/--accent-fg\s*:/g, '').includes('accent-fg');
   }
-  const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, false, path.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  using file = api.createSourceFile(path, text);
   let found = false;
   const visit = (node: ts.Node): void => {
     if (found) return;
-    if ((ts.isStringLiteralLike(node) || ts.isTemplateLiteralToken(node)) && node.text.includes('accent-fg')) found = true;
-    else ts.forEachChild(node, visit);
+    if ((ts.isStringLiteralLikeNode(node) || ts.isTemplateLiteralToken(node)) && node.text.includes('accent-fg')) found = true;
+    else node.forEachChild(visit);
   };
-  visit(file);
+  visit(file.sourceFile);
   return found;
 }
 
 /** The files under `src/` that use `--accent-fg` right now, in code-point order, as `ACCENT_USERS` is written. */
-function accentFgUsers(): string[] {
+function accentFgUsers(api: API): string[] {
   return sourceFiles(['.ts', '.tsx', '.css'])
-    .filter(({ path, text }) => usesAccentFg(path, text))
+    .filter(({ path, text }) => usesAccentFg(api, path, text))
     .map(({ path }) => path);
 }
 
@@ -489,6 +490,7 @@ async function main(): Promise<void> {
   console.log('✓ index.css declares the studio tokens and the two scales only, and defines no class beyond the glass, tooltip and dark ones');
 
   // --- What counts as a use of --accent-fg ---
+  using api = new API();
 
   // A string, a template or a JSX attribute value that holds the token. A comment that only names it is no use, and a
   // // or a /* inside a string hides none: the cases a regex that strips comments gets wrong.
@@ -504,14 +506,14 @@ async function main(): Promise<void> {
     ["export const open = '/*', a = 'ring-accent-fg', close = '*/';", true, 'a /* and a */ inside two strings, around a real use'],
     ["export const a = 'text-accent-fg'; // the docblock names it too", true, 'a use that a comment names as well'],
   ] as const) {
-    assert(usesAccentFg('snippet.tsx', snippet) === uses, `${what} ${uses ? 'is' : 'is not'} a use of --accent-fg`);
+    assert(usesAccentFg(api, 'snippet.tsx', snippet) === uses, `${what} ${uses ? 'is' : 'is not'} a use of --accent-fg`);
   }
   for (const [snippet, uses, what] of [
     [':root { --accent-fg: #BD2066; }', false, 'a declaration'],
     ['/* var(--accent-fg) */ a { color: red; }', false, 'a comment'],
     ['a { color: var(--accent-fg); }', true, 'the property in use'],
   ] as const) {
-    assert(usesAccentFg('snippet.css', snippet) === uses, `in a stylesheet, ${what} ${uses ? 'is' : 'is not'} a use of --accent-fg`);
+    assert(usesAccentFg(api, 'snippet.css', snippet) === uses, `in a stylesheet, ${what} ${uses ? 'is' : 'is not'} a use of --accent-fg`);
   }
 
   console.log('✓ a use of --accent-fg is a string, a template or a JSX attribute that holds it: no comment, JSX text or declaration counts, and a // or /* inside a string hides none');
@@ -520,7 +522,7 @@ async function main(): Promise<void> {
 
   // The stacks below are written by hand, so a new use of --accent-fg on a surface they do not cover
   // would pass unseen. The closed list of the files that use it turns that into a failure to resolve.
-  const accentUsers = accentFgUsers();
+  const accentUsers = accentFgUsers(api);
   const unseen = accentUsers.filter((file) => !ACCENT_USERS.includes(file));
   assert(
     unseen.length === 0,

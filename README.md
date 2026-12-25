@@ -11,12 +11,22 @@ install and select the version in `.nvmrc`. Use `nvm use` in later shells.
 
 ```sh
 npm ci
+npm ci --prefix tools/lint
 npm run dev
 npm run lint
 npm test
 npm run build
 npx playwright test
 ```
+
+The fan site and Admin UI share the ESLint dependencies in `tools/lint`.
+Run `npm ci --prefix tools/lint` from the repository root before linting either
+app, including `npm --prefix admin/ui run check`. Admin UI also needs its own
+`npm ci --prefix admin/ui`.
+
+All six projects use TypeScript 7 for type checks and builds. Only `tools/lint`
+installs TypeScript 6 for the parser API required by `typescript-eslint`.
+The current ESLint rules run without a TypeScript project service.
 
 The fan site lives in `app/`. Admin lives in `admin/` and `admin/ui/`.
 Nova accepts submissions, Crystal handles feedback, and Aurora edits song

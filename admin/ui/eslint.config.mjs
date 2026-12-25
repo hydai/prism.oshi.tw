@@ -4,7 +4,7 @@ import react from 'eslint-plugin-react';
 import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import reactPackage from 'react/package.json' with { type: 'json' };
-import tseslint from 'typescript-eslint';
+import tseslint from '../../tools/lint/typescript.mjs';
 
 // The repo-root config ignores `admin/**`; this config owns `admin/ui`, so the two never overlap.
 export default defineConfig([
